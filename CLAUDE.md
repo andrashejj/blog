@@ -26,7 +26,8 @@ Content lives in:
 
 ### Routes (`src/pages/`)
 
-- `index.astro` — homepage
+- `index.astro` — homepage: a teaser, a small platform game and a short portfolio (`src/versions/SixtyMinutes.astro`; copy in `src/versions/profile.ts`, `content.ts` and `game/level.ts`)
+- `llms.txt.ts` — plain-text profile for AI assistants
 - `blog/index.astro` — blog index
 - `blog/[slug].astro` — canonical post page
 - `blog/[year]/[month]/[slug].ts` — dated URL redirect/handler

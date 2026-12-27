@@ -1,0 +1,181 @@
+---
+import { site } from "../lib/site";
+import { type VersionId, versions } from "./content";
+
+interface Props {
+  title: string;
+  themeColor: string;
+  /** Google Fonts css2 `family` values. */
+  fonts: string[];
+  current?: VersionId;
+  description?: string;
+  /** Leave out while a page is a draft. Set it to publish at that path. */
+  livePath?: string;
+  image?: string;
+  jsonLd?: object;
+}
+
+const {
+  title,
+  themeColor,
+  fonts,
+  current,
+  description = "Andras Hejj shapes surfboards with his son and software with his friends.",
+  livePath,
+  image,
+  jsonLd,
+} = Astro.props;
+const live =
+  livePath === undefined ? undefined : new URL(livePath, site.url).href;
+const imageUrl = image && new URL(image, site.url).href;
+const fullTitle = title.startsWith(site.name)
+  ? title
+  : `${title} | ${site.name}`;
+const fontHref = `https://fonts.googleapis.com/css2?${fonts
+  .map((family) => `family=${family}`)
+  .join("&")}&display=swap`;
+---
+
+<!doctype html>
+<html lang='en'>
+  <head>
+    <meta charset='UTF-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1' />
+    <title>{fullTitle}</title>
+    <meta name='description' content={description} />
+    {live ? <link rel='canonical' href={live} /> : <meta name='robots' content='noindex, nofollow' />}
+    <meta property='og:type' content='profile' />
+    <meta property='og:title' content={fullTitle} />
+    <meta property='og:description' content={description} />
+    {live && <meta property='og:url' content={live} />}
+    {imageUrl && <meta property='og:image' content={imageUrl} />}
+    <meta name='twitter:card' content='summary_large_image' />
+    <link rel='alternate' type='application/rss+xml' title='RSS' href='/rss.xml' />
+    {jsonLd && <script is:inline type='application/ld+json' set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")} />}
+    <meta name='theme-color' content={themeColor} />
+    <link rel='shortcut icon' href='/favicon.ico' />
+    <link rel='preconnect' href='https://fonts.googleapis.com' />
+    <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin />
+    <link rel='stylesheet' href={fontHref} />
+  </head>
+  <body>
+    <slot />
+    {
+      current && !live && (
+        <nav class='switcher' aria-label='Versions under review'>
+          {versions.map((version, i) => (
+            <a
+              href={`/versions/${version.id}`}
+              aria-current={version.id === current ? "page" : undefined}
+              aria-label={`Version ${i + 1}: ${version.name}`}
+              title={version.name}
+            >
+              {i + 1}
+            </a>
+          ))}
+        </nav>
+      )
+    }
+  </body>
+</html>
+
+<style is:global>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    margin: 0;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+    padding: 0;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  a {
+    color: inherit;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+  }
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+</style>
+
+<style>
+  /* Review chrome. It goes away with the losing versions. */
+  .switcher {
+    position: fixed;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 50;
+    display: flex;
+    border-radius: 6px;
+    background: #111;
+    font: 500 13px / 1 ui-monospace, monospace;
+    color: #fff;
+  }
+  .switcher a {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    text-decoration: none;
+    opacity: 0.6;
+  }
+  .switcher a:hover {
+    opacity: 1;
+  }
+  .switcher a[aria-current] {
+    background: #fff;
+    color: #111;
+    opacity: 1;
+  }
+  .switcher a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+</style>

@@ -1,0 +1,1213 @@
+import { type Synth, arcade, cellar, surf as surfTune } from "../synth";
+import * as pose from "./figure";
+import {
+  COLS,
+  DRIFT,
+  FLOOR,
+  LEDS,
+  ROOM,
+  ROOMS,
+  THINGS,
+  TILE,
+  TORCHES,
+  type Thing,
+  VIEW_H,
+  WIDE,
+  WORLD_W,
+  isFloor,
+  paintRooms,
+  slab,
+  themeAt,
+  tileAt,
+} from "./level";
+import { type Ctx, limb, rect, sign } from "./pixels";
+import { createSurf } from "./surf";
+
+export type Key = "left" | "right" | "up" | "act";
+export type Link = { href: string; label: string };
+
+type Mode =
+  | "ground"
+  | "air"
+  | "climb"
+  | "drink"
+  | "strike"
+  | "hurt"
+  | "land"
+  | "won";
+type Debris = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  colour: string;
+  /** Dust hangs, rubble falls. */
+  weight: number;
+  life: number;
+};
+
+const RUN = 98;
+const LEAP = 116;
+const JUMP = -178;
+const GRAVITY = 520;
+const STEP = 1 / 60;
+const BEACH = ROOMS.length - 1;
+const HYDERABAD = 4;
+
+export type Result = { seconds: number; surf: number };
+
+export function createGame({
+  canvas,
+  say,
+  synth,
+  onRoom,
+  onWin,
+}: {
+  canvas: HTMLCanvasElement;
+  say: (text: string, link?: Link) => void;
+  synth: Synth;
+  onRoom: (title: string) => void;
+  onWin: (result: Result) => void;
+}) {
+  const ctx = canvas.getContext("2d") as Ctx;
+  const scenery = paintRooms();
+  const surf = createSurf(synth, say);
+  const keys: Record<Key, boolean> = {
+    left: false,
+    right: false,
+    up: false,
+    act: false,
+  };
+  const pressed: Record<"up" | "act", boolean> = { up: false, act: false };
+
+  const start = { x: TILE * 1.6, y: FLOOR[1] };
+  const p = {
+    ...start,
+    vx: 0,
+    vy: 0,
+    dir: 1 as 1 | -1,
+    mode: "ground" as Mode,
+    t: 0,
+    phase: 0,
+    hp: 3,
+    fell: FLOOR[1],
+    from: { x: 0, y: 0 },
+    to: { x: 0, y: 0 },
+  };
+  const foes = THINGS.filter((thing) => thing.foe).map((thing) => ({
+    thing,
+    foe: thing.foe as NonNullable<Thing["foe"]>,
+    hp: thing.foe?.hits.length ?? 0,
+    t: 0,
+    mode: "wait" as "wait" | "wind" | "hit" | "hurt" | "gone",
+  }));
+  const drunk = new Set<Thing>();
+  const gone = new Set<number>();
+  const shaking = new Map<number, number>();
+  const falling: { col: number; y: number; vy: number }[] = [];
+  const ghosts: {
+    x: number;
+    y: number;
+    dir: 1 | -1;
+    stance: pose.Pose;
+    t: number;
+  }[] = [];
+  let debris: Debris[] = [];
+  let gate = 0;
+  let gateOpen = false;
+  let clock = 0;
+  let elapsed = 0;
+  let room = -1;
+  let near: Thing | null = null;
+  let checkpoint = { ...start };
+  let flash = 0;
+  let flashColour = "#ffffff";
+  let shake = 0;
+  let freeze = 0;
+  let wipe = 0;
+  /** Revs, 0 to 1. Moving builds them, standing still loses them. */
+  let rpm = 0;
+  let view = ROOM;
+  let camera = 0;
+  let phase: "title" | "run" | "surf" | "done" = "title";
+  let running = false;
+  let last = 0;
+  let spare = 0;
+  let lastFoot = 0;
+
+  const solid = (row: number, col: number) =>
+    isFloor(tileAt(row, col)) && !(tileAt(row, col) === "l" && gone.has(col));
+  const wall = (row: number, col: number) =>
+    tileAt(row, col) === "#" || (tileAt(row, col) === "g" && gate < 0.75);
+  const colOf = (x: number) => Math.floor(x / TILE);
+  const rowOf = (y: number) =>
+    Math.max(0, Math.min(2, Math.ceil((y - FLOOR[0]) / 63 - 0.001)));
+  const redline = () => rpm > 0.82;
+
+  const enter = (mode: Mode) => {
+    p.mode = mode;
+    p.t = 0;
+  };
+  const linkOf = (thing: Thing) =>
+    thing.href
+      ? { href: thing.href, label: thing.link ?? "Read it" }
+      : undefined;
+
+  function hurt(text: string, push: number) {
+    p.hp--;
+    rpm *= 0.4;
+    flash = 0.16;
+    shake = 0.3;
+    freeze = 0.07;
+    flashColour = "#ff3b3b";
+    synth.sweep(320, 70, 0.28, 0.3);
+    say(text);
+    if (p.hp <= 0) {
+      p.hp = 3;
+      p.x = checkpoint.x;
+      p.y = checkpoint.y;
+      p.vx = 0;
+      p.vy = 0;
+      enter("ground");
+      say(`${text} Again.`);
+      return;
+    }
+    p.vx = push * 105;
+    enter("hurt");
+  }
+
+  function climbTo(row: number, col: number, dir: 1 | -1) {
+    const edge = dir > 0 ? col * TILE : (col + 1) * TILE;
+    p.dir = dir;
+    p.vx = 0;
+    p.vy = 0;
+    p.from = { x: p.x, y: p.y };
+    p.to = { x: edge + dir * 9, y: FLOOR[row] };
+    enter("climb");
+    synth.hiss(0.08, 0.06, 2500);
+  }
+
+  function ledge(): boolean {
+    const row = rowOf(p.y);
+    const col = colOf(p.x);
+    for (const dir of [p.dir, -p.dir as 1 | -1]) {
+      const target = col + dir;
+      if (
+        row > 0 &&
+        solid(row - 1, target) &&
+        !solid(row - 1, col) &&
+        tileAt(row - 1, col) !== "#" &&
+        !wall(row - 1, target)
+      ) {
+        climbTo(row - 1, target, dir);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function moveX(extra = 0) {
+    let next = p.x + (p.vx + extra) * STEP;
+    const row = rowOf(p.y);
+    const side = Math.sign(p.vx + extra);
+    if (side && wall(row, colOf(next + side * 7))) {
+      next = p.x;
+      p.vx = 0;
+    }
+    for (const { mode, thing } of foes) {
+      const stop = thing.x - 24;
+      if (
+        mode !== "gone" &&
+        row === thing.row &&
+        p.x < thing.x &&
+        next > stop
+      ) {
+        next = Math.min(p.x, stop);
+      }
+    }
+    p.x = Math.max(10, Math.min(WORLD_W - 12, next));
+  }
+
+  function dust(count: number, colour: string) {
+    for (let i = 0; i < count; i++) {
+      debris.push({
+        x: p.x - p.dir * 5 + (Math.random() - 0.5) * 8,
+        y: p.y - 1,
+        vx: -p.dir * Math.random() * 40 + (Math.random() - 0.5) * 30,
+        vy: -Math.random() * 34,
+        colour,
+        weight: 0.12,
+        life: 0.25 + Math.random() * 0.25,
+      });
+    }
+  }
+
+  function land(row: number) {
+    const drop = FLOOR[row] - p.fell;
+    p.y = FLOOR[row];
+    p.vy = 0;
+    synth.sweep(120, 50, 0.08, 0.22);
+    dust(8, themeAt(colOf(p.x)).top);
+    if (drop > 40) {
+      p.vx = 0;
+      shake = 0.14;
+      enter("land");
+    } else enter("ground");
+  }
+
+  function ground() {
+    const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const goal = way * RUN * (1 + rpm * 0.5);
+    p.vx += Math.max(-10, Math.min(10, goal - p.vx));
+    if (way) p.dir = way as 1 | -1;
+    const moving = Math.abs(p.vx) > 60;
+    const before = redline();
+    rpm = Math.max(0, Math.min(1, rpm + (moving ? 0.24 : -0.4) * STEP));
+    if (!before && redline()) synth.sweep(180, 900, 0.35, 0.12);
+
+    const tileHere = tileAt(rowOf(p.y), colOf(p.x));
+    moveX(tileHere === "m" ? 58 : 0);
+    p.phase += (Math.abs(p.vx) / RUN) * STEP * 1.85;
+    const foot = Math.floor(p.phase * 2);
+    if (foot !== lastFoot && Math.abs(p.vx) > 30) {
+      synth.hiss(0.025, 0.05, 3200);
+      dust(
+        redline() ? 4 : 1,
+        redline() ? "#ffd23f" : themeAt(colOf(p.x)).light,
+      );
+    }
+    lastFoot = foot;
+
+    const row = rowOf(p.y);
+    const col = colOf(p.x);
+    if (!solid(row, col)) {
+      p.fell = p.y;
+      enter("air");
+      return;
+    }
+    const tile = tileAt(row, col);
+    if (tile === "l" && !shaking.has(col)) {
+      shaking.set(col, 0.42);
+      synth.hiss(0.2, 0.12, 900);
+    }
+    if (tile === "b" && !gateOpen) {
+      gateOpen = true;
+      synth.sweep(60, 160, 0.8, 0.2);
+      say("A pressure plate. The gate goes up.");
+    }
+    if (tile === "s" && Math.abs(p.x - (col + 0.5) * TILE) < 11) {
+      hurt("Spikes. Jump them.", -p.dir);
+      return;
+    }
+    if (pressed.up) {
+      p.fell = p.y;
+      if (Math.abs(p.vx) > 50) {
+        p.vx = p.dir * LEAP * (1 + rpm * 0.3);
+        p.vy = JUMP;
+        enter("air");
+        dust(6, themeAt(col).top);
+        synth.sweep(180, 360, 0.12, 0.12);
+      } else if (!ledge()) {
+        p.vy = JUMP * 0.8;
+        enter("air");
+      }
+      return;
+    }
+    if (pressed.act) act();
+  }
+
+  function act() {
+    const potion = near?.kind === "potion" && !drunk.has(near) ? near : null;
+    if (potion) {
+      p.vx = 0;
+      enter("drink");
+      synth.jingle([62, 60, 57], 0.12);
+      return;
+    }
+    if (near?.kind === "door") {
+      synth.jingle([62, 66, 69], 0.07);
+      document.querySelector<HTMLAnchorElement>("[data-say-link]")?.click();
+      return;
+    }
+    p.vx = 0;
+    enter("strike");
+    synth.hiss(0.09, 0.14, 4200);
+  }
+
+  function air() {
+    const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const top = LEAP * (1 + rpm * 0.3);
+    if (way) p.vx += way * 260 * STEP;
+    p.vx = Math.max(-top, Math.min(top, p.vx));
+    moveX();
+    const before = p.y;
+    p.vy = Math.min(330, p.vy + GRAVITY * STEP);
+    p.y += p.vy * STEP;
+    const col = colOf(p.x);
+    if (p.vy <= 0) return;
+    for (let row = 0; row < 3; row++) {
+      const floor = FLOOR[row];
+      if (before <= floor && p.y >= floor && solid(row, col)) {
+        land(row);
+        return;
+      }
+      // Short of the far side? Catch the edge.
+      const ahead = colOf(p.x + p.dir * 13);
+      if (
+        (way === p.dir || keys.up) &&
+        p.y > floor + 3 &&
+        p.y < floor + 44 &&
+        ahead !== col &&
+        solid(row, ahead) &&
+        !solid(row, col) &&
+        !wall(row, ahead)
+      ) {
+        climbTo(row, ahead, p.dir);
+        return;
+      }
+    }
+    if (p.y > VIEW_H + 40) {
+      p.x = checkpoint.x;
+      p.y = checkpoint.y;
+      p.vy = 0;
+      enter("ground");
+    }
+  }
+
+  function climb() {
+    const t = Math.min(1, p.t / (0.95 - rpm * 0.25));
+    const hangY = p.to.y + 45;
+    const edge = p.to.x - p.dir * 14;
+    if (t < 0.25) {
+      const k = t / 0.25;
+      p.x = p.from.x + (edge - p.from.x) * k;
+      p.y = p.from.y + (Math.min(hangY, p.from.y) - p.from.y) * k;
+    } else {
+      const k = (t - 0.25) / 0.75;
+      const from = Math.min(hangY, p.from.y);
+      p.y = from + (p.to.y - from) * Math.min(1, k * 1.25);
+      p.x = edge + (p.to.x - edge) * Math.max(0, (k - 0.45) / 0.55);
+    }
+    if (t >= 1) {
+      p.x = p.to.x;
+      p.y = p.to.y;
+      enter("ground");
+    }
+  }
+
+  function finishDrink() {
+    const potion = near;
+    enter("ground");
+    if (!potion) return;
+    drunk.add(potion);
+    if (potion.lie) {
+      hurt(potion.after ?? "", 0);
+      if (p.mode === "hurt") say(potion.after ?? "", linkOf(potion));
+      return;
+    }
+    p.hp = Math.min(8, p.hp + 1);
+    rpm = 1;
+    flash = 0.12;
+    flashColour = potion.colour ?? "#ffffff";
+    burst(p.x, p.y - 24, [potion.colour ?? "#ffffff", "#ffffff"], 24);
+    synth.jingle([74, 78, 81, 86]);
+    say(potion.after ?? "", linkOf(potion));
+  }
+
+  function strike() {
+    if (p.t > 0.1 && p.t - STEP <= 0.1) {
+      for (const f of foes) {
+        const reach = f.thing.x - p.x;
+        if (f.mode === "gone" || f.mode === "hurt") continue;
+        if (reach <= 0 || reach > 46 || p.dir < 0) continue;
+        const line = f.foe.hits[f.foe.hits.length - f.hp];
+        f.hp--;
+        f.mode = "hurt";
+        f.t = 0;
+        shake = 0.16;
+        freeze = 0.08;
+        rpm = Math.min(1, rpm + 0.2);
+        synth.jingle([86, 91], 0.03);
+        const paper = f.foe.look === "prospect";
+        burst(
+          f.thing.x,
+          FLOOR[1] - 24,
+          paper ? ["#ffffff", "#ffd23f"] : ["#5b6bc0", "#8f9cf0"],
+          14,
+        );
+        if (f.hp > 0) {
+          say(line);
+          continue;
+        }
+        f.mode = "gone";
+        shake = 0.5;
+        freeze = 0.18;
+        flash = 0.14;
+        flashColour = "#ffffff";
+        burst(
+          f.thing.x,
+          FLOOR[1] - 20,
+          paper
+            ? ["#ffffff", "#ffffff", "#ffd23f", "#7bd13c"]
+            : ["#5b6bc0", "#4a58a3", "#dfe4ff", "#ff3b3b"],
+          paper ? 130 : 90,
+        );
+        synth.jingle([62, 66, 69, 74, 78, 81]);
+        say(line, f.foe.link);
+      }
+    }
+    if (p.t > 0.26) enter("ground");
+  }
+
+  function updateFoes() {
+    for (const f of foes) {
+      if (f.mode === "gone") continue;
+      f.t += STEP;
+      const gap = f.thing.x - p.x;
+      const close = gap > 0 && gap < 50 && rowOf(p.y) === f.thing.row;
+      const next = (mode: typeof f.mode) => {
+        f.mode = mode;
+        f.t = 0;
+      };
+      if (f.mode === "hurt" && f.t > 0.5) next("wait");
+      else if (f.mode === "wait") {
+        if (!close) f.t = 0;
+        else if (f.t > 1.0) next("wind");
+      } else if (f.mode === "wind" && f.t > 0.45) {
+        next("hit");
+        synth.hiss(0.09, 0.14, 2600);
+        if (close) {
+          if (p.mode === "strike") say("Parried.");
+          else hurt(f.foe.taunt, -1);
+        }
+      } else if (f.mode === "hit" && f.t > 0.3) next("wait");
+    }
+  }
+
+  function burst(x: number, y: number, colours: string[], count: number) {
+    for (let i = 0; i < count; i++) {
+      debris.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 30,
+        vx: (Math.random() - 0.5) * 190,
+        vy: -Math.random() * 170,
+        colour: colours[i % colours.length],
+        weight: 1,
+        life: 3,
+      });
+    }
+  }
+
+  function look() {
+    let found: Thing | null = null;
+    for (const thing of THINGS) {
+      if (thing.row !== rowOf(p.y)) continue;
+      const reach = { foe: 90, end: 34, sign: 20, door: 13, potion: 13 }[
+        thing.kind
+      ];
+      if (thing.kind === "potion" && drunk.has(thing)) continue;
+      if (foes.some((f) => f.thing === thing && f.mode === "gone")) continue;
+      if (Math.abs(thing.x - p.x) < reach) found = thing;
+    }
+    if (found === near) return;
+    near = found;
+    if (!found) return;
+    if (found.kind === "end") {
+      p.vx = 0;
+      enter("won");
+      synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
+      wipe = 1.5;
+      return;
+    }
+    say(found.text, found.kind === "door" ? linkOf(found) : undefined);
+  }
+
+  function enterRoom(next: number) {
+    room = next;
+    checkpoint = {
+      x: Math.max(p.x + (room ? 8 : 0), room * ROOM + 14),
+      y: p.y,
+    };
+    ghosts.length = 0;
+    synth.play(
+      room === 2 || room === 5 ? arcade : room === BEACH ? surfTune : cellar,
+    );
+    onRoom(ROOMS[room].title);
+    say(ROOMS[room].text);
+  }
+
+  function update() {
+    clock += STEP;
+    if (phase === "title") {
+      surf.step(STEP, keys);
+      return;
+    }
+    if (freeze > 0) {
+      freeze -= STEP;
+      return;
+    }
+    if (phase === "surf") {
+      elapsed += STEP;
+      wipe = Math.max(0, wipe - STEP);
+      if (surf.step(STEP, keys)) {
+        phase = "done";
+        onWin({ seconds: elapsed, surf: Math.floor(surf.state.score) });
+      }
+      return;
+    }
+    if (phase === "done") {
+      surf.state.demo = true;
+      surf.step(STEP, keys);
+      return;
+    }
+
+    p.t += STEP;
+    flash = Math.max(0, flash - STEP);
+    shake = Math.max(0, shake - STEP);
+    if (gateOpen) gate = Math.min(1, gate + STEP * 1.3);
+    elapsed += STEP;
+    synth.tempo = 1 + rpm * 0.22;
+
+    if (p.mode === "ground") ground();
+    else if (p.mode === "air") air();
+    else if (p.mode === "climb") climb();
+    else if (p.mode === "drink" && p.t > 0.7) finishDrink();
+    else if (p.mode === "strike") strike();
+    else if (p.mode === "land" && p.t > 0.2) enter("ground");
+    else if (p.mode === "hurt") {
+      p.vx *= 0.92;
+      moveX();
+      if (p.t > 0.4) enter("ground");
+    } else if (p.mode === "won" && p.t > 1.4) {
+      phase = "surf";
+      synth.tempo = 1.1;
+      wipe = 0.5;
+      surf.begin();
+      onRoom("One Eye");
+      return;
+    }
+    if ((p.mode as Mode) === "ground") {
+      const now = Math.floor(p.x / ROOM);
+      if (now !== room) enterRoom(now);
+      look();
+    }
+    updateFoes();
+
+    if (redline() && Math.abs(p.vx) > 60 && Math.floor(clock * 60) % 4 === 0) {
+      ghosts.push({
+        x: p.x,
+        y: p.y,
+        dir: p.dir,
+        stance: pickPose(clock),
+        t: 0.26,
+      });
+    }
+    for (const ghost of ghosts) ghost.t -= STEP;
+    while (ghosts.length && ghosts[0].t <= 0) ghosts.shift();
+
+    for (const [col, left] of shaking) {
+      if (left - STEP <= 0) {
+        shaking.delete(col);
+        gone.add(col);
+        falling.push({ col, y: FLOOR[1], vy: 20 });
+      } else shaking.set(col, left - STEP);
+    }
+    for (const piece of falling) {
+      piece.vy += GRAVITY * STEP;
+      piece.y += piece.vy * STEP;
+      if (piece.y >= FLOOR[2] - 4) {
+        shake = 0.25;
+        burst(
+          (piece.col + 0.5) * TILE,
+          FLOOR[2] - 6,
+          ["#d99a6c", "#6d4a78", "#4d3266"],
+          34,
+        );
+        synth.hiss(0.3, 0.3, 500);
+      }
+    }
+    for (let i = falling.length - 1; i >= 0; i--) {
+      if (falling[i].y >= FLOOR[2] - 4) falling.splice(i, 1);
+    }
+    for (const bit of debris) {
+      bit.life -= STEP;
+      bit.vy += GRAVITY * bit.weight * STEP;
+      bit.x += bit.vx * STEP;
+      bit.y += bit.vy * STEP;
+    }
+    debris = debris.filter((bit) => bit.life > 0 && bit.y < VIEW_H);
+    pressed.up = false;
+    pressed.act = false;
+  }
+
+  function pickPose(t: number): pose.Pose {
+    if (p.mode === "air")
+      return p.vy < 90 && Math.abs(p.vx) > 40 ? pose.leap : pose.fall;
+    if (p.mode === "climb") return p.t < 0.4 ? pose.hang : pose.crouch;
+    if (p.mode === "drink") return p.t < 0.16 ? pose.crouch : pose.drink;
+    if (p.mode === "strike") return p.t < 0.07 ? pose.guard : pose.lunge;
+    if (p.mode === "land") return pose.crouch;
+    if (p.mode === "hurt") return { ...pose.fall, lean: -0.4 };
+    if (p.mode === "won") return pose.wave(t);
+    if (Math.abs(p.vx) > 18) return pose.run(Math.floor(p.phase * 12) / 12);
+    if (near?.kind === "foe") return pose.guard;
+    return pose.idle(t);
+  }
+
+  function draw() {
+    // Animation runs at 15 frames a second, whatever the monitor does.
+    const t = Math.floor(clock * 15) / 15;
+    const beat = Math.floor(clock * 15);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, view, VIEW_H);
+
+    if (phase !== "run") {
+      const focus = phase === "title" ? 150 : surf.state.x;
+      ctx.setTransform(
+        1,
+        0,
+        0,
+        1,
+        -Math.round(Math.max(0, Math.min(ROOM - view, focus - view / 2))),
+        0,
+      );
+      surf.draw(ctx);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      surf.hud(ctx, view);
+      iris();
+      return;
+    }
+
+    const here = Math.max(0, Math.min(BEACH, Math.floor(p.x / ROOM)));
+    const left = here * ROOM;
+    const across = (p.x - left) / ROOM;
+    camera =
+      view >= ROOM
+        ? left
+        : Math.max(
+            left,
+            Math.min(left + ROOM - view, p.x - view / 2 + p.dir * 14),
+          );
+    const jx =
+      shake > 0
+        ? Math.round((Math.random() - 0.5) * 7 * Math.min(1, shake * 4))
+        : 0;
+    const jy =
+      shake > 0
+        ? Math.round((Math.random() - 0.5) * 5 * Math.min(1, shake * 4))
+        : 0;
+    ctx.setTransform(1, 0, 0, 1, -Math.round(camera) + jx, jy);
+
+    ctx.drawImage(scenery[here].far, left - Math.round(across * DRIFT), 0);
+    behind(here, left - Math.round(across * DRIFT), t);
+    ctx.drawImage(scenery[here].near, left, 0);
+
+    for (const torch of TORCHES)
+      if (torch.room === here) flame(left + torch.x, torch.y, beat);
+    for (const led of LEDS) {
+      if (led.room === here && Math.sin(t * led.rate * 4 + led.x * 3) > -0.2) {
+        rect(ctx, led.colour, left + led.x, led.y, 2, 1);
+      }
+    }
+    tiles(here, beat);
+    for (const piece of falling)
+      slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
+    if (here === HYDERABAD) crew(left, t);
+
+    for (const thing of THINGS) {
+      if (Math.floor(thing.x / ROOM) !== here) continue;
+      if (thing.kind === "potion") bottle(thing, beat);
+      if (thing.kind === "door" && thing === near && beat % 8 < 5) {
+        rect(ctx, "#ffffff", thing.x - 1, FLOOR[thing.row] - 60, 3, 3);
+        rect(ctx, "#ffffff", thing.x, FLOOR[thing.row] - 57, 1, 1);
+      }
+      if (thing.kind === "end") family(thing.x + 20, FLOOR[1], t);
+    }
+    for (const f of foes) if (f.mode !== "gone") foe(f, t);
+
+    for (const ghost of ghosts) {
+      ctx.globalAlpha = ghost.t * 1.7;
+      const c = ghost.t > 0.14 ? "#ff4f7b" : "#5b8cff";
+      const flat = {
+        skin: c,
+        skinFar: c,
+        hair: c,
+        shirt: c,
+        shirtFar: c,
+        shorts: c,
+        shortsFar: c,
+      };
+      pose.figure(ctx, flat, ghost.stance, ghost.x, ghost.y, ghost.dir);
+    }
+    ctx.globalAlpha = 1;
+
+    const armed =
+      p.mode === "strike" || (near?.kind === "foe" && p.mode === "ground");
+    if (!(p.mode === "hurt" && beat % 2)) {
+      const outfit = here === 5 ? pose.suited : pose.andras;
+      const hand = pose.figure(
+        ctx,
+        outfit,
+        pickPose(t),
+        p.x,
+        p.y,
+        p.dir,
+        // A red pen for the code, a contract for the prospect.
+        armed ? (here === 5 ? "#ffd23f" : "#ff3b3b") : undefined,
+      );
+      if (armed && here === 5) {
+        rect(ctx, "#ffffff", hand[0] + p.dir * 5 - 4, hand[1] - 6, 8, 10);
+        for (let i = 0; i < 3; i++)
+          rect(
+            ctx,
+            "#8f86a8",
+            hand[0] + p.dir * 5 - 3,
+            hand[1] - 4 + i * 2,
+            5,
+            1,
+          );
+      }
+    }
+    for (const bit of debris) rect(ctx, bit.colour, bit.x, bit.y, 2, 2);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    hud();
+    if (flash > 0) {
+      ctx.fillStyle = flashColour;
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(0, 0, view, 190);
+      ctx.globalAlpha = 1;
+    }
+    iris();
+  }
+
+  function hud() {
+    rect(ctx, "#000000", 0, 190, view, 10);
+    for (let i = 0; i < p.hp; i++) triangle("#ff3b3b", 5 + i * 9, 191);
+    const narrow = view < 240;
+    const x = narrow ? 6 + Math.max(3, p.hp) * 9 : view / 2 - 50;
+    const gap = narrow ? 3 : 4;
+    sign(
+      ctx,
+      redline() && Math.floor(clock * 10) % 2 ? "#ffffff" : "#a9a6c8",
+      "RPM",
+      x,
+      193,
+    );
+    for (let i = 0; i < 20; i++) {
+      const on = i < Math.round(rpm * 20);
+      const colour = i > 15 ? "#ff3b3b" : i > 10 ? "#ffd23f" : "#19b5a5";
+      rect(
+        ctx,
+        on ? colour : "#22203a",
+        x + 14 + i * gap,
+        197 - 2 - i * 0.2,
+        gap - 1,
+        3 + i * 0.2,
+      );
+    }
+    const rival = foes.find((f) => f.thing === near);
+    if (rival)
+      for (let i = 0; i < rival.hp; i++)
+        triangle("#5b8cff", view - 11 - i * (narrow ? 8 : 9), 191);
+  }
+
+  /** The old closing-circle trick, for the cut to the water. */
+  function iris() {
+    if (wipe <= 0) return;
+    const open =
+      phase === "surf" ? 1 - wipe / 0.5 : 1 - Math.max(0, (p.t - 0.7) / 0.7);
+    const r = Math.max(0, open) * 230;
+    const cx = phase === "surf" ? view / 2 : p.x - camera;
+    const cy = phase === "surf" ? 100 : p.y - 22;
+    ctx.fillStyle = "#000";
+    for (let y = 0; y < VIEW_H; y += 2) {
+      const d = Math.abs(y - cy);
+      const half = d < r ? Math.sqrt(r * r - d * d) : 0;
+      ctx.fillRect(0, y, Math.max(0, Math.round(cx - half)), 2);
+      ctx.fillRect(Math.round(cx + half), y, view, 2);
+    }
+  }
+
+  const triangle = (colour: string, x: number, y: number) => {
+    for (let i = 0; i < 4; i++)
+      rect(ctx, colour, x + i, y + 2 + i / 2, 7 - i * 2, 1.5);
+  };
+
+  /** Things that move in the distance, behind the windows and railings. */
+  function behind(here: number, x: number, t: number) {
+    if (here === 3) {
+      const taxi = x + ((t * 26) % 560) - 90;
+      plane(taxi, 104, 1);
+      const k = (t % 7) / 7;
+      if (k < 0.8) plane(x + 60 + k * 430, 92 - k * k * 120, 1);
+      if (Math.floor(t * 2) % 2) rect(ctx, "#ff3b3b", x + 308, 35, 3, 2);
+    }
+    if (here === HYDERABAD) {
+      for (const [i, colour] of ["#e0457b", "#19b5a5", "#5a2286"].entries()) {
+        const kx = x + 150 + i * 52 + Math.sin(t * 0.9 + i * 2) * 15;
+        const ky = 26 + i * 9 + Math.cos(t * 1.3 + i) * 8;
+        for (let j = -5; j <= 5; j++)
+          rect(
+            ctx,
+            colour,
+            kx - 5 + Math.abs(j),
+            ky + j,
+            11 - Math.abs(j) * 2,
+            1,
+          );
+        for (let j = 0; j < 16; j++)
+          rect(
+            ctx,
+            "#7a3350",
+            kx - j * 2,
+            ky + 6 + j * 2 + Math.sin(j * 0.6 + t * 3),
+            1,
+            1,
+          );
+      }
+      for (let i = 0; i < 5; i++) {
+        const bx = x + ((t * 20 + i * 17) % 420);
+        const by = 58 + (i % 3) * 6;
+        const up = Math.floor(t * 7 + i) % 2;
+        rect(ctx, "#7a3350", bx - 2, by - up, 2, 1);
+        rect(ctx, "#7a3350", bx, by, 1, 1);
+        rect(ctx, "#7a3350", bx + 1, by - up, 2, 1);
+      }
+    }
+    if (here === 5) {
+      const hx = x + 400 - ((t * 24) % 520);
+      rect(ctx, "#8f86a8", hx, 40, 9, 3);
+      rect(ctx, "#8f86a8", hx + 9, 40, 7, 1);
+      rect(ctx, "#cfc6ff", hx - 3 + (Math.floor(t * 15) % 2) * 2, 38, 12, 1);
+      if (Math.floor(t * 3) % 2) rect(ctx, "#ff3b3b", hx + 4, 43, 1, 1);
+    }
+    if (here === BEACH) {
+      for (let j = 0; j < 7; j++) {
+        for (let i = 0; i < 11; i++) {
+          const sx = x + ((i * 41 + j * 23 + t * (5 + j * 2)) % (ROOM + DRIFT));
+          rect(ctx, j < 3 ? "#ffc65a" : "#8fe3ef", sx, 88 + j * 5, 4 + j, 1);
+        }
+      }
+      const head = x + 232 - ((t * 9) % 90);
+      for (let i = 0; i < 90; i++) {
+        const h = Math.max(1, 13 * Math.sin((i / 90) * Math.PI) ** 0.7);
+        rect(
+          ctx,
+          i < 30 ? "#1f8fb0" : "#ffffff",
+          head + i,
+          111 - h,
+          1,
+          i < 30 ? h : h * 0.8,
+        );
+        if (i < 30) rect(ctx, "#ffffff", head + i, 111 - h, 1, 1);
+      }
+    }
+  }
+
+  function plane(x: number, y: number, dir: number) {
+    rect(ctx, "#f0f0ff", x, y - 9, 46, 6);
+    rect(ctx, "#f0f0ff", x + 46 * (dir > 0 ? 1 : 0), y - 8, 4, 4);
+    rect(ctx, "#b9b6dc", x, y - 5, 46, 2);
+    rect(ctx, "#e0457b", x, y - 17, 6, 9);
+    rect(ctx, "#e0457b", x + 6, y - 13, 3, 4);
+    for (let i = 0; i < 9; i++)
+      rect(ctx, "#3b2a8c", x + 9 + i * 4, y - 8, 2, 1);
+    limb(ctx, "#8f86b8", x + 24, y - 4, x + 13, y + 1, 2);
+    rect(ctx, "#5a5478", x + 17, y - 2, 6, 2);
+  }
+
+  function tiles(here: number, beat: number) {
+    for (
+      let col = here * WIDE;
+      col < Math.min(COLS, (here + 1) * WIDE);
+      col++
+    ) {
+      const tile = tileAt(1, col);
+      const x = col * TILE;
+      if (tile === "l" && !gone.has(col)) {
+        const jolt = shaking.has(col) ? (beat % 2 ? 1 : -1) : 0;
+        slab(ctx, x, FLOOR[1] + jolt, themeAt(col));
+        rect(ctx, "#291838", x + 9, FLOOR[1] + 2 + jolt, 1, 4);
+        rect(ctx, "#291838", x + 21, FLOOR[1] + 2 + jolt, 1, 4);
+      }
+      if (tile === "m") {
+        rect(ctx, "#14131c", x, FLOOR[1], TILE, 4);
+        for (let i = 0; i < 4; i++) {
+          rect(
+            ctx,
+            "#ffd23f",
+            x + ((i * 8 + Math.floor(clock * 58)) % TILE),
+            FLOOR[1] + 1,
+            3,
+            1,
+          );
+        }
+      }
+      if (tile === "b")
+        rect(ctx, "#ffd23f", x + 8, FLOOR[1] - (gateOpen ? 0 : 1), 16, 2);
+      if (tile === "s") {
+        const up = Math.max(0, Math.min(1, 2.2 - Math.abs(p.x - x - 16) / 30));
+        const h = Math.round(13 * up) + 2;
+        for (let i = 0; i < 5; i++) {
+          rect(ctx, "#dfe4ff", x + 4 + i * 6, FLOOR[1] - h, 1, h);
+          rect(
+            ctx,
+            "#7f8bb8",
+            x + 5 + i * 6,
+            FLOOR[1] - h + 3,
+            1,
+            Math.max(0, h - 3),
+          );
+        }
+      }
+      if (tile === "g") {
+        const h = 56 * (1 - gate) + 5;
+        for (let i = 0; i < 5; i++)
+          rect(ctx, "#8f86a8", x + 3 + i * 6, FLOOR[1] - 57, 2, h);
+        for (let j = 5; j < h; j += 11)
+          rect(ctx, "#5d5478", x + 3, FLOOR[1] - 57 + j, 26, 2);
+      }
+    }
+  }
+
+  function crew(left: number, t: number) {
+    const y = FLOOR[1];
+    pose.teammates.forEach((mate, i) => {
+      const x = left + 316 + i * 21;
+      const wave = near?.kind === "sign" && i === Math.floor(t * 0.7) % 3;
+      pose.figure(
+        ctx,
+        mate,
+        wave ? pose.wave(t) : pose.idle(t + i * 1.3),
+        x,
+        y,
+        -1,
+      );
+    });
+    // Somebody left a laptop on the tank, still compiling.
+    rect(ctx, "#cfc6ff", left + 12, y - 28, 12, 2);
+    rect(ctx, "#8f86a8", left + 22, y - 36, 2, 9);
+    if (Math.floor(t * 4) % 3) rect(ctx, "#7bd13c", left + 21, y - 34, 1, 4);
+  }
+
+  function foe(f: (typeof foes)[number], t: number) {
+    const stance =
+      f.mode === "hit"
+        ? pose.lunge
+        : f.mode === "wind"
+          ? {
+              ...pose.guard,
+              arms: [2.6, -0.7] as [number, number],
+              hands: [2.9, -0.2] as [number, number],
+            }
+          : f.mode === "hurt"
+            ? { ...pose.fall, lean: -0.4 }
+            : f.foe.look === "prospect"
+              ? pose.idle(t)
+              : pose.guard;
+    const paper = f.foe.look === "prospect";
+    const y = FLOOR[f.thing.row];
+    pose.figure(
+      ctx,
+      paper ? pose.prospect : pose.shade,
+      stance,
+      f.thing.x,
+      y,
+      -1,
+      paper ? undefined : "#dfe4ff",
+    );
+    if (paper) {
+      rect(ctx, "#e0457b", f.thing.x - 3, y - 32, 2, 8);
+      if (near === f.thing && f.mode !== "hurt") {
+        const text = f.mode === "wind" ? "NEXT QUARTER" : "VERY INTERESTING";
+        const w = text.length * 4 + 7;
+        const bubble = Math.min(f.thing.x + 8, camera + view - w - 2);
+        rect(ctx, "#ffffff", bubble, y - 66, w, 12);
+        rect(ctx, "#ffffff", f.thing.x + 11, y - 54, 4, 4);
+        sign(
+          ctx,
+          f.mode === "wind" ? "#c41e3c" : "#14131c",
+          text,
+          bubble + 4,
+          y - 63,
+        );
+      }
+    } else {
+      // Two hundred thousand lines, streaming off it.
+      for (let i = 0; i < 18; i++) {
+        const up = (t * 26 + i * 9) % 52;
+        rect(
+          ctx,
+          i % 3 ? "#3fae5a" : "#ff5a5a",
+          f.thing.x + 12 + ((i * 13) % 40),
+          y - up,
+          3 + (i % 4) * 2,
+          1,
+        );
+      }
+    }
+  }
+
+  function flame(x: number, y: number, beat: number) {
+    rect(ctx, "#4d5575", x - 1, y, 4, 9);
+    rect(ctx, "#8f86a8", x - 2, y, 6, 2);
+    const sway = [0, 1, 0, -1][(beat + x) % 4];
+    const tall = [9, 11, 8, 10, 12][(beat + x * 3) % 5];
+    rect(ctx, "#e4560c", x - 2, y - 5, 6, 5);
+    rect(ctx, "#e4560c", x - 1 + sway, y - tall, 3, tall - 4);
+    rect(ctx, "#ffb03a", x - 1, y - 5, 4, 4);
+    rect(ctx, "#fff0a8", x, y - 4, 2, 3);
+    for (let i = 0; i < 3; i++) {
+      const up = (beat * 2 + i * 11 + x) % 30;
+      rect(
+        ctx,
+        up > 18 ? "#a83a1c" : "#ffb03a",
+        x + Math.sin(up * 0.4 + i) * 4,
+        y - 9 - up,
+        1,
+        1,
+      );
+    }
+  }
+
+  function bottle(thing: Thing, beat: number) {
+    const x = thing.x - 4;
+    const y = FLOOR[thing.row];
+    const full = !drunk.has(thing);
+    if (thing.colour === "#8a4a2c") {
+      // Room for a decent coffee.
+      rect(ctx, "#ffffff", x, y - 8, 8, 8);
+      rect(ctx, "#ffffff", x + 8, y - 6, 2, 3);
+      rect(ctx, full ? "#8a4a2c" : "#cfc6ff", x + 1, y - 8, 6, 2);
+    } else {
+      rect(ctx, "#dfe4ff", x + 2, y - 13, 4, 5);
+      rect(ctx, "#dfe4ff", x, y - 9, 8, 9);
+      rect(
+        ctx,
+        full ? (thing.colour ?? "#fff") : "#1f1230",
+        x + 1,
+        y - 8,
+        6,
+        7,
+      );
+      rect(ctx, "#ffffff", x + 2, y - 7, 1, 3);
+    }
+    if (!full) return;
+    for (let i = 0; i < 3; i++) {
+      const up = (beat + i * 5 + thing.x) % 16;
+      rect(
+        ctx,
+        thing.colour ?? "#fff",
+        x + 2 + ((i * 3 + up) % 4),
+        y - 15 - up,
+        1,
+        1,
+      );
+    }
+  }
+
+  function family(x: number, y: number, t: number) {
+    // The board, stuck in the sand, duck side out.
+    for (let j = 0; j < 46; j++) {
+      const half = 6.5 * Math.sin(((j + 3) / 54) * Math.PI) ** 0.6;
+      const band =
+        j > 34
+          ? j % 6 < 3
+            ? "#19b5a5"
+            : "#ffffff"
+          : j > 29
+            ? "#ff7a2b"
+            : "#fff6e0";
+      rect(ctx, band, x + 24 - half, y - 46 + j, half * 2, 1);
+    }
+    rect(ctx, "#ffd23f", x + 22, y - 33, 5, 5);
+    rect(ctx, "#14131c", x + 21, y - 32, 6, 2);
+    rect(ctx, "#ff7a2b", x + 19, y - 30, 3, 1);
+    pose.figure(
+      ctx,
+      pose.kid,
+      p.mode === "won" ? pose.wave(t + 0.4) : pose.idle(t),
+      x,
+      y,
+      -1,
+    );
+  }
+
+  function frame(now: number) {
+    if (!running) return;
+    spare += Math.min(0.1, (now - last) / 1000);
+    last = now;
+    while (spare >= STEP) {
+      update();
+      spare -= STEP;
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  return {
+    get playing() {
+      return phase === "run" || phase === "surf";
+    },
+    /** For the automated play-through. */
+    get state() {
+      return {
+        x: p.x,
+        y: p.y,
+        mode: p.mode,
+        hp: p.hp,
+        room,
+        phase,
+        rpm,
+        gate,
+        elapsed,
+        foes: foes.map((f) => f.hp),
+        near: near?.kind,
+        surf: { ...surf.state },
+      };
+    },
+    resize(width: number) {
+      view = width;
+      canvas.width = width;
+      canvas.height = VIEW_H;
+      draw();
+    },
+    begin() {
+      Object.assign(p, start, { vx: 0, vy: 0, dir: 1, hp: 3, phase: 0 });
+      enter("ground");
+      for (const f of foes)
+        Object.assign(f, { hp: f.foe.hits.length, mode: "wait", t: 0 });
+      drunk.clear();
+      gone.clear();
+      shaking.clear();
+      falling.length = 0;
+      ghosts.length = 0;
+      debris = [];
+      gate = 0;
+      gateOpen = false;
+      elapsed = 0;
+      room = -1;
+      rpm = 0;
+      wipe = 0;
+      near = null;
+      phase = "run";
+    },
+    pause() {
+      running = false;
+      for (const key of Object.keys(keys) as Key[]) keys[key] = false;
+    },
+    resume() {
+      if (running) return;
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(frame);
+    },
+    press(key: Key, down: boolean) {
+      if (down && !keys[key] && (key === "up" || key === "act"))
+        pressed[key] = true;
+      keys[key] = down;
+    },
+  };
+}

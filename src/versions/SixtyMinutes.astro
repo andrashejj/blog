@@ -1,0 +1,822 @@
+---
+import { getAllPosts } from "../lib/content";
+import Shell from "./Shell.astro";
+import { contact } from "./content";
+import {
+  headline,
+  mailFor,
+  pitch,
+  portfolio,
+  roles,
+  structuredData,
+  summary,
+} from "./profile";
+
+interface Props {
+  /** Set to "/" to publish this as the homepage. Unset, it's a hidden draft. */
+  livePath?: string;
+}
+const { livePath } = Astro.props;
+const posts = await getAllPosts();
+---
+
+<Shell
+  title={`Andras Hejj: ${headline}`}
+  description={summary}
+  image='/images/versions/sixty-minutes-og.png'
+  livePath={livePath}
+  jsonLd={structuredData}
+  themeColor='#000000'
+  fonts={["VT323", "Jacquard+24"]}
+  current='sixty-minutes'
+>
+  <main>
+    <section class='game' data-game aria-label='Introduction, as a small platform game'>
+      <div class='screen' data-screen>
+        <canvas data-canvas width='384' height='200' aria-hidden='true'></canvas>
+        <video
+          data-teaser
+          data-wide='/videos/versions/teaser-wide.mp4'
+          data-tall='/videos/versions/teaser-tall.mp4'
+          muted
+          playsinline
+          preload='none'
+          aria-label='Teaser: gameplay from a cellar, a server hall, an airport, Hyderabad and a boardroom to a wave'
+        ></video>
+        <div class='title' data-title>
+          <div>
+            <h1>Andras Hejj</h1>
+            <p class='tag'>I shape surfboards with my son and software with my friends.</p>
+            <p class='tag roles'>CTO, CPO, board member, advisor</p>
+          </div>
+          <p class='menu'>
+            <button type='button' data-play>Play</button>
+            <a href='#hire'>Explore</a>
+          </p>
+        </div>
+        <p class='reel' data-reel>
+          <button type='button' data-unmute>Sound</button>
+          <button type='button' data-skip>Skip</button>
+        </p>
+        <p class='card' data-card aria-hidden='true'></p>
+      </div>
+      <div class='panel'>
+        <p class='say' data-say aria-live='polite'>
+          ← → to run, ↑ to jump, space for the rest.
+        </p>
+        <p class='bar'>
+          <button type='button' data-sound aria-pressed='true'>Sound on</button>
+          <a href='#hire'>Skip</a>
+        </p>
+      </div>
+      <div class='pad' data-pad>
+        <button type='button' data-key='left' aria-label='Run left'>◄</button>
+        <button type='button' data-key='right' aria-label='Run right'>►</button>
+        <button type='button' data-key='act' aria-label='Use'>Use</button>
+        <button type='button' data-key='up' aria-label='Jump or climb'>▲</button>
+      </div>
+
+      <div class='offer' data-offer hidden role='region' aria-labelledby='offer-h'>
+        <canvas data-portrait width='56' height='60' aria-hidden='true'></canvas>
+        <div>
+          <h2 id='offer-h' tabindex='-1'>Want to work together?</h2>
+          <p class='run' data-run></p>
+          <ul class='classes'>
+            {
+              roles.map((role) => (
+                <li>
+                  <a href={mailFor(role.title)}>
+                    {role.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <p class='after'>
+            <button type='button' data-again>Play again</button>
+          </p>
+        </div>
+      </div>
+    </section>
+    <script is:inline>
+      // Before first paint, so the title doesn't flash up ahead of the teaser.
+      if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        document.querySelector("[data-game]").classList.add("teasing");
+    </script>
+
+    <article class='dos' id='hire' aria-labelledby='hire-h'>
+      <h2 id='hire-h' class='lead'>I like having plenty going on.</h2>
+      <p class='about'>{pitch}</p>
+
+      <ul class='companies' id='portfolio'>
+        {
+          portfolio.map((job) => (
+            <li>
+              <a href={job.href} target='_blank' rel='noopener'>
+                <b>{job.name}</b>
+                <span>{job.line}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <h2 id='blog'>Writing</h2>
+      <ul class='posts'>
+        {
+          posts.slice(0, 3).map((post) => (
+            <li>
+              <a href={`/blog/${post.data.slug}`}>{post.data.title}</a>
+            </li>
+          ))
+        }
+        <li><a class='all' href='/blog'>All {posts.length} posts</a></li>
+      </ul>
+
+      <h2 id='contact'>Write to me</h2>
+      <p class='links'>
+        <a href={`mailto:${contact.email}`}>{contact.email}</a>
+        {contact.links.slice(0, 1).map((link) => <a href={link.href}>{link.label}</a>)}
+      </p>
+    </article>
+  </main>
+</Shell>
+
+<style is:global>
+  body {
+    background: #000;
+    font: 400 1.4rem / 1.25 "VT323", monospace;
+    color: #c4c6d4;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid #ffd23f;
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: #ffd23f;
+    color: #000;
+  }
+</style>
+
+<style>
+  .game {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+  .screen {
+    position: relative;
+    overflow: hidden;
+    line-height: 0;
+  }
+  canvas {
+    image-rendering: pixelated;
+  }
+  .title {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(0.8rem, 3.5vh, 2.5rem) 1rem clamp(1rem, 4vh, 2.6rem);
+    line-height: 1.15;
+    text-align: center;
+    color: #fff;
+  }
+  h1 {
+    font: 400 clamp(3.7rem, 15vw, 14rem) / 0.8 "Jacquard 24", serif;
+    color: #ffd23f;
+    text-shadow:
+      0.02em 0.02em 0 #e4560c,
+      0.045em 0.045em 0 #6a1440,
+      0.065em 0.065em 0 #1c0f5a;
+  }
+  .tag {
+    width: fit-content;
+    margin: 0.7rem auto 0;
+    padding: 0.1em 0.6em;
+    background: #1c0f5a;
+    font-size: clamp(1.25rem, 2.2vw, 2rem);
+    text-wrap: balance;
+  }
+  .tag.roles {
+    margin-top: 0;
+    font-size: clamp(1.1rem, 1.9vw, 1.7rem);
+    color: #ffd23f;
+  }
+  .menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 1rem;
+    font-size: clamp(1.4rem, 2.4vw, 2rem);
+  }
+  .menu > * {
+    padding: 0.3em 0.9em;
+    line-height: 1.1;
+    text-decoration: none;
+  }
+  .menu button {
+    background: #ffd23f;
+    box-shadow:
+      inset -4px -4px 0 #e4860c,
+      inset 4px 4px 0 #fff0a8;
+    color: #1a0d14;
+  }
+  .menu a {
+    background: #1c0f5a;
+    box-shadow: inset 0 0 0 3px #ffd23f;
+  }
+  .menu > :hover {
+    background: #fff;
+    color: #1a0d14;
+  }
+  .playing .title,
+  .teasing .title {
+    display: none;
+  }
+  /* The teaser ends on this same picture, so its title hit is this one. */
+  .revealed h1 {
+    animation: land 0.32s cubic-bezier(0.1, 0.9, 0.3, 1) both;
+  }
+  .revealed :is(.tag, .menu) {
+    animation: rise 0.3s steps(5) 0.45s both;
+  }
+  .revealed .menu {
+    animation-delay: 0.7s;
+  }
+  .revealed .title::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff4d6;
+    animation: flash 0.5s ease-out both;
+    pointer-events: none;
+  }
+  @keyframes land {
+    from {
+      transform: scale(1.15);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1.2rem);
+    }
+  }
+  @keyframes flash {
+    to {
+      opacity: 0;
+    }
+  }
+
+  video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+  }
+  .game:not(.teasing) :is(video, .reel) {
+    display: none;
+  }
+  .reel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    font-size: clamp(1.3rem, 2vw, 1.7rem);
+    line-height: 1.1;
+    color: #fff;
+  }
+  .reel button {
+    min-height: 2.75rem;
+    padding: 0 0.8em;
+  }
+  .reel button:hover {
+    color: #ffd23f;
+  }
+
+  .card {
+    position: absolute;
+    top: 9%;
+    left: 0;
+    padding: 0.1em 0.4em 0.15em 0.3em;
+    background: #ffd23f;
+    font: 400 clamp(2.4rem, 5.6vw, 5.4rem) / 1 "Jacquard 24", serif;
+    color: #1a0d14;
+    transform: translateX(-101%);
+    pointer-events: none;
+  }
+  .card.show {
+    animation: card 2.1s steps(26) both;
+  }
+  @keyframes card {
+    0%,
+    100% {
+      transform: translateX(-101%);
+    }
+    14%,
+    80% {
+      transform: none;
+    }
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 2rem;
+    width: min(100%, var(--width, 60rem));
+    padding: 0.5rem 0.9rem 0.6rem;
+  }
+  .say {
+    min-height: 1.2em;
+    font-size: clamp(1.45rem, 2vw, 1.8rem);
+    line-height: 1.12;
+    text-wrap: pretty;
+    color: #fff;
+  }
+  .say :global(a) {
+    color: #ffd23f;
+  }
+  .game:not(.playing) .bar,
+  .teasing .say {
+    visibility: hidden;
+  }
+  .game:not(.playing) {
+    justify-content: center;
+  }
+  .bar {
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+    white-space: nowrap;
+  }
+  .bar :is(a, button) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .bar :is(a, button):hover {
+    color: #ffd23f;
+  }
+  .pad {
+    display: none;
+  }
+
+  .offer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 5vw, 5rem);
+    padding: 1.2rem clamp(1rem, 5vw, 5rem);
+    overflow: auto;
+    background: rgb(12 6 40 / 0.86);
+  }
+  .offer canvas {
+    width: clamp(10rem, 27vw, 26rem);
+  }
+  .offer > div {
+    max-width: 46rem;
+  }
+  .offer h2 {
+    margin: 0;
+    font: 400 clamp(2.9rem, 7.4vw, 7rem) / 0.82 "Jacquard 24", serif;
+    color: #ffd23f;
+    text-wrap: balance;
+    outline: none;
+  }
+  .run {
+    margin-top: 0.7rem;
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+    color: #fff;
+  }
+  .classes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-top: 1.1rem;
+  }
+  .classes a {
+    display: block;
+    padding: 0.45em 0.7em;
+    background: #ffd23f;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.1;
+    text-decoration: none;
+    color: #1a0d14;
+  }
+  .classes a:is(:hover, :focus-visible) {
+    background: #fff;
+  }
+  .after {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.6rem;
+    margin-top: 1.1rem;
+    color: #fff;
+  }
+  .after > * {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .after > :hover {
+    color: #ffd23f;
+  }
+
+  .dos {
+    width: min(100% - 2.4rem, 58rem);
+    margin-inline: auto;
+    padding: clamp(5rem, 14vh, 9rem) 0;
+  }
+  h2 {
+    margin: clamp(5rem, 12vh, 8rem) 0 1.2rem;
+    font-size: clamp(2rem, 3.6vw, 2.8rem);
+    font-weight: 400;
+    line-height: 1;
+    color: #ffd23f;
+  }
+  h2.lead {
+    margin-top: 0;
+    font: 400 clamp(3.2rem, 8.4vw, 7rem) / 0.85 "Jacquard 24", serif;
+    text-wrap: balance;
+  }
+  .about {
+    max-width: 30em;
+    font-size: clamp(1.6rem, 2.7vw, 2.1rem);
+    line-height: 1.2;
+    text-wrap: pretty;
+    color: #fff;
+  }
+  .companies {
+    margin-top: clamp(3rem, 8vh, 5rem);
+  }
+  .companies a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 0 1.5rem;
+    align-items: baseline;
+    padding: 0.55rem 0.8rem;
+    margin-inline: -0.8rem;
+    text-decoration: none;
+  }
+  .companies b {
+    font-size: clamp(2rem, 3.6vw, 2.8rem);
+    font-weight: 400;
+    line-height: 1;
+    color: #fff;
+  }
+  .companies a:is(:hover, :focus-visible) {
+    background: #ffd23f;
+    color: #1a0d14;
+  }
+  .companies a:is(:hover, :focus-visible) b {
+    color: #1a0d14;
+  }
+  .posts,
+  .links {
+    font-size: clamp(1.5rem, 2.2vw, 1.8rem);
+    line-height: 1.5;
+  }
+  .posts a {
+    text-decoration: none;
+    color: #fff;
+  }
+  .posts .all,
+  .links a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .posts a:hover,
+  .links a:hover {
+    color: #ffd23f;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.8rem;
+    color: #fff;
+  }
+
+  @media (max-width: 720px) {
+    h1 {
+      font-size: 21vw;
+    }
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .say {
+      min-height: 2.3em;
+    }
+    .offer {
+      flex-direction: column;
+    }
+    .offer canvas {
+      width: 8rem;
+    }
+    .companies a {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 0.7rem;
+    }
+  }
+  @media (pointer: coarse) {
+    /* The draft switcher would sit on top of the jump button. */
+    :global(body:has(.playing) .switcher) {
+      display: none;
+    }
+    .playing .pad {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.4fr 1fr 1fr;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.4rem 0.8rem 1rem;
+    }
+    .pad button {
+      height: 4rem;
+      border-radius: 6px;
+      background: #2a1838;
+      color: #ffd23f;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .pad button:nth-child(3) {
+      grid-column: 4;
+    }
+    .pad button:active {
+      background: #ffd23f;
+      color: #1a0d14;
+    }
+  }
+  @media (pointer: coarse) and (orientation: landscape) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-block: 0.3rem;
+    }
+    .say {
+      min-height: 1.2em;
+      font-size: 1.2rem;
+    }
+    .playing .pad {
+      position: absolute;
+      inset: auto 0 0.8rem;
+      display: flex;
+      gap: 6px;
+      padding: 0 6px;
+      pointer-events: none;
+    }
+    .pad button {
+      width: 50px;
+      height: 6rem;
+      pointer-events: auto;
+    }
+    .pad button:nth-child(3) {
+      margin-left: auto;
+    }
+    .offer {
+      align-items: flex-start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.show {
+      animation-timing-function: step-end;
+    }
+  }
+</style>
+
+<script>
+  import { figure, idle, suited } from "./game/figure";
+  import { type Key, type Result, createGame } from "./game/game";
+  import { Synth, cellar } from "./synth";
+
+  const $ = <T extends HTMLElement>(sel: string) =>
+    document.querySelector<T>(sel) as T;
+  const box = $("[data-game]");
+  const canvas = $<HTMLCanvasElement>("[data-canvas]");
+  const text = $("[data-say]");
+  const sound = $<HTMLButtonElement>("[data-sound]");
+  const card = $("[data-card]");
+  const offer = $("[data-offer]");
+  const synth = new Synth(cellar);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  if (coarse) {
+    text.textContent = "► to run, ▲ to jump, Use for the rest.";
+  }
+
+  const showSound = () => {
+    sound.textContent = synth.on ? "Sound on" : "Sound off";
+    sound.setAttribute("aria-pressed", String(synth.on));
+  };
+  showSound();
+
+  const game = createGame({
+    canvas,
+    synth,
+    say(line, link) {
+      text.textContent = coarse
+        ? line
+            .replace("Space to", "Tap Use to")
+            .replace("Hold up", "Hold ▲")
+        : line;
+      if (!link) return;
+      const a = document.createElement("a");
+      a.href = link.href;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = link.label;
+      a.dataset.sayLink = "";
+      text.append(" ", a);
+    },
+    onRoom(title) {
+      card.textContent = title;
+      card.classList.remove("show");
+      void card.offsetWidth;
+      card.classList.add("show");
+    },
+    onWin: finish,
+  });
+
+  function finish({ seconds }: Result) {
+    $("[data-run]").textContent =
+      `You got me to the wave in ${Math.round(seconds)} seconds. Pick a role and it opens an email.`;
+    const portrait = $<HTMLCanvasElement>("[data-portrait]").getContext("2d");
+    if (portrait) {
+      portrait.clearRect(0, 0, 56, 60);
+      portrait.fillStyle = "#ffd23f";
+      portrait.fillRect(13, 57, 30, 2);
+      figure(portrait, suited, idle(0), 26, 57, 1);
+    }
+    offer.hidden = false;
+    text.textContent = "";
+    $("#offer-h").focus({ preventScroll: true });
+  }
+
+  // As wide as the window allows, and a closer camera on narrow screens.
+  function fit() {
+    const short = coarse && innerWidth > innerHeight;
+    const portrait = innerWidth < innerHeight * 0.8;
+    const closest = portrait ? 170 : 384;
+    // What the text and the buttons need: on a phone held sideways the
+    // buttons sit beside the picture instead of under it.
+    const spare = innerHeight - (short ? 50 : portrait ? 215 : 64);
+    const width = innerWidth - (short ? 232 : 0);
+    const scale = Math.max(1, Math.min(width / closest, spare / 200));
+    const view = portrait
+      ? Math.min(384, Math.ceil(innerWidth / scale))
+      : closest;
+    canvas.style.width = `${view * scale}px`;
+    canvas.style.height = `${200 * scale}px`;
+    box.style.setProperty("--width", `${view * scale}px`);
+    game.resize(view);
+  }
+  fit();
+  addEventListener("resize", fit);
+
+  // The teaser runs first, then hands over to the title at its last hit. The
+  // video plays on unseen so its closing chord can ring out.
+  const TITLE_AT = 12;
+  const teaser = $<HTMLVideoElement>("[data-teaser]");
+  const unmute = $<HTMLButtonElement>("[data-unmute]");
+  const teasing = () => box.classList.contains("teasing");
+
+  function reveal(landed: boolean) {
+    if (!teasing()) return;
+    const refocus = box.contains(document.activeElement);
+    box.classList.remove("teasing");
+    box.classList.toggle("revealed", landed);
+    if (!landed) teaser.pause();
+    if (refocus) $("[data-play]").focus({ preventScroll: true });
+    idleCheck();
+  }
+  const watch = () => {
+    if (!teasing()) return;
+    if (teaser.currentTime >= TITLE_AT) reveal(true);
+    else requestAnimationFrame(watch);
+  };
+  teaser.addEventListener("error", () => reveal(false));
+  $("[data-skip]").addEventListener("click", () => reveal(false));
+  unmute.addEventListener("click", () => {
+    teaser.muted = !teaser.muted;
+    // Nobody wants to join halfway: turning the sound on starts it again.
+    if (!teaser.muted) teaser.currentTime = 0;
+    unmute.textContent = teaser.muted ? "Sound" : "Mute";
+  });
+
+  function tease() {
+    const saver = (navigator as { connection?: { saveData?: boolean } })
+      .connection?.saveData;
+    if (reduced || saver || location.hash) return reveal(false);
+    const tall = canvas.width < 300;
+    teaser.src = (tall ? teaser.dataset.tall : teaser.dataset.wide) ?? "";
+    // Safari only autoplays when the property is set, not just the attribute.
+    teaser.muted = true;
+    box.classList.add("teasing");
+    teaser.play().then(watch, () => reveal(false));
+    // A slow connection gets the title instead of a black box.
+    setTimeout(() => {
+      if (teaser.currentTime === 0) reveal(false);
+    }, 4000);
+  }
+
+  function play() {
+    teaser.pause();
+    box.classList.remove("revealed");
+    offer.hidden = true;
+    box.classList.add("playing");
+    game.begin();
+    game.resume();
+    synth.start();
+    scrollTo({ top: 0 });
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+  $("[data-play]").addEventListener("click", play);
+  $("[data-again]").addEventListener("click", play);
+  sound.addEventListener("click", () => {
+    synth.toggle();
+    if (!game.playing) synth.stop();
+    showSound();
+    sound.blur();
+  });
+
+  const map: Record<string, Key> = {
+    ArrowLeft: "left",
+    ArrowRight: "right",
+    ArrowUp: "up",
+    ArrowDown: "act",
+    a: "left",
+    d: "right",
+    w: "up",
+    s: "act",
+    " ": "act",
+    Enter: "act",
+  };
+  let onScreen = true;
+  addEventListener("keydown", (event) => {
+    if (!game.playing || !onScreen || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "Escape") {
+      $("#hire").scrollIntoView();
+      return;
+    }
+    if (event.key === "m") {
+      sound.click();
+      return;
+    }
+    // Leave focused links and buttons alone.
+    if ((event.target as HTMLElement).closest("a, button")) return;
+    const key = map[event.key];
+    if (!key) return;
+    event.preventDefault();
+    if (!event.repeat) game.press(key, true);
+  });
+  addEventListener("keyup", (event) => {
+    const key = map[event.key];
+    if (key) game.press(key, false);
+  });
+  for (const button of $("[data-pad]").querySelectorAll<HTMLElement>("button")) {
+    const key = button.dataset.key as Key;
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      game.press(key, true);
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      button.addEventListener(type, () => game.press(key, false));
+    }
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+  }
+
+  // Scrolled away or in another tab, the game and the music both stop.
+  const idleCheck = () => {
+    const live = onScreen && !document.hidden;
+    if (teasing()) {
+      if (live) teaser.play().catch(() => reveal(false));
+      else teaser.pause();
+    } else if (!live) teaser.pause();
+    if (live && !teasing() && (game.playing || !reduced)) game.resume();
+    else game.pause();
+    if (live && game.playing) synth.start();
+    else synth.stop();
+  };
+  new IntersectionObserver(
+    ([entry]) => {
+      onScreen = entry.intersectionRatio > 0.35;
+      idleCheck();
+    },
+    { threshold: [0, 0.35, 0.7] },
+  ).observe(box);
+  document.addEventListener("visibilitychange", idleCheck);
+
+  tease();
+
+  if (import.meta.env.DEV) Object.assign(window, { game });
+</script>

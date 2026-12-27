@@ -27,8 +27,8 @@ export default defineConfig({
     // Standalone pages stay out of the blog's public sitemap.
     sitemap({
       filter: (page) =>
-        !["/aszofo", "/algernon-ventures", "/hora-capital"].some((path) =>
-          new URL(page).pathname.startsWith(path),
+        !["/aszofo", "/algernon-ventures", "/hora-capital", "/versions"].some(
+          (path) => new URL(page).pathname.startsWith(path),
         ),
     }),
   ],
