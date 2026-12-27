@@ -1,15 +1,6 @@
-import { type PostMeta, getAllPostMeta } from "../lib/content";
 import { site } from "../lib/site";
 
-// Shared content for the homepage candidates under /versions. Each version
-// brings its own opening, layout and styling; the facts live here once.
-
-export const sentence = [
-  "I shape surfboards",
-  "with my son",
-  "and software",
-  "with my friends",
-] as const;
+// The companies and contact details, for the homepage and /llms.txt.
 
 export const work = [
   {
@@ -51,53 +42,6 @@ export const work = [
 ] as const;
 
 export const contact = {
-  body: "I'm not buying and I'm not selling. Write to me if you want to partner with one of the companies, or if you have an idea to bounce around.",
   email: site.email,
-  links: [
-    { label: "LinkedIn", href: site.social.linkedin },
-    { label: "X", href: site.social.x },
-    { label: "GitHub", href: site.social.github },
-    { label: "RSS", href: "/rss.xml" },
-  ],
+  links: [{ label: "LinkedIn", href: site.social.linkedin }],
 } as const;
-
-export const versions = [
-  {
-    id: "sixty-minutes",
-    name: "Sixty minutes",
-    note: "A cinematic platformer, 1989 style. Run from a cellar at Balaton to a wave in Mauritius. It ends with a job offer.",
-  },
-  {
-    id: "full-stop",
-    name: "Full stop",
-    note: "Breakout, played with my own sentence. The full stop drops out and knocks the letters off, and there's a longer story behind each line.",
-  },
-  {
-    id: "high-tide",
-    name: "High tide",
-    note: "A surf game with a duck. Push the water around, score the ride, and the rising tide uncovers what's written below. The archive gets deeper with age.",
-  },
-] as const;
-
-export type VersionId = (typeof versions)[number]["id"];
-
-const monthFormat = new Intl.DateTimeFormat("en", {
-  month: "short",
-  timeZone: "UTC",
-});
-
-export type ArchivePost = PostMeta & { monthName: string };
-
-export async function getArchive(): Promise<
-  { year: string; posts: ArchivePost[] }[]
-> {
-  const years = new Map<string, ArchivePost[]>();
-  for (const post of await getAllPostMeta()) {
-    const entry = {
-      ...post,
-      monthName: monthFormat.format(new Date(`${post.date}T00:00:00Z`)),
-    };
-    years.set(post.year, [...(years.get(post.year) ?? []), entry]);
-  }
-  return [...years].map(([year, posts]) => ({ year, posts }));
-}

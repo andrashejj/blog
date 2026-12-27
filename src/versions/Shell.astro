@@ -1,13 +1,11 @@
 ---
 import { site } from "../lib/site";
-import { type VersionId, versions } from "./content";
 
 interface Props {
   title: string;
   themeColor: string;
   /** Google Fonts css2 `family` values. */
   fonts: string[];
-  current?: VersionId;
   description?: string;
   /** Leave out while a page is a draft. Set it to publish at that path. */
   livePath?: string;
@@ -19,7 +17,6 @@ const {
   title,
   themeColor,
   fonts,
-  current,
   description = "Andras Hejj shapes surfboards with his son and software with his friends.",
   livePath,
   image,
@@ -60,22 +57,6 @@ const fontHref = `https://fonts.googleapis.com/css2?${fonts
   </head>
   <body>
     <slot />
-    {
-      current && !live && (
-        <nav class='switcher' aria-label='Versions under review'>
-          {versions.map((version, i) => (
-            <a
-              href={`/versions/${version.id}`}
-              aria-current={version.id === current ? "page" : undefined}
-              aria-label={`Version ${i + 1}: ${version.name}`}
-              title={version.name}
-            >
-              {i + 1}
-            </a>
-          ))}
-        </nav>
-      )
-    }
   </body>
 </html>
 
@@ -141,41 +122,5 @@ const fontHref = `https://fonts.googleapis.com/css2?${fonts
     html {
       scroll-behavior: auto;
     }
-  }
-</style>
-
-<style>
-  /* Review chrome. It goes away with the losing versions. */
-  .switcher {
-    position: fixed;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    z-index: 50;
-    display: flex;
-    border-radius: 6px;
-    background: #111;
-    font: 500 13px / 1 ui-monospace, monospace;
-    color: #fff;
-  }
-  .switcher a {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    text-decoration: none;
-    opacity: 0.6;
-  }
-  .switcher a:hover {
-    opacity: 1;
-  }
-  .switcher a[aria-current] {
-    background: #fff;
-    color: #111;
-    opacity: 1;
-  }
-  .switcher a:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
   }
 </style>

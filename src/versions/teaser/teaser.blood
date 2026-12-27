@@ -172,7 +172,7 @@ pub fn main() -> u8 {
             let _ = seq.beat("Title")
             seq.seek(beat(30.0))
             let agents = bloodshot.DisplayLine.shape("Slop or awesome?", face)?
-            let team = bloodshot.DisplayLine.shape("A team in Hyderabad.", face)?
+            let team = bloodshot.DisplayLine.shape("Teams all over.", face)?
             let polite = bloodshot.DisplayLine.shape("“Very interesting.”", face)?
             let signed = bloodshot.DisplayLine.shape("Signed.", face)?
             let name = bloodshot.DisplayLine.shape("Andras Hejj", bloodshot.DisplayFace { size_pt: NAME, ..face })?

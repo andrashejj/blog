@@ -232,7 +232,7 @@ export const ROOMS: Room[] = [
   },
   {
     title: "Hyderabad",
-    text: "The team's in Hyderabad. Take the rooftops.",
+    text: "One of the teams is here. Take the rooftops.",
     map: ["......==....", "===..===.===", "============"],
     theme: {
       face: "#a8485a",

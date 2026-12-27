@@ -10,10 +10,10 @@ export const headline = "CTO, CPO, board member and advisor";
 export const portfolio = work.filter((job) => job.name !== "Sunset Duckies");
 
 export const pitch =
-  "I work with five companies as CTO, CPO, board member or advisor. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. Mostly I try not to make the same mistake at all five.";
+  "I work with five companies as CTO, CPO, board member or advisor. The teams are in America, Europe, India and APAC. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. Mostly I try not to make the same mistake at all five.";
 
 export const summary =
-  "Andras Hejj is a CTO, CPO, board member and advisor across five companies: MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. He still writes code, joins the sales calls and works with a team in Hyderabad.";
+  "Andras Hejj is a CTO, CPO, board member and advisor across five companies: MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. He still writes code, joins the sales calls and works with teams in America, Europe, India and APAC.";
 
 export const roles = [
   {
@@ -49,8 +49,8 @@ export const strengths = [
     href: "/blog/go-to-market-struggles",
   },
   {
-    name: "Builds with India",
-    body: "I work with a team in Hyderabad. It's one team with one backlog.",
+    name: "Distributed teams",
+    body: "I work with teams in America, Europe, India and APAC. I treat them as one team with one backlog.",
   },
   {
     name: "Ships with AI agents",
@@ -129,7 +129,7 @@ export const structuredData = {
         "AI agents in software engineering",
         "Forward deployed engineering",
         "Technical enterprise sales",
-        "Distributed teams in India",
+        "Distributed teams",
         "Fintech and compliance software",
         "Startup advisory",
       ],

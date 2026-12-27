@@ -28,7 +28,6 @@ const posts = await getAllPosts();
   jsonLd={structuredData}
   themeColor='#000000'
   fonts={["VT323", "Jacquard+24"]}
-  current='sixty-minutes'
 >
   <main>
     <section class='game' data-game aria-label='Introduction, as a small platform game'>
@@ -41,7 +40,7 @@ const posts = await getAllPosts();
           muted
           playsinline
           preload='none'
-          aria-label='Teaser: gameplay from a cellar, a server hall, an airport, Hyderabad and a boardroom to a wave'
+          aria-label='Teaser: gameplay from a cellar, a server hall, an airport, rooftops and a boardroom to a wave'
         ></video>
         <div class='title' data-title>
           <div>
@@ -136,7 +135,7 @@ const posts = await getAllPosts();
       <h2 id='contact'>Write to me</h2>
       <p class='links'>
         <a href={`mailto:${contact.email}`}>{contact.email}</a>
-        {contact.links.slice(0, 1).map((link) => <a href={link.href}>{link.label}</a>)}
+        {contact.links.map((link) => <a href={link.href}>{link.label}</a>)}
       </p>
     </article>
   </main>
@@ -528,10 +527,6 @@ const posts = await getAllPosts();
     }
   }
   @media (pointer: coarse) {
-    /* The draft switcher would sit on top of the jump button. */
-    :global(body:has(.playing) .switcher) {
-      display: none;
-    }
     .playing .pad {
       display: grid;
       grid-template-columns: 1fr 1fr 0.4fr 1fr 1fr;
