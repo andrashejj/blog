@@ -1,4 +1,5 @@
 ---
+import { toJsonLd } from "../lib/seo";
 import { site } from "../lib/site";
 
 interface Props {
@@ -41,14 +42,18 @@ const fontHref = `https://fonts.googleapis.com/css2?${fonts
     <title>{fullTitle}</title>
     <meta name='description' content={description} />
     {live ? <link rel='canonical' href={live} /> : <meta name='robots' content='noindex, nofollow' />}
+    <meta name='author' content={site.author} />
+    <meta property='og:site_name' content={site.name} />
     <meta property='og:type' content='profile' />
     <meta property='og:title' content={fullTitle} />
     <meta property='og:description' content={description} />
     {live && <meta property='og:url' content={live} />}
     {imageUrl && <meta property='og:image' content={imageUrl} />}
+    {imageUrl && <meta property='og:image:width' content='1200' />}
+    {imageUrl && <meta property='og:image:height' content='630' />}
     <meta name='twitter:card' content='summary_large_image' />
     <link rel='alternate' type='application/rss+xml' title='RSS' href='/rss.xml' />
-    {jsonLd && <script is:inline type='application/ld+json' set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")} />}
+    {jsonLd && <script is:inline type='application/ld+json' set:html={toJsonLd(jsonLd)} />}
     <meta name='theme-color' content={themeColor} />
     <link rel='shortcut icon' href='/favicon.ico' />
     <link rel='preconnect' href='https://fonts.googleapis.com' />

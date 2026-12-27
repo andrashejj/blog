@@ -5,11 +5,11 @@ import { contact } from "./content";
 import {
   headline,
   mailFor,
+  metaDescription,
   pitch,
   portfolio,
   roles,
   structuredData,
-  summary,
 } from "./profile";
 
 interface Props {
@@ -22,7 +22,7 @@ const posts = await getAllPosts();
 
 <Shell
   title={`Andras Hejj: ${headline}`}
-  description={summary}
+  description={metaDescription}
   image='/images/versions/sixty-minutes-og.png'
   livePath={livePath}
   jsonLd={structuredData}
@@ -136,6 +136,7 @@ const posts = await getAllPosts();
       <p class='links'>
         <a href={`mailto:${contact.email}`}>{contact.email}</a>
         {contact.links.map((link) => <a href={link.href}>{link.label}</a>)}
+        <a href='/about'>More about me</a>
       </p>
     </article>
   </main>

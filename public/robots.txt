@@ -4,4 +4,4 @@ Disallow: /aszofo/stay/
 Disallow: /aszofo/admin/
 Disallow: /aszofo/api/
 
-Sitemap: https://andrashejj.com/sitemap.xml
+Sitemap: https://www.andrashejj.com/sitemap-index.xml

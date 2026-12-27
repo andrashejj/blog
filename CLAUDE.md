@@ -31,7 +31,8 @@ Content lives in:
 - `blog/index.astro` — blog index
 - `blog/[slug].astro` — canonical post page
 - `blog/[year]/[month]/[slug].ts` — dated URL redirect/handler
-- `about.astro`, `subscribe.astro`, `404.astro`
+- `about.astro` — who Andras is, as questions and answers (copy in `src/versions/profile.ts`)
+- `subscribe.astro`, `404.astro`
 - `feed.ts`, `rss.xml.ts`, `sitemap.xml.ts`
 - `og/[...route].ts` — OG image generation (`astro-og-canvas`)
 - `api/*.ts` — server endpoints (Gemini-powered exercise/sketch/word generators for the Noah and surf-coaching worksheets)
@@ -40,7 +41,7 @@ Content lives in:
 
 - `src/content.config.ts` — Astro content collections (`posts`, `pages`) with Zod frontmatter schema
 - `src/lib/content.ts` — post helpers (sorting, route metadata)
-- `src/lib/seo.ts` — SEO metadata helpers
+- `src/lib/seo.ts` — SEO metadata helpers (a post's optional `seoTitle` is what search results show; the page and shares keep `title`)
 - `src/lib/site.ts` — site constants
 - `src/lib/gemini.ts` — Gemini client for the AI endpoints
 - `src/lib/{exercise-collection-data,noah-worksheet,noah-worksheet-client,surf-exercises,surf-skills}.ts` — interactive worksheet data

@@ -2,7 +2,7 @@ export const site = {
   name: "Andras Hejj",
   title: "Andras Hejj",
   description:
-    "Thoughts on engineering, product, and building things that matter.",
+    "Andras Hejj writes about running AI agents, building and selling software, surfing in Mauritius and a cottage at Lake Balaton.",
   domain: "www.andrashejj.com",
   url: "https://www.andrashejj.com",
   author: "Andras Hejj",
@@ -27,5 +27,6 @@ export const seriesRegistry: Record<string, { label: string }> = {
 export const staticPages = [
   { path: "/", priority: 1.0 },
   { path: "/blog", priority: 0.9 },
+  { path: "/about", priority: 0.8 },
   { path: "/subscribe", priority: 0.6 },
 ] as const;

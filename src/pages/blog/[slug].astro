@@ -4,6 +4,9 @@ import { render } from "astro:content";
 import PostMetaView from "../../components/PostMeta.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { getAllPostMeta, getPostBySlug } from "../../lib/content";
+import { buildSeo } from "../../lib/seo";
+import { site } from "../../lib/site";
+import { author } from "../../versions/profile";
 
 import CTA from "../../components/mdx/CTA.astro";
 import Callout from "../../components/mdx/Callout.astro";
@@ -47,6 +50,38 @@ if (!result) {
 
 const { Content, headings } = await render(result.post);
 const { meta } = result;
+const url = `${site.url}${meta.routePath}`;
+const cover = new URL(meta.coverImage, site.url).href;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": `${url}#post`,
+      mainEntityOfPage: url,
+      headline: meta.title,
+      alternativeHeadline: meta.seoTitle,
+      description: meta.summary,
+      image: [buildSeo({ path: meta.routePath }).image, cover],
+      datePublished: meta.date,
+      dateModified: meta.updated ?? meta.date,
+      author,
+      publisher: author,
+      isPartOf: { "@id": `${site.url}/#website` },
+      keywords: meta.tags,
+      inLanguage: "en",
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { name: site.name, item: site.url },
+        { name: "Blog", item: `${site.url}/blog` },
+        { name: meta.title, item: url },
+      ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
+    },
+  ],
+};
 
 const filteredHeadings = headings.filter(
   (h: { depth: number }) => h.depth <= 2,
@@ -57,7 +92,11 @@ const filteredHeadings = headings.filter(
   title={meta.title}
   description={meta.summary}
   path={meta.routePath}
-  image={meta.coverImage}
+  seoTitle={meta.seoTitle}
+  published={meta.date}
+  modified={meta.updated ?? meta.date}
+  tags={meta.tags}
+  jsonLd={jsonLd}
   type='article'
   wide={meta.wide}
 >
@@ -89,6 +128,7 @@ const filteredHeadings = headings.filter(
           onerror="this.onerror=null;this.src='/images/posts/default-cover.svg';"
           class='block h-auto w-full'
           loading='eager'
+          fetchpriority='high'
         />
       </figure>
 

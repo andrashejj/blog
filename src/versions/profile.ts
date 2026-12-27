@@ -1,8 +1,8 @@
 import { site } from "../lib/site";
 import { work } from "./content";
 
-// Who Andras is, in one place. The page shows the short version. The detail
-// below it is for /llms.txt. Keep every claim here checkable.
+// Who Andras is, in one place. The homepage shows the short version. The detail
+// is for /about and /llms.txt. Keep every claim here checkable.
 
 export const headline = "CTO, CPO, board member and advisor";
 
@@ -14,6 +14,10 @@ export const pitch =
 
 export const summary =
   "Andras Hejj is a CTO, CPO, board member and advisor across five companies: MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. He still writes code, joins the sales calls and works with teams in America, Europe, India and APAC.";
+
+/** For search results, which cut off at about 160 characters. */
+export const metaDescription =
+  "Andras Hejj works with five companies as CTO, CPO, board member or advisor. He writes code, joins sales calls and has teams in America, Europe, India and APAC.";
 
 export const roles = [
   {
@@ -99,48 +103,94 @@ export const faq = [
   },
 ] as const;
 
-const id = `${site.url}/#andras`;
+const personId = `${site.url}/#andras`;
+const websiteId = `${site.url}/#website`;
+
+/** Points any page's structured data at the full Person on the homepage. */
+export const author = {
+  "@type": "Person",
+  "@id": personId,
+  name: site.name,
+  url: `${site.url}/about`,
+};
+
+const person = {
+  "@type": "Person",
+  "@id": personId,
+  name: site.name,
+  url: site.url,
+  mainEntityOfPage: `${site.url}/about`,
+  image: `${site.url}/images/posts/andras.jpg`,
+  email: `mailto:${site.email}`,
+  jobTitle: ["Founder", "CTO", "CPO", "Board member", "Advisor"],
+  description: summary,
+  affiliation: portfolio.map((job) => ({
+    "@type": "Organization",
+    name: job.name,
+    url: job.href,
+    description: job.line,
+  })),
+  homeLocation: [
+    { "@type": "Place", name: "Tamarin, Mauritius" },
+    { "@type": "Place", name: "Zug, Switzerland" },
+    { "@type": "Place", name: "Hungary" },
+  ],
+  knowsAbout: [
+    "Technology leadership",
+    "Product management",
+    "AI agents in software engineering",
+    "Forward deployed engineering",
+    "Technical enterprise sales",
+    "Distributed teams",
+    "Fintech and compliance software",
+    "Startup advisory",
+  ],
+  sameAs: [site.social.linkedin, site.social.github, site.social.x],
+};
+
+const website = {
+  "@type": "WebSite",
+  "@id": websiteId,
+  url: site.url,
+  name: site.name,
+  description: site.description,
+  inLanguage: "en",
+  publisher: { "@id": personId },
+};
 
 export const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Person",
-      "@id": id,
-      name: site.name,
-      url: site.url,
-      image: `${site.url}/images/posts/andras.jpg`,
-      email: `mailto:${site.email}`,
-      jobTitle: ["Founder", "CTO", "CPO", "Board member", "Advisor"],
-      description: summary,
-      affiliation: portfolio.map((job) => ({
-        "@type": "Organization",
-        name: job.name,
-        url: job.href,
-      })),
-      homeLocation: [
-        { "@type": "Place", name: "Tamarin, Mauritius" },
-        { "@type": "Place", name: "Zug, Switzerland" },
-        { "@type": "Place", name: "Hungary" },
-      ],
-      knowsAbout: [
-        "Technology leadership",
-        "Product management",
-        "AI agents in software engineering",
-        "Forward deployed engineering",
-        "Technical enterprise sales",
-        "Distributed teams",
-        "Fintech and compliance software",
-        "Startup advisory",
-      ],
-      sameAs: [site.social.linkedin, site.social.github, site.social.x],
-    },
+    person,
+    website,
     {
       "@type": "ProfilePage",
       "@id": `${site.url}/#profile`,
       url: site.url,
       name: `${site.name}: ${headline}`,
-      mainEntity: { "@id": id },
+      isPartOf: { "@id": websiteId },
+      mainEntity: { "@id": personId },
+    },
+  ],
+};
+
+export const aboutData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    person,
+    website,
+    {
+      "@type": "FAQPage",
+      "@id": `${site.url}/about#faq`,
+      url: `${site.url}/about`,
+      name: `About ${site.name}`,
+      isPartOf: { "@id": websiteId },
+      about: { "@id": personId },
+      mainEntity: faq.map(({ q, a }) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
     },
   ],
 };

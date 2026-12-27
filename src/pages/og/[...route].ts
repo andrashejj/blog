@@ -26,13 +26,13 @@ async function collectPages(): Promise<PageEntry[]> {
     {
       slug: "blog",
       title: "Blog",
-      description: "A chronologically organized archive of articles.",
+      description: "Everything I've written, newest first.",
       kicker: "Archive",
     },
     {
       slug: "about",
       title: "About",
-      description: site.description,
+      description: "Who I am, what I work on and what to ask me.",
       kicker: "Colophon",
     },
     {
