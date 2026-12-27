@@ -7,7 +7,7 @@ export const work = [
     name: "MyComplianceOffice",
     line: "Compliance software for financial firms.",
     href: "https://mycomplianceoffice.com/",
-    body: "Compliance software for financial firms, built by teams in Hyderabad, Dublin and the US.",
+    body: "Compliance software for financial firms, built by teams in India, Ireland and the US.",
   },
   {
     name: "Motif Wealth",

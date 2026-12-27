@@ -231,7 +231,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    title: "Hyderabad",
+    title: "India",
     text: "One of the teams is here. Take the rooftops.",
     map: ["......==....", "===..===.===", "============"],
     theme: {
@@ -547,7 +547,7 @@ function apronNear(ctx: Ctx) {
   for (const [i, [to, state]] of [
     ["DUBLIN", "GONE"],
     ["ZURICH", "GONE"],
-    ["HYDERABAD", "NOW"],
+    ["INDIA", "NOW"],
     ["BUDAPEST", "NEXT"],
     ["MAURITIUS", "LAST"],
   ].entries()) {
@@ -561,7 +561,7 @@ function apronNear(ctx: Ctx) {
   }
 }
 
-function hyderabadFar(ctx: Ctx, rand: Rand) {
+function indiaFar(ctx: Ctx, rand: Rand) {
   dither(ctx, 0, 0, FAR_W, VIEW_H, [
     "#ff8a4a",
     "#ffb060",
@@ -603,7 +603,7 @@ function hyderabadFar(ctx: Ctx, rand: Rand) {
     rect(ctx, "#c4687a", x, ground - 113, 1, 6);
   }
 }
-function hyderabadNear(ctx: Ctx) {
+function indiaNear(ctx: Ctx) {
   const y = FLOOR[1];
   // A water tank, a dish, and the washing.
   rect(ctx, "#2a1838", 8, y - 26, 22, 18);
@@ -753,7 +753,7 @@ const painters: Painter[] = [
   { far: racksFar, near: racksNear },
   { far: racksFar, near: racksNear },
   { far: apronFar, near: apronNear },
-  { far: hyderabadFar, near: hyderabadNear },
+  { far: indiaFar, near: indiaNear },
   { far: cityFar, near: cityNear },
   { far: tamarinFar, near: tamarinNear },
 ];

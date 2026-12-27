@@ -87,7 +87,7 @@ export const faq = [
   },
   {
     q: "Have you built with offshore teams in India?",
-    a: "Yes, with a team in Hyderabad. I treat it as one team with one backlog. I expect people to tell me when I'm wrong.",
+    a: "Yes. I treat it as one team with one backlog. I expect people to tell me when I'm wrong.",
   },
   {
     q: "What are you like to work with?",

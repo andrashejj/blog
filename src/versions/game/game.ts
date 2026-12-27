@@ -52,7 +52,7 @@ const JUMP = -178;
 const GRAVITY = 520;
 const STEP = 1 / 60;
 const BEACH = ROOMS.length - 1;
-const HYDERABAD = 4;
+const INDIA = 4;
 
 export type Result = { seconds: number; surf: number };
 
@@ -713,7 +713,7 @@ export function createGame({
     tiles(here, beat);
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
-    if (here === HYDERABAD) crew(left, t);
+    if (here === INDIA) crew(left, t);
 
     for (const thing of THINGS) {
       if (Math.floor(thing.x / ROOM) !== here) continue;
@@ -844,7 +844,7 @@ export function createGame({
       if (k < 0.8) plane(x + 60 + k * 430, 92 - k * k * 120, 1);
       if (Math.floor(t * 2) % 2) rect(ctx, "#ff3b3b", x + 308, 35, 3, 2);
     }
-    if (here === HYDERABAD) {
+    if (here === INDIA) {
       for (const [i, colour] of ["#e0457b", "#19b5a5", "#5a2286"].entries()) {
         const kx = x + 150 + i * 52 + Math.sin(t * 0.9 + i * 2) * 15;
         const ky = 26 + i * 9 + Math.cos(t * 1.3 + i) * 8;
