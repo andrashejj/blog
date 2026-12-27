@@ -97,7 +97,7 @@ export const ROOMS: Room[] = [
         col: 2,
         row: 1,
         text: "Motif Wealth.",
-        href: "https://chatwithmotif.com/",
+        href: "https://motifwealth.ai/",
         link: "Visit",
         colour: "#ffd23f",
         icon: [

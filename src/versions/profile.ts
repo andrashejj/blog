@@ -10,14 +10,14 @@ export const headline = "CTO, CPO, board member and advisor";
 export const portfolio = work.filter((job) => job.name !== "Sunset Duckies");
 
 export const pitch =
-  "I work with five companies as CTO, CPO, board member or advisor. The teams are in America, Europe, India and APAC. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. Mostly I try not to make the same mistake at all five.";
+  "I studied robotics at ETH, worked at Credit Suisse and Avaloq, then went off to build my own companies. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. I work with teams in America, Europe, India and APAC. If I'm not the right person for you, I'll say so.";
 
 export const summary =
-  "Andras Hejj is a CTO, CPO, board member and advisor across five companies: MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. He still writes code, joins the sales calls and works with teams in America, Europe, India and APAC.";
+  "Andras Hejj is a founder and software engineer who works with companies as a CTO, CPO, board member or advisor. He's involved with MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. He studied robotics at ETH Zurich and previously worked at Credit Suisse and Avaloq. He still writes code, joins the sales calls and works with teams in America, Europe, India and APAC.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "Andras Hejj works with five companies as CTO, CPO, board member or advisor. He writes code, joins sales calls and has teams in America, Europe, India and APAC.";
+  "I'm Andras Hejj, a founder and engineer. I help companies as CTO, CPO, board member or advisor. I write code, join sales calls and fly out when a customer's stuck.";
 
 export const roles = [
   {
@@ -71,7 +71,11 @@ export const strengths = [
 export const faq = [
   {
     q: "Who is Andras Hejj?",
-    a: "A founder and software engineer. I work as CTO, CPO, board member and advisor across MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp.",
+    a: "I'm a founder and software engineer. I'm involved with MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. Depending on what's needed, I help as CTO, CPO, board member or advisor.",
+  },
+  {
+    q: "What did you do before this?",
+    a: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I went off to build my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
   },
   {
     q: "Why a portfolio of companies?",
@@ -79,11 +83,11 @@ export const faq = [
   },
   {
     q: "Can I hire you as a CTO, CPO, advisor or board member?",
-    a: "Yes, please write. Those are the roles I already work in. If I'm not the right person I'll say so.",
+    a: "Yes, please write. Tell me what's stuck. If I'm not the right person I'll say so.",
   },
   {
     q: "Do you still write code?",
-    a: "Yes. I also review it, and I run a lot of AI agents. I shipped Gaussian splatting into Baubiber so a builder can walk around a kitchen in another country from a browser tab.",
+    a: "Yes. I also review it, and I run a lot of AI agents. Most of the commits at Baubiber and Flipp are mine, and a lot of them were written with agents.",
   },
   {
     q: "Can you work as a forward deployed engineer or in technical sales?",
@@ -128,8 +132,12 @@ const person = {
     "@type": "Organization",
     name: job.name,
     url: job.href,
-    description: job.line,
   })),
+  alumniOf: {
+    "@type": "CollegeOrUniversity",
+    name: "ETH Zurich",
+    url: "https://ethz.ch/",
+  },
   homeLocation: [
     { "@type": "Place", name: "Tamarin, Mauritius" },
     { "@type": "Place", name: "Zug, Switzerland" },
