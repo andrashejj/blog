@@ -3,7 +3,7 @@ import { work } from "./content";
 
 // Who Andras is, in one place, for the homepage and /llms.txt. Keep every claim here checkable.
 
-export const headline = "CTO, CPO, board member and advisor";
+export const headline = "AI founder, CTO, CPO, advisor and investor";
 
 /** Everything on the homepage with a picture next to it. */
 export const groups = [
@@ -19,37 +19,98 @@ export const groups = [
 ];
 
 export const intro = [
-  "I'm a founder. I build software companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I'm an advisor to MyComplianceOffice (MCO), and I join other companies as CTO, CPO, board member or advisor.",
-  "I stay close to clients, from the first call to the rollout, and what I hear shapes what we build next. I'm often asked into sales meetings to help close the deal. When something's stuck at a client, I go there. I bring a lot of energy and I'm direct: if I'm not the right person for you, I'll say so.",
+  "For about 20 years I've built new products, mostly in finance: in banking first, then in crypto, and now with AI. I've also built for construction, HR and compliance.",
+  "I'm most useful in two situations: at the start, when the technology is new and nobody has yet agreed what the product should be, and later, when a product has slowed down and needs shaking up. Either way I'm fully engaged, and I stay until it's live and clients are using it.",
 ];
 
+/** The question everybody has now. How it works is on motifwealth.ai, in
+ *  Wondr's approvals and in the posts. */
+export const whyMe = {
+  question: "Why me, when you have Claude?",
+  answer:
+    "You should have Claude. It keeps getting better, you can set it up with your company's knowledge, and I work with it every day. Your competitors have it too. The difference is which product you build with it and what you put around it. That's my work, and every better model can do more with it.",
+  reasons: [
+    {
+      field: "Knowledge graph",
+      title: "How your business connects",
+      body: "A knowledge graph records your clients, products and events, how they're linked, and the date of each fact. At Motif, every news article is broken down this way, so the AI can follow a rate decision to a bank's margins and on to one client's portfolio.",
+      href: "/blog/puzzle-pieces-falling-into-place",
+    },
+    {
+      field: "Memory",
+      title: "What it remembers, and about whom",
+      body: "What the AI learns about a client should be there next time, and should never appear in another client's answer. I keep three kinds of memory apart: what the whole market knows, what your organisation knows and what belongs to one person.",
+    },
+    {
+      field: "Harness",
+      title: "What it's allowed to do",
+      body: "The harness is everything around the model: the tools and data it can reach, what it may do alone and where a person signs off. In Wondr the AI drafts the reply, the proposal or the quarterly report, and nothing is sent or traded until a person approves it.",
+    },
+    {
+      field: "Evaluation",
+      title: "How you know it's good",
+      body: "Before you hand over more work, you need to measure how good the work is. At Motif we score the AI analyst's answers, and the same test shows what a new model is worth on the day it comes out. I also read the results myself, looking for what the test didn't think to ask.",
+      href: "/blog/red-teaming-the-agent",
+    },
+  ],
+  close:
+    "Which product to build gets decided with your clients, so that's where I spend much of my time. I talk to them a lot, and I'm often asked into sales meetings to help close.",
+} as const;
+
+/** The proof behind the intro. Pier is described on pierwallet.com and the AI
+ *  and 3D work in the posts. */
+export const firsts = [
+  {
+    field: "AI in finance",
+    title: "An investment team made of AI",
+    body: "At Motif, AI desks from macro to risk read the news every hour. When something happens, each client hears what it means for the investments they hold, with the sources.",
+    href: "/blog/puzzle-pieces-falling-into-place",
+  },
+  {
+    field: "3D in construction",
+    title: "Walk around a kitchen in another country",
+    body: "In Baubiber you scan a room with your phone, and a contractor abroad can walk around it in a browser before quoting.",
+    href: "/blog/gaussian-splatting-in-baubiber",
+  },
+  {
+    field: "Crypto",
+    title: "A wallet with no secret phrase to lose",
+    body: "At NBK Labs we built Pier, a crypto wallet other companies could put inside their own apps. People kept full control of what they owned, and could still get back in after losing their phone.",
+  },
+  {
+    field: "Banking",
+    title: "Inside Credit Suisse and Avaloq",
+    body: "At Credit Suisse I built a portfolio management system and mySolutions, the bank's platform for structured products. At Avaloq I built a product and service configurator.",
+  },
+] as const;
+
 export const summary =
-  "I'm Andras Hejj, a founder. I build software companies (Motif Wealth, Wondr Wealth, Baubiber and Flipp), advise MyComplianceOffice (MCO), and join other companies as CTO, CPO, board member or advisor. I stay close to clients from the first call to the rollout, shape the product around what they tell me, and work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
+  "I'm Andras Hejj, a founder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as CTO, CPO, advisor or investor when they want to build something new or get a slow product moving again. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "I'm Andras Hejj, a founder. I build software companies and join others as CTO, CPO, board member or advisor. I stay close to clients from first call to rollout.";
+  "I'm Andras Hejj. For about 20 years I've built new products, mostly in finance, now with AI. I work as CTO, CPO, advisor or investor.";
 
 export const roles = [
   {
     id: "cto",
     title: "CTO",
-    body: "I connect what clients need with what the team can build. I'm close enough to the technology to know what's realistic, and I say so early, before it turns into a promise to a client.",
+    body: "When AI is the product and the big technical choices are still open. I choose what to build on, get a first version working with a small team and say early if something won't work. It's my role today at Motif, Wondr and Flipp.",
   },
   {
     id: "cpo",
     title: "CPO",
-    body: "I've worked on products for wealth management, compliance, construction and HR. I start from the client's problem and put a first version in front of them early. Their reaction settles more than an internal debate does.",
+    body: "When you have an idea or a new technology and no product yet. I put a first version in front of clients early and let their reaction decide what comes next. I've done this for wealth managers, homeowners and small Swiss companies.",
   },
   {
     id: "advisor",
     title: "Advisor",
-    body: "I advise MCO today. I'm most useful in two places: closing deals and putting AI to real use. I'd rather join the client meeting than comment on slides.",
+    body: "When you need to know where AI belongs in your product, or a rollout has stalled. I advise MCO, whose compliance software more than 1,500 companies use, and I'd sooner join your client meeting than comment on slides.",
   },
   {
-    id: "board",
-    title: "Board member",
-    body: "I'm on the boards of my own companies. I can talk to the clients, read the contract and judge the technology myself, then tell the board plainly what I found.",
+    id: "investor",
+    title: "Investor",
+    body: "When you're building something new for a client with a pressing problem. I can assess the product and the technology myself, and I'd help with both afterwards.",
   },
 ] as const;
 
@@ -69,7 +130,7 @@ export const strengths = [
   },
   {
     name: "Building with AI agents",
-    body: "About a hundred AI agents work on one repository, seven thousand commits in. I've learned where they help and where their output has to be thrown away.",
+    body: "I design what goes around the model: the knowledge graph, the memory, the harness and the evaluation. I've learned where agents help and where their output has to be thrown away.",
     href: "/blog/puzzle-pieces-falling-into-place",
   },
   {
@@ -82,7 +143,7 @@ export const strengths = [
 export const sections = [
   {
     title: "Background",
-    body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq before starting my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
+    body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I started my own companies. With Mario Leoni I co-founded NBK Labs, where we built Pier and now Flipp, and Motif.",
   },
   {
     title: "How the companies fit together",
@@ -98,7 +159,7 @@ export const sections = [
   },
   {
     title: "What I'm like to work with",
-    body: "Intense and fully engaged. I move fast and like having several things in motion. I'm direct, and I'd rather hear a hard truth early than a polite one late.",
+    body: "Intense. I move fast and like having several things in motion. I'm direct, and I'd rather hear a hard truth early than a polite one late.",
   },
   {
     title: "Home",
@@ -131,7 +192,7 @@ const person = {
   mainEntityOfPage: { "@id": `${site.url}/#profile` },
   image: `${site.url}/images/posts/andras.jpg`,
   email: `mailto:${site.email}`,
-  jobTitle: ["Founder", "CTO", "CPO", "Board member", "Advisor"],
+  jobTitle: ["Founder", "CTO", "CPO", "Advisor", "Investor"],
   description: summary,
   affiliation: groups.flatMap((group) => group.jobs.map(organization)),
   alumniOf: {
@@ -152,6 +213,8 @@ const person = {
     "Technical enterprise sales",
     "Distributed teams",
     "Fintech and compliance software",
+    "Crypto wallets and digital assets",
+    "AI in wealth management",
     "Startup advisory",
   ],
   sameAs: [site.social.linkedin, site.social.github, site.social.x],
@@ -184,4 +247,4 @@ export const structuredData = {
 };
 
 export const mailFor = (role: string) =>
-  `mailto:${site.email}?subject=${encodeURIComponent(`${role} role`)}`;
+  `mailto:${site.email}?subject=${encodeURIComponent(`Working together: ${role}`)}`;

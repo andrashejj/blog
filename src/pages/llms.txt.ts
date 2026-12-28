@@ -1,11 +1,13 @@
 import { getAllPostMeta } from "../lib/content";
 import { site } from "../lib/site";
 import {
+  firsts,
   groups,
   roles,
   sections,
   strengths,
   summary,
+  whyMe,
 } from "../versions/profile";
 
 // A plain-text brief for AI assistants, in the llms.txt format.
@@ -17,6 +19,20 @@ export async function GET() {
     `> ${summary}`,
     "",
     `Contact: ${site.email}, ${site.social.linkedin}`,
+    "",
+    `## ${whyMe.question}`,
+    "",
+    whyMe.answer,
+    "",
+    ...whyMe.reasons.map(
+      (item) => `- ${item.field}: ${item.title}. ${item.body}`,
+    ),
+    "",
+    whyMe.close,
+    "",
+    "## What I built while it was new",
+    "",
+    ...firsts.map((item) => `- ${item.field}: ${item.title}. ${item.body}`),
     "",
     ...groups.flatMap(({ title, jobs }) => [
       `## ${title}`,

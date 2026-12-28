@@ -132,15 +132,15 @@ export const ROOMS: Room[] = [
         kind: "sign",
         col: 3.5,
         row: 1,
-        text: "A hundred agents, one quiet morning.",
+        text: "How our AI connects the news to a client's portfolio.",
         href: "/blog/puzzle-pieces-falling-into-place",
         link: "Read",
         board: {
           look: "screen",
           y: 24,
           lines: [
-            ["100 AGENTS", 1],
-            ["ONE REPO", 1],
+            ["KNOWLEDGE", 1],
+            ["GRAPH", 1],
           ],
         },
       },

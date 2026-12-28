@@ -6,6 +6,7 @@ import { site } from "../lib/site";
 import PixelIcon from "../versions/PixelIcon.astro";
 import SixtyMinutes from "../versions/SixtyMinutes.astro";
 import {
+  firsts,
   groups,
   headline,
   intro,
@@ -13,6 +14,7 @@ import {
   roles,
   sections,
   structuredData,
+  whyMe,
 } from "../versions/profile";
 
 const posts = await getAllPostMeta();
@@ -24,7 +26,7 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
   description={metaDescription}
   path='/'
   type='profile'
-  image='/images/versions/sixty-minutes-og.png'
+  image='/images/versions/andras-hejj-og.png'
   jsonLd={structuredData}
 >
   <SixtyMinutes slot='top' />
@@ -44,6 +46,54 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
         {intro.map((text) => <p class='mt-5 max-w-[60ch] text-xl leading-relaxed'>{text}</p>)}
       </div>
     </header>
+
+    <section class='mt-20 border-4 border-sun bg-surface p-5 md:p-10'>
+      <h2 class={h2}>{whyMe.question}</h2>
+      <p class='mt-5 max-w-[60ch] text-xl leading-relaxed text-ink'>{whyMe.answer}</p>
+      <ul class='mt-10 grid gap-x-14 gap-y-10 md:grid-cols-2'>
+        {
+          whyMe.reasons.map((item) => (
+            <li>
+              <p class='font-display text-[1.35rem] leading-none text-sun'>{item.field}</p>
+              <h3 class='mt-2 text-[1.8rem] leading-[1.05] text-pine'>{item.title}</h3>
+              <p class='mt-3'>
+                {item.body}
+                {"href" in item && <a class='whitespace-nowrap' href={item.href}>Read more</a>}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class='mt-10 max-w-[60ch] text-xl leading-relaxed text-ink'>{whyMe.close}</p>
+    </section>
+
+    <h2 class:list={["mt-24", h2]}>What I built while it was new</h2>
+    <ul class='mt-8 grid gap-x-14 gap-y-12 md:grid-cols-2'>
+      {
+        firsts.map((item) => (
+          <li>
+            <p class='font-display text-[1.35rem] leading-none text-sun'>{item.field}</p>
+            <h3 class='mt-2 text-[2rem] leading-[1.05] text-pine'>{item.title}</h3>
+            <p class='mt-3'>
+              {item.body}
+              {"href" in item && <a class='whitespace-nowrap' href={item.href}>Read more</a>}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 class:list={["mt-24", h2]}>How I can help</h2>
+    <ul class='mt-8 grid gap-5 sm:grid-cols-2'>
+      {
+        roles.map((role) => (
+          <li class='border-4 border-rule bg-surface p-5 md:p-6'>
+            <h3 class='text-[2rem] leading-none text-pine'>{role.title}</h3>
+            <p class='mt-2'>{role.body}</p>
+          </li>
+        ))
+      }
+    </ul>
 
     {
       groups.map((group) => (
@@ -95,18 +145,6 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
       ))
     }
 
-    <h2 class:list={["mt-24", h2]}>Roles I take on</h2>
-    <ul class='mt-8 grid gap-5 sm:grid-cols-2'>
-      {
-        roles.map((role) => (
-          <li class='border-4 border-rule bg-surface p-5 md:p-6'>
-            <h3 class='text-[2rem] leading-none text-pine'>{role.title}</h3>
-            <p class='mt-2'>{role.body}</p>
-          </li>
-        ))
-      }
-    </ul>
-
     <h2 class:list={["mt-24", h2]}>More about me</h2>
     <div class='mt-8 grid gap-x-14 gap-y-12 md:grid-cols-2'>
       {
@@ -125,8 +163,10 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
     </ul>
     <p class='mt-10 text-xl'><a href='/blog'>All {posts.length} posts</a></p>
 
-    <p class='mt-20 text-xl'>
-      Write to me at <a href={`mailto:${site.email}`}>{site.email}</a> or on{" "}
+    <h2 class:list={["mt-24", h2]}>Let's talk</h2>
+    <p class='mt-6 max-w-[60ch] text-xl leading-relaxed'>
+      Tell me what you're building and what's stuck. Two sentences are enough. I'm at{" "}
+      <a href={`mailto:${site.email}`}>{site.email}</a> and on{" "}
       <a href={site.social.linkedin} target='_blank' rel='me noopener'>LinkedIn</a>.
     </p>
   </article>
