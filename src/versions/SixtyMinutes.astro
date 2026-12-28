@@ -22,7 +22,7 @@ for (const { title, things } of ROOMS)
       <video
         data-teaser
         data-wide='/videos/versions/teaser-wide.mp4'
-        data-tall='/videos/versions/teaser-tall.mp4'
+        data-small='/videos/versions/teaser-small.mp4'
         muted
         playsinline
         preload='none'
@@ -285,6 +285,22 @@ for (const { title, things } of ROOMS)
   .captions span {
     padding: 0 0.3em 0.04em;
     background: #ffd23f;
+  }
+  /* On a phone held upright: the whole width of the film, captions below. */
+  .narrow {
+    --film: 22%;
+  }
+  .narrow.teasing canvas {
+    visibility: hidden;
+  }
+  .narrow video {
+    inset: var(--film) 0 auto;
+    height: auto;
+    aspect-ratio: 48 / 25;
+  }
+  .narrow .captions p {
+    inset: calc(var(--film) + 51cqw) 0 auto;
+    font-size: 7.8cqw;
   }
   @keyframes seat {
     from {
@@ -761,6 +777,7 @@ for (const { title, things } of ROOMS)
       : closest;
     const full = short && !box.classList.contains("playing");
     box.classList.toggle("short", short);
+    box.classList.toggle("narrow", portrait);
     canvas.style.width = full ? `${wide}px` : `${view * scale}px`;
     canvas.style.height = full ? `${high}px` : `${200 * scale}px`;
     box.style.setProperty("--width", `${view * scale}px`);
@@ -817,7 +834,9 @@ for (const { title, things } of ROOMS)
   });
 
   const film = () =>
-    (canvas.width < 300 ? teaser.dataset.tall : teaser.dataset.wide) ?? "";
+    (box.classList.contains("narrow")
+      ? teaser.dataset.small
+      : teaser.dataset.wide) ?? "";
   // Turned halfway through: the other film, from the same moment.
   function refilm() {
     if (!teasing() || !teaser.src || teaser.src.endsWith(film())) return;
