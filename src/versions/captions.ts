@@ -14,7 +14,7 @@ export const captions: Caption[] = [
   {
     from: 2.5,
     to: 4,
-    lines: ["Then Switzerland,", "home to Apuja and Édesanya."],
+    lines: ["Then Switzerland,", "with Apuja and Édesanya."],
   },
   {
     from: 4,

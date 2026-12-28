@@ -16,7 +16,7 @@ export const FIVES: Five[] = [
     "people",
     people.map(({ name }) => name[0] + name.slice(1).toLowerCase()),
     30,
-    36,
+    40,
   ),
   ...line("nbk", ["Mario"], 304, 0),
   ...line("mco", ["", "", ""], 316, 21),

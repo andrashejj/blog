@@ -41,7 +41,7 @@ export function createFinale(synth: Synth, beach: Scenery) {
     ...row(
       pose.people.map(({ look }) => look),
       back[1],
-      ROOM / 2 - 128,
+      ROOM / 2 - 112,
       32,
     ),
     ...row(

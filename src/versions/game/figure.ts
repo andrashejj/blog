@@ -219,18 +219,6 @@ export const people: Person[] = [
       shortsFar: "#3c263e",
     },
   },
-  {
-    name: "DORI",
-    look: {
-      skin: "#f0b48a",
-      skinFar: "#bd7f58",
-      hair: "#6a4228",
-      shirt: "#c79bff",
-      shirtFar: "#8f68c4",
-      shorts: "#3f5a48",
-      shortsFar: "#2c4033",
-    },
-  },
   { name: "NIKOS", look: friends[0] },
   { name: "TAMAS", look: friends[1] },
 ];

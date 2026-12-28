@@ -1305,7 +1305,7 @@ export function createGame({
       named(mario, left + 214, greet("motif", 0, pose.wave(t)));
     if (id === "people")
       pose.people.forEach((person, i) => {
-        const x = left + 30 + i * 36;
+        const x = left + 30 + i * 40;
         const greets = Math.abs(p.x - x) < 80;
         const stance = greets ? pose.wave(t + i) : pose.idle(t + i * 1.3);
         named(person, x, greet("people", i, stance));

@@ -146,7 +146,7 @@ export const ROOMS: Room[] = [
   {
     id: "zug",
     title: "Zug",
-    text: "Then Zug. Apuja and Édesanya are here, and so are Nikos and Tamas.",
+    text: "Then Zug. I moved here with my parents, Apuja and Édesanya.",
     map: ["....==......", "====..=.====", "............"],
     theme: {
       face: "#7f8aa3",
