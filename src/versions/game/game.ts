@@ -236,6 +236,9 @@ export function createGame({
   /** Revs, 0 to 1. Moving builds them, standing still loses them. */
   let rpm = 0;
   let view = ROOM;
+  /** Shown very small, so the lettering and the bar below double in size. */
+  let small = false;
+  let high = VIEW_H;
   let camera = 0;
   let phase: "title" | "run" | "surf" | "finale" | "done" = "title";
   let running = false;
@@ -595,7 +598,7 @@ export function createGame({
     if (up > 54) return null;
     const by = <T extends { room: RoomId; x: number }>(list: T[]) =>
       list
-        .filter((one) => one.room === id && Math.abs(one.x - x) < 14)
+        .filter((one) => one.room === id && Math.abs(one.x - x) < 18)
         .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
     const five = by(FIVES);
     if (five && (id !== "wondr" || (signed && clock - signed > 1.75)))
@@ -1213,7 +1216,7 @@ export function createGame({
     const beat = Math.floor(clock * 15);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, view, VIEW_H);
+    ctx.fillRect(0, 0, view, high);
 
     if (phase === "finale" || phase === "done") {
       // Not everyone fits on a phone, so the camera walks along the line.
@@ -1426,14 +1429,18 @@ export function createGame({
     if (!seated && !(spot && p.mode === "ground")) return;
     if (clock < gesture.until) return;
     const label = button();
-    const w = label.length * 4 + 5;
-    const x = Math.round(p.x - w / 2);
+    const k = small ? 2 : 1;
+    const w = label.length * 4 * k + 5;
+    const x = Math.round(
+      Math.max(camera + 2, Math.min(camera + view - w - 2, p.x - w / 2)),
+    );
     // Clear of the name tags.
-    const y = p.y - (["people", "nbk", "motif"].includes(id) ? 74 : 62);
-    rect(ctx, "#1a0d14", x - 1, y - 1, w + 2, 13);
-    rect(ctx, "#ffffff", x, y, w, 9);
-    rect(ctx, "#b9b3d0", x, y + 9, w, 2);
-    sign(ctx, "#1a0d14", label, x + 3, y + 2);
+    const y =
+      p.y - (["people", "nbk", "motif"].includes(id) ? 74 : 62) - (k - 1) * 5;
+    rect(ctx, "#1a0d14", x - 1, y - 1, w + 2, 8 + 5 * k);
+    rect(ctx, "#ffffff", x, y, w, 4 + 5 * k);
+    rect(ctx, "#b9b3d0", x, y + 4 + 5 * k, w, 2);
+    sign(ctx, "#1a0d14", label, x + 3, y + 2, k);
   }
 
   /** What somebody does right after a high five. */
@@ -1445,7 +1452,30 @@ export function createGame({
     return Math.min(ago, seen) < 1.6 ? pose.cheer(clock + i) : otherwise;
   }
 
+  /** The same bar at twice the size, for a phone held upright. */
+  function bigHud() {
+    rect(ctx, "#000000", 0, 190, view, 14);
+    ctx.setTransform(2, 0, 0, 2, 0, -190);
+    for (let i = 0; i < p.hp; i++) triangle("#ff3b3b", 2 + i * 9, 190.5);
+    const rival = foes.find((f) => f.thing === near);
+    for (let i = 0; i < (rival?.hp ?? 0); i++)
+      triangle("#5b8cff", view / 2 - 9 - i * 9, 190.5);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const hot = redline() && Math.floor(clock * 10) % 2;
+    sign(ctx, hot ? "#ffffff" : "#a9a6c8", "RPM", 150, 192, 2);
+    for (let i = 0; i < 20; i++) {
+      const colour = i > 15 ? "#ff3b3b" : i > 10 ? "#ffd23f" : "#19b5a5";
+      const tall = 5 + Math.floor(i / 4);
+      const on = i < Math.round(rpm * 20);
+      rect(ctx, on ? colour : "#22203a", 178 + i * 5, 202 - tall, 4, tall);
+    }
+    if (rival) return;
+    const at = `CHAPTER ${room + 1}`;
+    sign(ctx, "#ffd23f", at, view - at.length * 8 - 3, 192, 2);
+  }
+
   function hud() {
+    if (small) return bigHud();
     rect(ctx, "#000000", 0, 190, view, 10);
     for (let i = 0; i < p.hp; i++) triangle("#ff3b3b", 5 + i * 9, 191);
     const narrow = view < 240;
@@ -1491,7 +1521,7 @@ export function createGame({
     const cx = phase !== "run" ? view / 2 : p.x - camera;
     const cy = phase !== "run" ? 100 : p.y - 22;
     ctx.fillStyle = "#000";
-    for (let y = 0; y < VIEW_H; y += 2) {
+    for (let y = 0; y < high; y += 2) {
       const d = Math.abs(y - cy);
       const half = d < r ? Math.sqrt(r * r - d * d) : 0;
       ctx.fillRect(0, y, Math.max(0, Math.round(cx - half)), 2);
@@ -2096,7 +2126,7 @@ export function createGame({
     linkAt(across: number, down: number) {
       if (phase !== "run") return undefined;
       const x = camera + across * view;
-      const y = down * VIEW_H;
+      const y = down * high;
       return THINGS.find((thing) => {
         if (!opens(thing) || Math.floor(thing.x / ROOM) !== room) return false;
         const area = areaOf(thing);
@@ -2111,12 +2141,12 @@ export function createGame({
     /** Says hello to whoever is at a point in the picture, 0 to 1. */
     touch(across: number, down: number) {
       if (phase !== "run") return false;
-      return touch(camera + across * view - room * ROOM, down * VIEW_H);
+      return touch(camera + across * view - room * ROOM, down * high);
     },
     /** Whether there's somebody there to touch. */
     touches(across: number, down: number) {
       if (phase !== "run") return false;
-      return !!under(camera + across * view - room * ROOM, down * VIEW_H);
+      return !!under(camera + across * view - room * ROOM, down * high);
     },
     /** For the automated play-through. */
     get state() {
@@ -2146,10 +2176,12 @@ export function createGame({
       });
       enter("ground");
     },
-    resize(width: number) {
+    resize(width: number, tiny = false) {
       view = width;
+      small = tiny;
+      high = VIEW_H + (tiny ? 4 : 0);
       canvas.width = width;
-      canvas.height = VIEW_H;
+      canvas.height = high;
       draw();
     },
     begin() {

@@ -14,6 +14,48 @@ for (const { title, things } of ROOMS)
       );
 
 // The game that opens the homepage. Everything under it is the page's own.
+
+// The film's two buttons, drawn on the same pixel grid as everything else.
+const speaker = ["...#", "..##", "####", "####", "####", "..##", "...#"];
+const join = (right: string[]) => speaker.map((row, y) => `${row}.${right[y]}`);
+const icons = {
+  sound: join([".....", "..#..", "#..#.", ".#.#.", "#..#.", "..#..", "....."]),
+  mute: join([".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....."]),
+  // The ◄ ► buttons, and a phone being tipped.
+  pad: [
+    "..#...#..",
+    ".##...##.",
+    "###...###",
+    "###...###",
+    "###...###",
+    ".##...##.",
+    "..#...#..",
+  ],
+  tilt: [
+    "...###...",
+    "...#.#...",
+    ".#.#.#.#.",
+    "#..#.#..#",
+    ".#.#.#.#.",
+    "...#.#...",
+    "...###...",
+  ],
+  skip: [
+    "#...#...#",
+    "##..##..#",
+    "###.###.#",
+    "#########",
+    "###.###.#",
+    "##..##..#",
+    "#...#...#",
+  ],
+};
+const pixels = (rows: string[]) =>
+  rows
+    .flatMap((row, y) =>
+      [...row].map((bit, x) => (bit === "#" ? `M${x} ${y}h1v1h-1z` : "")),
+    )
+    .join("");
 ---
 
   <section class='game' data-game aria-label='Introduction, as a small platform game'>
@@ -48,9 +90,16 @@ for (const { title, things } of ROOMS)
           <a href='#about'>Explore</a>
         </p>
       </div>
-      <p class='reel' data-reel>
-        <button type='button' data-unmute>Sound</button>
-        <button type='button' data-skip>Skip</button>
+      <p class='reel chips' data-reel>
+        <button type='button' data-unmute>
+          <svg class='on' viewBox={`0 0 ${icons.sound[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.sound)} /></svg>
+          <svg class='off' viewBox={`0 0 ${icons.mute[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.mute)} /></svg>
+          <span>Sound</span>
+        </button>
+        <button type='button' data-skip>
+          <svg viewBox={`0 0 ${icons.skip[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.skip)} /></svg>
+          <span>Skip</span>
+        </button>
       </p>
       <p class='card' data-card aria-hidden='true'></p>
     </div>
@@ -58,10 +107,21 @@ for (const { title, things } of ROOMS)
       <p class='say' data-say aria-live='polite'>
         ← → to run, ↑ to jump, space to act.
       </p>
-      <p class='bar'>
-        <button type='button' data-sound aria-pressed='true'>Sound on</button>
-        <button type='button' data-steer hidden>Use buttons</button>
-        <a href='#about'>Skip</a>
+      <p class='bar chips'>
+        <button type='button' data-sound>
+          <svg class='on' viewBox={`0 0 ${icons.sound[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.sound)} /></svg>
+          <svg class='off' viewBox={`0 0 ${icons.mute[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.mute)} /></svg>
+          <span>Mute</span>
+        </button>
+        <button type='button' data-steer hidden>
+          <svg class='on' viewBox={`0 0 ${icons.tilt[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.tilt)} /></svg>
+          <svg class='off' viewBox={`0 0 ${icons.pad[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.pad)} /></svg>
+          <span>Buttons</span>
+        </button>
+        <a href='#about'>
+          <svg viewBox={`0 0 ${icons.skip[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.skip)} /></svg>
+          <span>Skip</span>
+        </a>
       </p>
     </div>
     <div class='pad' data-pad>
@@ -312,19 +372,49 @@ for (const { title, things } of ROOMS)
   }
   .reel {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    right: 0.7rem;
+    bottom: 0.5rem;
     display: flex;
-    font-size: clamp(1.3rem, 2vw, 1.7rem);
-    line-height: 1.1;
-    color: #fff;
+    gap: 0.6rem;
+    font-size: clamp(1.3rem, 1.7vw, 1.6rem);
+    line-height: 1;
   }
-  .reel button {
+  .chips :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
     min-height: 2.75rem;
     padding: 0 0.8em;
+    background: #1c0f5a;
+    box-shadow: inset 0 0 0 2px #ffd23f;
+    color: #fff;
+    text-decoration: none;
   }
-  .reel button:hover {
-    color: #ffd23f;
+  .chips [hidden] {
+    display: none;
+  }
+  .chips svg {
+    height: 14px;
+    fill: #ffd23f;
+  }
+  .chips :is(a, button):hover {
+    background: #ffd23f;
+    color: #1a0d14;
+  }
+  .chips :is(a, button):hover svg {
+    fill: #1a0d14;
+  }
+  .chips .off,
+  .chips .loud .on {
+    display: none;
+  }
+  .chips .loud .off {
+    display: block;
+  }
+  .narrow .reel {
+    right: 0;
+    left: 0;
+    justify-content: center;
   }
 
   .card {
@@ -378,16 +468,11 @@ for (const { title, things } of ROOMS)
   }
   .bar {
     display: flex;
-    gap: 1.2rem;
+    gap: 0.6rem;
     align-items: flex-start;
+    font-size: 1.3rem;
+    line-height: 1;
     white-space: nowrap;
-  }
-  .bar :is(a, button) {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  .bar :is(a, button):hover {
-    color: #ffd23f;
   }
   .pad {
     display: none;
@@ -538,6 +623,23 @@ for (const { title, things } of ROOMS)
       color: #1a0d14;
     }
   }
+  /* A phone held upright: the picture in the middle, and the buttons at the
+     bottom, where the thumbs are. */
+  .narrow.playing :is(.screen, .pad) {
+    margin-top: auto;
+  }
+  .narrow.tilting.playing .panel {
+    margin-bottom: auto;
+  }
+  .narrow.playing .panel {
+    padding-top: 0.9rem;
+  }
+  .narrow .card {
+    font-size: 1.8rem;
+  }
+  .narrow .pad button {
+    height: 5.5rem;
+  }
   /* A phone held sideways: the film and the title fill the screen, and while
      playing the buttons and links sit either side of the picture. */
   .short .screen > canvas {
@@ -566,9 +668,6 @@ for (const { title, things } of ROOMS)
   .short .menu {
     font-size: 1.5rem;
   }
-  .short .reel {
-    background: rgb(0 0 0 / 0.6);
-  }
   .short .panel {
     display: block;
     width: 100%;
@@ -578,6 +677,13 @@ for (const { title, things } of ROOMS)
   .short:not(.playing) .panel {
     position: absolute;
     inset: auto 0 0.5rem;
+  }
+  /* It lies over the film's buttons, and has nothing to say yet. */
+  .short.teasing .panel {
+    display: none;
+  }
+  .short .reel {
+    inset: 0.9rem 0.9rem auto auto;
   }
   .short .say {
     min-height: 0;
@@ -596,20 +702,19 @@ for (const { title, things } of ROOMS)
     top: 0;
     right: 0;
     flex-direction: column;
-    gap: 0;
+    gap: 6px;
     align-items: stretch;
     width: var(--side);
-    font-size: 1.2rem;
-    line-height: 1;
-    white-space: normal;
+    padding: 6px 4px;
+    font-size: 1.1rem;
   }
-  .short .bar > * {
-    display: grid;
-    place-items: center;
-    min-height: 2.75rem;
-    text-align: center;
+  .short .bar :is(a, button) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
   }
-  .short .bar > [hidden] {
+  .short .bar [hidden] {
     display: none;
   }
   .short.playing .pad {
@@ -703,9 +808,13 @@ for (const { title, things } of ROOMS)
       : "◄ ► to run, ▲ to jump, Use to act.";
   if (coarse) text.textContent = how();
 
+  /** What pressing it does next, in a word and an icon. */
+  const label = (chip: HTMLElement, on: boolean, off: string, or: string) => {
+    chip.classList.toggle("loud", on);
+    (chip.querySelector("span") as HTMLElement).textContent = on ? off : or;
+  };
   const showSound = () => {
-    sound.textContent = synth.on ? "Sound on" : "Sound off";
-    sound.setAttribute("aria-pressed", String(synth.on));
+    label(sound, synth.on, "Mute", "Sound");
   };
   showSound();
 
@@ -762,27 +871,32 @@ for (const { title, things } of ROOMS)
     const { clientWidth: wide, clientHeight: high } = document.documentElement;
     const short = coarse && wide > high && high < 560;
     const portrait = wide < high * 0.8;
-    const closest = portrait ? 170 : 384;
+    // Upright, the title fills the screen, and the game shows whole rooms.
+    const whole = portrait && box.classList.contains("playing");
+    const closest = portrait && !whole ? 170 : 384;
+    const rows = whole ? 204 : 200;
     const pad = coarse && !tilting;
     // What the text and the buttons need. On a phone held sideways that's a
     // line of text below, and the buttons and links at the sides.
     const below = short ? 28 : portrait ? (pad ? 215 : 130) : pad ? 164 : 64;
     const sides = short ? (pad ? 232 : 136) : 0;
-    const scale = Math.max(
-      1,
-      Math.min((wide - sides) / closest, (high - below) / 200),
-    );
-    const view = portrait
+    const scale = whole
+      ? wide / closest
+      : Math.max(
+          1,
+          Math.min((wide - sides) / closest, (high - below) / 200),
+        );
+    const view = portrait && !whole
       ? Math.min(384, Math.ceil(wide / scale))
       : closest;
     const full = short && !box.classList.contains("playing");
     box.classList.toggle("short", short);
     box.classList.toggle("narrow", portrait);
     canvas.style.width = full ? `${wide}px` : `${view * scale}px`;
-    canvas.style.height = full ? `${high}px` : `${200 * scale}px`;
+    canvas.style.height = full ? `${high}px` : `${rows * scale}px`;
     box.style.setProperty("--width", `${view * scale}px`);
     box.style.setProperty("--side", `${(wide - view * scale) / 2}px`);
-    game.resize(view);
+    game.resize(view, whole && coarse);
   }
   fit();
   addEventListener("resize", () => {
@@ -830,7 +944,7 @@ for (const { title, things } of ROOMS)
     teaser.muted = !teaser.muted;
     // Nobody wants to join halfway: turning the sound on starts it again.
     if (!teaser.muted) teaser.currentTime = 0;
-    unmute.textContent = teaser.muted ? "Sound" : "Mute";
+    label(unmute, !teaser.muted, "Mute", "Sound");
   });
 
   const film = () =>
@@ -876,7 +990,7 @@ for (const { title, things } of ROOMS)
     tilting = moving;
     if (!moving) tilt.stop();
     box.classList.toggle("tilting", moving);
-    steer.textContent = moving ? "Use buttons" : "Use tilt";
+    label(steer, moving, "Buttons", "Tilt");
     steer.hidden = !coarse || !canTilt();
     fit();
   }
@@ -931,7 +1045,11 @@ for (const { title, things } of ROOMS)
 
   // A tap on the picture does whatever makes sense there.
   let held: Key | undefined;
-  $("[data-screen]").addEventListener("pointerdown", (event) => {
+  // Upright the picture is small, so the space around it counts as well.
+  box.addEventListener("pointerdown", (event) => {
+    const on = event.target as HTMLElement;
+    if (on.closest("a, button, .offer, .pad")) return;
+    if (!on.closest("[data-screen]") && !box.classList.contains("narrow")) return;
     jumped = false;
     // People come first: touch somebody and he goes over to say hello.
     if (game.playing && game.touch(...within(event))) {
