@@ -49,6 +49,15 @@ const icons = {
     "##..##..#",
     "#...#...#",
   ],
+  restart: [
+    "#...#...#",
+    "#..##..##",
+    "#.###.###",
+    "#########",
+    "#.###.###",
+    "#..##..##",
+    "#...#...#",
+  ],
 };
 const pixels = (rows: string[]) =>
   rows
@@ -91,6 +100,10 @@ const pixels = (rows: string[]) =>
         </p>
       </div>
       <p class='reel chips' data-reel>
+        <button type='button' data-restart>
+          <svg viewBox={`0 0 ${icons.restart[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.restart)} /></svg>
+          <span>Restart</span>
+        </button>
         <button type='button' data-unmute>
           <svg class='on' viewBox={`0 0 ${icons.sound[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.sound)} /></svg>
           <svg class='off' viewBox={`0 0 ${icons.mute[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.mute)} /></svg>
@@ -375,7 +388,7 @@ const pixels = (rows: string[]) =>
     right: 0.7rem;
     bottom: 0.5rem;
     display: flex;
-    gap: 0.6rem;
+    gap: 0.5rem;
     font-size: clamp(1.3rem, 1.7vw, 1.6rem);
     line-height: 1;
   }
@@ -410,6 +423,11 @@ const pixels = (rows: string[]) =>
   }
   .chips .loud .off {
     display: block;
+  }
+  @media (max-width: 350px) {
+    .chips :is(a, button) {
+      padding: 0 0.5em;
+    }
   }
   .narrow .reel {
     right: 0;
@@ -940,6 +958,10 @@ const pixels = (rows: string[]) =>
   };
   teaser.addEventListener("error", () => reveal(false));
   $("[data-skip]").addEventListener("click", () => reveal(false));
+  $("[data-restart]").addEventListener("click", () => {
+    teaser.currentTime = 0;
+    teaser.play().catch(giveUp);
+  });
   unmute.addEventListener("click", () => {
     teaser.muted = !teaser.muted;
     // Nobody wants to join halfway: turning the sound on starts it again.
