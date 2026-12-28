@@ -739,7 +739,7 @@ export function createGame({
       synth.tempo = 1.1;
       wipe = 0.5;
       surf.begin();
-      onRoom("One Eye");
+      onRoom("Every morning");
       return;
     }
     if ((p.mode as Mode) === "ground") {

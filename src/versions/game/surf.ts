@@ -198,6 +198,7 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     if (!inTube) ctx.drawImage(curl.canvas, 0, 0);
     for (const drop of spray)
       rect(ctx, "#ffffff", drop.x, drop.y, drop.vy < 0 ? 2 : 1, 1);
+    if (!s.demo) son(ctx, s.t);
     rider(ctx, s.t);
     if (inTube) ctx.drawImage(curl.canvas, 0, 0);
     ctx.restore();
@@ -362,6 +363,32 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       1,
     );
     ctx.restore();
+  }
+
+  /** A length ahead on his own line, and arms up whenever I land one. */
+  function son(ctx: Ctx, t: number) {
+    const beat = Math.floor(t * 15) / 15;
+    const x = s.x + 50 + Math.sin(t * 0.7) * 6;
+    const y = lip(x, t) + 44 + Math.sin(t * 1.9) * 17;
+    const tilt = Math.cos(t * 1.9) * 0.3;
+    const dx = Math.cos(tilt) * 12;
+    const dy = Math.sin(tilt) * 12;
+    rect(ctx, "#ffffff", x - 17, y - 1 - dy, 6, 1);
+    rect(ctx, "#e8ffff", x - 23, y - dy, 5, 1);
+    limb(ctx, "#17559c", x - dx, y - dy + 3, x + dx, y + dy + 3, 2);
+    limb(ctx, "#19b5a5", x - dx, y - dy + 1, x + dx, y + dy + 1, 2);
+    limb(ctx, "#fff6e0", x - dx + 1, y - dy, x + dx + 1, y + dy - 1, 2);
+    const stance = pose.surfing(Math.max(0, tilt) * 2, beat);
+    pose.figure(
+      ctx,
+      pose.kid,
+      s.noteT > 0
+        ? { ...stance, arms: [2.6, -2.6], hands: [2.9, -2.9] }
+        : stance,
+      x,
+      y,
+      1,
+    );
   }
 
   return { begin, step, draw, hud, state: s };

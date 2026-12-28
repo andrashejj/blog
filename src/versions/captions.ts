@@ -69,10 +69,16 @@ export const captions: Caption[] = [
     to: 30.5,
     lines: ["I love piling things up:", "surf club, boards, granola."],
   },
+  { from: 30.5, to: 31.3, lines: ["Sunset Duckies,", "with my son."] },
   {
-    from: 30.5,
+    from: 31.3,
     to: 32.5,
+    lines: ["We surf every morning", "and train a lot."],
+  },
+  {
+    from: 32.5,
+    to: 34.5,
     lines: ["My wife and our three kids,", "one of them a newborn."],
   },
-  { from: 32.5, to: 34, lines: ["Next stop: Portugal."] },
+  { from: 34.5, to: 36, lines: ["Next stop: Portugal."] },
 ];

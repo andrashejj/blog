@@ -26,7 +26,7 @@ for (const { title, things } of ROOMS)
         muted
         playsinline
         preload='none'
-        aria-label='Teaser: I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Hungary where I met my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to my family on the beach in Mauritius. Portugal comes next'
+        aria-label='Teaser: I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Hungary where I met my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to surfing with my son and my family on the beach in Mauritius. Portugal comes next'
       ></video>
       <div class='captions' data-captions>
         {
@@ -774,7 +774,7 @@ for (const { title, things } of ROOMS)
 
   // The teaser runs first, then hands over to the title at its last hit. The
   // video plays on unseen so its closing chord can ring out.
-  const TITLE_AT = 34;
+  const TITLE_AT = 36;
   const teaser = $<HTMLVideoElement>("[data-teaser]");
   const unmute = $<HTMLButtonElement>("[data-unmute]");
   const teasing = () => box.classList.contains("teasing");
