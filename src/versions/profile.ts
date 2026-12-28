@@ -6,14 +6,20 @@ import { work } from "./content";
 
 export const headline = "CTO, CPO, board member and advisor";
 
-/** The companies he works with. The surf club is in `work` too, but it's a hobby. */
-export const portfolio = work.filter((job) => job.name !== "Sunset Duckies");
+/** The companies. The surf club is in `work` too, but it's a hobby. */
+export const groups = [
+  {
+    title: "Who I work with",
+    jobs: work.filter((job) => job.kind === "engagement"),
+  },
+  { title: "What I build", jobs: work.filter((job) => job.kind === "own") },
+];
 
 export const pitch =
-  "I studied robotics at ETH, worked at Credit Suisse and Avaloq, then went off to build my own companies. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. I work with teams in America, Europe, India and APAC. If I'm not the right person for you, I'll say so.";
+  "I studied robotics at ETH, then worked at Credit Suisse and Avaloq. These days I work with MyComplianceOffice and build my own companies. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. I work with teams in America, Europe, India and APAC. If I'm not the right person for you, I'll say so.";
 
 export const summary =
-  "Andras Hejj is a founder and software engineer who works with companies as a CTO, CPO, board member or advisor. He's involved with MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. He studied robotics at ETH Zurich and previously worked at Credit Suisse and Avaloq. He still writes code, joins the sales calls and works with teams in America, Europe, India and APAC.";
+  "I'm Andras Hejj, a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as a CTO, CPO, board member or advisor. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. I still write code, join the sales calls and work with teams in America, Europe, India and APAC.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
@@ -68,42 +74,42 @@ export const strengths = [
   },
 ] as const;
 
-export const faq = [
+export const sections = [
   {
-    q: "Who is Andras Hejj?",
-    a: "I'm a founder and software engineer. I'm involved with MyComplianceOffice (MCO), Motif Wealth, Wondr Wealth, Baubiber and Flipp. Depending on what's needed, I help as CTO, CPO, board member or advisor.",
+    title: "Hi, I'm Andras Hejj",
+    body: "I'm a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as CTO, CPO, board member or advisor.",
   },
   {
-    q: "What did you do before this?",
-    a: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I went off to build my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
+    title: "What I did before this",
+    body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I went off to build my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
   },
   {
-    q: "Why a portfolio of companies?",
-    a: "The hard parts repeat. Getting AI agents to ship safely and closing a B2B deal work the same way in compliance, wealth and construction, so what I learn at one company I use at the next. Each company's code and data stay its own.",
+    title: "Why I'm not all in on one startup",
+    body: "People say you have to pick one startup and commit completely. I have three kids, and I do it differently. I take on engagements where I can really bring myself in, Pythagoras before and MCO now, and I build my own companies alongside them. I'm super grateful I get to do both. Each company's code and data stay its own.",
   },
   {
-    q: "Can I hire you as a CTO, CPO, advisor or board member?",
-    a: "Yes, please write. Tell me what's stuck. If I'm not the right person I'll say so.",
+    title: "Working with me as CTO, CPO, advisor or board member",
+    body: "Write to me and tell me what's stuck. If I'm not the right person I'll say so.",
   },
   {
-    q: "Do you still write code?",
-    a: "Yes. I also review it, and I run a lot of AI agents. Most of the commits at Baubiber and Flipp are mine, and a lot of them were written with agents.",
+    title: "I still write code",
+    body: "I review it too, and I run a lot of AI agents. Most of the commits at Baubiber and Flipp are mine, and a lot of them were written with agents.",
   },
   {
-    q: "Can you work as a forward deployed engineer or in technical sales?",
-    a: "Yes. I do the first demo, the security review, procurement and the rollout, on site if that's what it takes.",
+    title: "How I work with customers",
+    body: "I work as a forward deployed engineer and in technical sales. I do the first demo, the security review, procurement and the rollout, on site if that's what it takes.",
   },
   {
-    q: "Have you built with offshore teams in India?",
-    a: "Yes. I treat it as one team with one backlog. I expect people to tell me when I'm wrong.",
+    title: "How I work with teams in India",
+    body: "I treat us as one team with one backlog. I expect people to tell me when I'm wrong.",
   },
   {
-    q: "What are you like to work with?",
-    a: "Quick, sometimes too quick. I have ADHD and I work best with several things going on. Slowing down and listening is the part I'm working on.",
+    title: "What I'm like to work with",
+    body: "Quick, sometimes too quick. I have ADHD and I work best with several things going on. Slowing down and listening is the part I'm working on.",
   },
   {
-    q: "Where are you based?",
-    a: "Tamarin in Mauritius, Zug in Switzerland, and Hungary. I travel for work.",
+    title: "Where I'm based",
+    body: "Tamarin in Mauritius, Zug in Switzerland, and Hungary. I travel for work.",
   },
 ] as const;
 
@@ -118,6 +124,12 @@ export const author = {
   url: `${site.url}/about`,
 };
 
+const organization = (job: (typeof work)[number]) => ({
+  "@type": "Organization",
+  name: job.name,
+  url: job.href,
+});
+
 const person = {
   "@type": "Person",
   "@id": personId,
@@ -128,11 +140,7 @@ const person = {
   email: `mailto:${site.email}`,
   jobTitle: ["Founder", "CTO", "CPO", "Board member", "Advisor"],
   description: summary,
-  affiliation: portfolio.map((job) => ({
-    "@type": "Organization",
-    name: job.name,
-    url: job.href,
-  })),
+  affiliation: groups.flatMap((group) => group.jobs.map(organization)),
   alumniOf: {
     "@type": "CollegeOrUniversity",
     name: "ETH Zurich",
@@ -188,17 +196,12 @@ export const aboutData = {
     person,
     website,
     {
-      "@type": "FAQPage",
-      "@id": `${site.url}/about#faq`,
+      "@type": "AboutPage",
+      "@id": `${site.url}/about#page`,
       url: `${site.url}/about`,
       name: `About ${site.name}`,
       isPartOf: { "@id": websiteId },
-      about: { "@id": personId },
-      mainEntity: faq.map(({ q, a }) => ({
-        "@type": "Question",
-        name: q,
-        acceptedAnswer: { "@type": "Answer", text: a },
-      })),
+      mainEntity: { "@id": personId },
     },
   ],
 };

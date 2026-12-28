@@ -1,49 +1,45 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,50..100,0..1;1,9..144,400..900,50..100,0..1&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400;1,700&family=Jacquard+24&family=VT323&display=swap");
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-@theme {
-  --color-paper: #fff5dc;
-  --color-paper-deep: #f6e9c6;
-  --color-ink: #17181c;
-  --color-ink-soft: #3b3c42;
-  --color-muted: #6a6862;
-  --color-rule: #e0d3b0;
-  --color-rule-soft: #eadfc2;
+/* The site is always in its dusk colours, whatever the visitor's system says.
+   The printable worksheets stay on white paper. */
+@custom-variant dark (&:not(.worksheet-container *, .exercise-collection *));
 
-  --color-terracotta: #e4560c;
-  --color-terracotta-strong: #b84105;
-  --color-pine: #0b7f78;
-  --color-pine-soft: #159a91;
-  --color-ochre: #c4892d;
-  --color-ocean: #1a2940;
+/* The homepage reads these too, so the game and the rest are one place. */
+@theme static {
+  --color-paper: #211a4a;
+  --color-paper-deep: #181238;
+  --color-surface: #2d2560;
+  --color-ink: #fff6e0;
+  --color-ink-soft: #ddd6ef;
+  --color-muted: #aea5d6;
+  --color-rule: #4b4088;
+  --color-rule-soft: #3a3070;
+
+  --color-sun: #ffd23f;
+  --color-terracotta: #ffd23f;
+  --color-terracotta-strong: #ffbf69;
+  --color-pine: #6fe3d0;
+  --color-pine-soft: #6fe3d0;
+  --color-ochre: #ffbf69;
+  --color-coral: #ff7f96;
 
   /* aliases for Tailwind utilities */
   --color-bg: var(--color-paper);
-  --color-surface: #fffaf0;
   --color-text: var(--color-ink);
   --color-border: var(--color-rule);
   --color-brand: var(--color-terracotta);
   --color-brand-strong: var(--color-terracotta-strong);
 
-  --font-display: "Fraunces", "Iowan Old Style", "Palatino", serif;
-  --font-sans: "Newsreader", "Iowan Old Style", "Georgia", serif;
-  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
-
-  --radius-soft: 12px;
-  --radius-card: 18px;
-  --shadow-soft: 0 1px 0 var(--color-rule), 0 18px 40px -22px
-    rgba(27, 23, 19, 0.35);
-  --shadow-card: 0 1px 0 var(--color-rule), 0 10px 24px -18px
-    rgba(27, 23, 19, 0.3);
+  --font-title: "Jacquard 24", serif;
+  --font-display: "VT323", ui-monospace, monospace;
+  --font-sans: "Atkinson Hyperlegible Next", "Verdana", sans-serif;
+  --font-mono: "VT323", ui-monospace, monospace;
 }
 
-/* ---- grain + atmosphere ---- */
+/* ---- base ---- */
 @layer base {
-  :root {
-    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0.28 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  }
-
   html {
     background: var(--color-paper);
   }
@@ -51,11 +47,10 @@
   body {
     @apply font-sans text-ink antialiased;
     font-family: var(--font-sans);
-    font-optical-sizing: auto;
     color: var(--color-ink);
     line-height: 1.65;
     background-color: var(--color-paper);
-    letter-spacing: -0.005em;
+    font-synthesis-weight: none;
   }
 
   ::selection {
@@ -70,15 +65,10 @@
   h5,
   h6 {
     font-family: var(--font-display);
-    font-variation-settings: "SOFT" 50, "WONK" 0, "opsz" 144;
-    font-weight: 500;
-    letter-spacing: -0.018em;
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
     color: var(--color-ink);
-  }
-
-  h1 {
-    font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
-    font-weight: 700;
   }
 
   a {
@@ -119,12 +109,33 @@
     font-family: var(--font-mono);
   }
 
+  /* Short page names only. Blackletter is hard going at sentence length. */
+  .page-title {
+    font: 400 clamp(4rem, 11vw, 8rem) / 0.85 var(--font-title);
+    color: var(--color-sun);
+    text-shadow: 0.02em 0.02em 0 #e4560c, 0.045em 0.045em 0 #6a1440;
+  }
+
+  /* The evening from the game, at the top of every page. */
+  .sunset {
+    height: 224px;
+    background: url("/images/sunset-band.png") 50% 100% / 2560px 224px;
+    image-rendering: pixelated;
+  }
+  .sunset-low {
+    height: 112px;
+  }
+
+  .pixel-frame {
+    border: 4px solid var(--frame, var(--color-sun));
+    box-shadow: 8px 8px 0 var(--color-paper-deep);
+  }
+
   .eyebrow {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-muted);
+    font-size: 1.2rem;
+    line-height: 1.2;
+    color: var(--color-pine);
   }
 
   .rule-horizontal {
@@ -132,74 +143,12 @@
     background: var(--color-rule);
   }
 
-  .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-rule);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    position: relative;
-  }
-
-  /* corner-tick card – vintage ledger/atlas feel */
-  .card-ticks::before,
-  .card-ticks::after,
-  .card-ticks > .tick-tl,
-  .card-ticks > .tick-br {
-    content: "";
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--color-ink);
-    opacity: 0.7;
-  }
-  .card-ticks::before {
-    top: -1px;
-    left: -1px;
-    border-right: 0;
-    border-bottom: 0;
-  }
-  .card-ticks::after {
-    bottom: -1px;
-    right: -1px;
-    border-left: 0;
-    border-top: 0;
-  }
-  .card-ticks > .tick-tl {
-    top: -1px;
-    right: -1px;
-    border-left: 0;
-    border-bottom: 0;
-  }
-  .card-ticks > .tick-br {
-    bottom: -1px;
-    left: -1px;
-    border-right: 0;
-    border-top: 0;
-  }
-
-  .stamp {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.55rem;
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-  }
-
   /* ornate drop-cap for long-form prose */
   .prose > p:first-of-type::first-letter {
-    font-family: var(--font-display);
-    font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
-    font-size: 4.25em;
-    line-height: 0.85;
+    font: 400 4.6em / 0.72 var(--font-title);
     float: left;
-    padding: 0.28em 0.14em 0 0;
-    color: var(--color-terracotta);
-    font-weight: 600;
+    padding: 0.08em 0.1em 0 0;
+    color: var(--color-sun);
   }
 
   .prose iframe {
@@ -256,29 +205,57 @@
     }
   }
 
-  .mark-draw {
-    background-image: linear-gradient(
-      var(--color-terracotta),
-      var(--color-terracotta)
-    );
-    background-repeat: no-repeat;
-    background-position: 0 92%;
-    background-size: 0% 8px;
-    animation: mark-grow 900ms 600ms cubic-bezier(0.2, 0.7, 0.15, 1) forwards;
-  }
-  @keyframes mark-grow {
-    to {
-      background-size: 100% 8px;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .reveal,
-    .mark-draw {
+    .reveal {
       animation: none;
       opacity: 1;
       transform: none;
-      background-size: 100% 8px;
     }
+  }
+}
+
+/* Outside the layers, so these win over the typography plugin and utilities. */
+.prose {
+  --tw-prose-body: var(--color-ink-soft);
+  --tw-prose-headings: var(--color-sun);
+  --tw-prose-lead: var(--color-ink-soft);
+  --tw-prose-links: var(--color-terracotta-strong);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-counters: var(--color-pine);
+  --tw-prose-bullets: var(--color-pine);
+  --tw-prose-hr: var(--color-rule);
+  --tw-prose-quotes: var(--color-ink);
+  --tw-prose-quote-borders: var(--color-sun);
+  --tw-prose-captions: var(--color-muted);
+  --tw-prose-kbd: var(--color-ink);
+  --tw-prose-code: var(--color-ink);
+  --tw-prose-th-borders: var(--color-rule);
+  --tw-prose-td-borders: var(--color-rule-soft);
+}
+
+/* Greys written into older posts, for the light page they were made for. */
+.prose
+  :is(.text-stone-500, .text-gray-500, .text-gray-400):not(
+    .worksheet-container *,
+    .exercise-collection *
+  ) {
+  color: var(--color-muted);
+}
+.prose :is(.border-gray-200, .border-stone-300) {
+  border-color: var(--color-rule);
+}
+
+@media print {
+  :root {
+    --color-paper: #fff;
+    --color-surface: #fff;
+    --color-ink: #17181c;
+    --color-ink-soft: #3b3c42;
+    --color-muted: #6a6862;
+    --color-rule: #d0d0d0;
+    --color-terracotta-strong: #8a3a05;
+  }
+  .sunset {
+    display: none;
   }
 }

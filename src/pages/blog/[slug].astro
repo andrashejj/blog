@@ -99,17 +99,17 @@ const filteredHeadings = headings.filter(
   jsonLd={jsonLd}
   type='article'
   wide={meta.wide}
+  low
 >
   <section class='reveal reveal-2'>
-    <a href='/blog' class='no-rule font-mono text-[0.78rem] font-bold uppercase tracking-[0.14em] text-ink transition hover:text-terracotta'>← All posts</a>
+    <a href='/blog' class='no-rule font-mono text-xl text-pine transition hover:text-terracotta'>← All posts</a>
   </section>
 
   <div class:list={['mt-10 grid grid-cols-1 gap-12', !meta.wide && 'lg:grid-cols-[minmax(0,1fr)_220px]']}>
     <article class:list={['min-w-0', meta.wide && 'article-wide']}>
       <header class='reveal reveal-3'>
         <h1
-          class='font-display leading-[1.02] tracking-[-0.03em] text-ink'
-          style='font-size: clamp(2.4rem, 5.6vw, 4.2rem); font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; font-weight: 800; letter-spacing: -0.04em;'
+          class='text-[clamp(2.8rem,6.4vw,5rem)] leading-[0.9] text-sun'
         >
           {meta.title}
         </h1>
@@ -119,7 +119,7 @@ const filteredHeadings = headings.filter(
         <div class='rule-horizontal mt-6'></div>
       </header>
 
-      <figure class='reveal reveal-4 relative mt-8 overflow-hidden rounded-[22px] bg-surface'>
+      <figure class='reveal reveal-4 relative mt-8 overflow-hidden border-4 border-rule bg-surface'>
         <img
           src={meta.coverImage}
           alt={meta.title}
@@ -134,16 +134,16 @@ const filteredHeadings = headings.filter(
 
       <section
         class='prose reveal reveal-5 mt-10 max-w-[68ch]
-               prose-headings:font-display prose-headings:tracking-[-0.02em] prose-headings:text-ink
-               prose-h2:mt-14 prose-h2:mb-4
-               prose-h3:mt-10 prose-h3:mb-3
-               prose-p:text-[1.08rem] prose-p:leading-[1.75] prose-p:text-ink-soft
+               prose-headings:font-display prose-headings:font-normal prose-headings:leading-none prose-headings:text-sun
+               prose-h2:mt-14 prose-h2:mb-4 prose-h2:text-[2.5rem]
+               prose-h3:mt-10 prose-h3:mb-3 prose-h3:text-[2rem] prose-h4:text-[1.6rem]
+               prose-p:text-[1.12rem] prose-p:leading-[1.75] prose-p:text-ink-soft prose-li:text-ink-soft prose-li:marker:text-pine prose-td:text-ink-soft prose-th:text-ink prose-figcaption:text-muted
                prose-a:text-terracotta-strong prose-a:font-medium prose-a:underline prose-a:decoration-terracotta/50 prose-a:underline-offset-4 hover:prose-a:decoration-terracotta
                prose-strong:text-ink
                prose-blockquote:border-l-2 prose-blockquote:border-terracotta prose-blockquote:bg-transparent prose-blockquote:pl-5 prose-blockquote:italic prose-blockquote:text-ink
-               prose-code:font-mono prose-code:text-[0.9em] prose-code:rounded-md prose-code:border prose-code:border-rule prose-code:bg-paper-deep/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-ink prose-code:before:content-none prose-code:after:content-none
-               prose-pre:rounded-2xl prose-pre:bg-[#17181c] prose-pre:text-[#fff5dc]
-               prose-img:max-w-full prose-img:rounded-2xl
+               prose-code:font-mono prose-code:text-[1.15em] prose-code:border prose-code:border-rule prose-code:bg-paper-deep/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-ink prose-code:before:content-none prose-code:after:content-none
+               prose-pre:rounded-none prose-pre:border-2 prose-pre:border-rule prose-pre:bg-paper-deep prose-pre:text-ink
+               prose-img:max-w-full prose-img:rounded-none
                prose-hr:border-0 prose-hr:h-px prose-hr:bg-[length:10px_1px]'
       >
         <Content components={components} />
@@ -196,8 +196,8 @@ const filteredHeadings = headings.filter(
           {filteredHeadings.map((heading: { depth: number; slug: string; text: string }) => (
             <a
               href={`#${heading.slug}`}
-              class={`no-rule block font-display text-[0.98rem] leading-snug text-ink-soft transition hover:text-terracotta ${
-                heading.depth === 3 ? 'pl-4 text-[0.9rem] text-muted' : ''
+              class={`no-rule block font-display text-xl leading-tight text-ink-soft transition hover:text-terracotta ${
+                heading.depth === 3 ? 'pl-4 text-lg text-muted' : ''
               }`}
             >
               {heading.text}

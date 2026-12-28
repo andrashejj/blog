@@ -11,7 +11,7 @@ const { srcs, caption } = Astro.props;
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
     {srcs.map((src) => (
       <video
-        class="sd-clip w-full aspect-[9/16] object-cover rounded-xl border border-gray-200 shadow-md bg-gray-100 cursor-zoom-in"
+        class="sd-clip w-full aspect-[9/16] object-cover rounded-xl border border-rule bg-surface cursor-zoom-in"
         data-src={src}
         muted
         loop
@@ -23,7 +23,7 @@ const { srcs, caption } = Astro.props;
     ))}
   </div>
   {caption && (
-    <p class="mt-2 text-xs text-gray-400 italic text-center">{caption}</p>
+    <p class="mt-2 text-sm text-muted text-center">{caption}</p>
   )}
 </div>
 

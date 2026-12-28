@@ -11,8 +11,8 @@ const { post } = Astro.props;
 const series = post.series ? seriesRegistry[post.series] : undefined;
 ---
 
-<article class='group flex h-full flex-col'>
-  <a href={post.routePath} class='no-rule block overflow-hidden rounded-[18px] bg-surface'>
+<article class='group relative flex h-full flex-col'>
+  <a href={post.routePath} class='no-rule block overflow-hidden border-4 border-rule bg-surface transition-colors group-hover:border-sun'>
     <div class='aspect-[5/4] overflow-hidden'>
       <img
         src={post.coverImage}
@@ -28,15 +28,14 @@ const series = post.series ? seriesRegistry[post.series] : undefined;
     {series && (
       <a
         href={`/blog?series=${post.series}`}
-        class='no-rule mb-2 inline-flex w-fit items-center rounded-full bg-ink px-2.5 py-1 font-mono text-[0.64rem] font-bold uppercase tracking-[0.12em] text-paper transition hover:bg-terracotta'
+        class='no-rule absolute top-0 left-0 bg-pine px-2 py-0.5 font-mono text-lg leading-tight text-paper-deep transition hover:bg-terracotta'
       >
         {series.label}
       </a>
     )}
     <PostMetaView post={post} />
     <h2
-      class='mt-2 font-display leading-[1.08] tracking-[-0.025em] text-ink'
-      style='font-size: clamp(1.3rem, 1.9vw, 1.6rem); font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 72; font-weight: 700;'
+      class='mt-1 text-[2rem] leading-none text-ink'
     >
       <a href={post.routePath} class='no-rule text-ink transition group-hover:text-terracotta'>
         {post.title}

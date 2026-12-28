@@ -1,13 +1,14 @@
 ---
 import { getAllPosts } from "../lib/content";
+import PixelIcon from "./PixelIcon.astro";
 import Shell from "./Shell.astro";
 import { contact } from "./content";
 import {
+  groups,
   headline,
   mailFor,
   metaDescription,
   pitch,
-  portfolio,
   roles,
   structuredData,
 } from "./profile";
@@ -26,8 +27,8 @@ const posts = await getAllPosts();
   image='/images/versions/sixty-minutes-og.png'
   livePath={livePath}
   jsonLd={structuredData}
-  themeColor='#000000'
-  fonts={["VT323", "Jacquard+24"]}
+  themeColor='#211a4a'
+  fonts={["VT323", "Jacquard+24", "Atkinson+Hyperlegible+Next:wght@400;700"]}
 >
   <main>
     <section class='game' data-game aria-label='Introduction, as a small platform game'>
@@ -107,18 +108,28 @@ const posts = await getAllPosts();
       <h2 id='hire-h' class='lead'>What I'm involved with</h2>
       <p class='about'>{pitch}</p>
 
-      <ul class='companies' id='portfolio'>
+      <div class='companies' id='portfolio'>
         {
-          portfolio.map((job) => (
-            <li>
-              <a href={job.href} target='_blank' rel='noopener'>
-                <b>{job.name}</b>
-                <span>{job.line}</span>
-              </a>
-            </li>
+          groups.map((group) => (
+            <>
+              <h3>{group.title}</h3>
+              <ul>
+                {group.jobs.map((job) => (
+                  <li>
+                    <a href={job.href} target='_blank' rel='noopener'>
+                      <b>
+                        <PixelIcon href={job.href} />
+                        {job.name}
+                      </b>
+                      <span>{job.line}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
           ))
         }
-      </ul>
+      </div>
 
       <h2 id='blog'>Writing</h2>
       <ul class='posts'>
@@ -144,9 +155,9 @@ const posts = await getAllPosts();
 
 <style is:global>
   body {
-    background: #000;
+    background: #211a4a;
     font: 400 1.4rem / 1.25 "VT323", monospace;
-    color: #c4c6d4;
+    color: #ddd6ef;
   }
   a:focus-visible,
   button:focus-visible {
@@ -235,6 +246,10 @@ const posts = await getAllPosts();
   .menu > :hover {
     background: #fff;
     color: #1a0d14;
+  }
+  /* The film has black bars of its own. */
+  .teasing {
+    background: #000;
   }
   .playing .title,
   .teasing .title {
@@ -451,28 +466,43 @@ const posts = await getAllPosts();
   }
   .about {
     max-width: 30em;
-    font-size: clamp(1.6rem, 2.7vw, 2.1rem);
-    line-height: 1.2;
+    font: 400 clamp(1.2rem, 1.9vw, 1.4rem) / 1.6 "Atkinson Hyperlegible Next", sans-serif;
     text-wrap: pretty;
-    color: #fff;
+    color: #fff6e0;
   }
   .companies {
     margin-top: clamp(3rem, 8vh, 5rem);
   }
+  .companies h3 {
+    margin: 2.2rem 0 0.4rem;
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1.1;
+    color: #6fe3d0;
+  }
   .companies a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 0 1.5rem;
-    align-items: baseline;
+    align-items: center;
     padding: 0.55rem 0.8rem;
     margin-inline: -0.8rem;
     text-decoration: none;
   }
   .companies b {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
     font-size: clamp(2rem, 3.6vw, 2.8rem);
     font-weight: 400;
     line-height: 1;
-    color: #fff;
+    color: #fff6e0;
+  }
+  .companies span {
+    font: 400 1.06rem / 1.5 "Atkinson Hyperlegible Next", sans-serif;
+  }
+  .companies a:is(:hover, :focus-visible) :global(svg) {
+    fill: currentColor;
   }
   .companies a:is(:hover, :focus-visible) {
     background: #ffd23f;
@@ -538,7 +568,7 @@ const posts = await getAllPosts();
     .pad button {
       height: 4rem;
       border-radius: 6px;
-      background: #2a1838;
+      background: #4b4088;
       color: #ffd23f;
       touch-action: none;
       user-select: none;

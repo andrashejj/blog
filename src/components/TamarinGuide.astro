@@ -8,8 +8,8 @@ import {
 const categories = ["land", "water", "air", "food"] as const;
 
 const chip =
-  "font-mono text-[0.62rem] uppercase tracking-[0.16em] px-3 py-1.5 border border-rule bg-paper text-muted transition-colors hover:text-ink hover:border-ink cursor-pointer aria-pressed:bg-ink aria-pressed:text-paper aria-pressed:border-ink";
-const label = "font-mono text-[0.62rem] uppercase tracking-[0.18em] text-muted";
+  "font-mono text-[1.05rem] leading-tight px-3 py-1.5 border border-rule bg-paper text-muted transition-colors hover:text-ink hover:border-ink cursor-pointer aria-pressed:bg-ink aria-pressed:text-paper aria-pressed:border-ink";
+const label = "font-mono text-[1.05rem] leading-tight text-muted";
 const field =
   "w-full border border-rule bg-paper px-3 py-2 text-[0.95rem] text-ink outline-none focus:border-ink";
 ---
@@ -29,20 +29,20 @@ const field =
       </div>
       <div class="flex items-center gap-0 border border-ink" role="group" aria-label="Language">
         <button type="button" data-lang-btn="en" aria-pressed="true"
-          class="font-mono text-[0.62rem] uppercase tracking-[0.16em] px-3 py-2 cursor-pointer transition-colors aria-pressed:bg-ink aria-pressed:text-paper">EN</button>
+          class="font-mono text-[1.05rem] leading-tight px-3 py-2 cursor-pointer text-ink transition-colors aria-pressed:bg-ink aria-pressed:text-paper">EN</button>
         <button type="button" data-lang-btn="de" aria-pressed="false"
-          class="font-mono text-[0.62rem] uppercase tracking-[0.16em] px-3 py-2 cursor-pointer transition-colors aria-pressed:bg-ink aria-pressed:text-paper">DE</button>
+          class="font-mono text-[1.05rem] leading-tight px-3 py-2 cursor-pointer text-ink transition-colors aria-pressed:bg-ink aria-pressed:text-paper">DE</button>
       </div>
     </div>
 
     <div class="mt-4 flex flex-wrap gap-2">
-      <span class="font-mono text-[0.62rem] uppercase tracking-[0.14em] border border-rule bg-paper px-2.5 py-1 text-ink">
+      <span class="font-mono text-[1.05rem] leading-tight border border-rule bg-paper px-2.5 py-1 text-ink">
         <span data-en="Car hire estimate" data-de="Mietwagen-Richtwert">Car hire estimate</span> &middot; ${CAR_HIRE_USD_PER_DAY}/<span data-en="day" data-de="Tag">day</span>
       </span>
-      <span class="font-mono text-[0.62rem] uppercase tracking-[0.14em] border border-rule bg-paper px-2.5 py-1 text-ink">
+      <span class="font-mono text-[1.05rem] leading-tight border border-rule bg-paper px-2.5 py-1 text-ink">
         <span data-en="Boat prices vary by trip" data-de="Bootspreise hängen von der Tour ab">Boat prices vary by trip</span>
       </span>
-      <span class="font-mono text-[0.62rem] uppercase tracking-[0.14em] border border-rule bg-paper px-2.5 py-1 text-ink">
+      <span class="font-mono text-[1.05rem] leading-tight border border-rule bg-paper px-2.5 py-1 text-ink">
         {ACTIVITIES.length} <span data-en="entries" data-de="Einträge">entries</span>
       </span>
     </div>
@@ -102,10 +102,10 @@ const field =
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button id="plan-btn" type="button"
-        class="font-mono text-[0.66rem] uppercase tracking-[0.18em] bg-ink text-paper px-5 py-3 cursor-pointer transition-colors hover:bg-terracotta-strong disabled:opacity-50 disabled:cursor-wait">
+        class="font-mono text-[1.05rem] leading-tight bg-ink text-paper px-5 py-3 cursor-pointer transition-colors hover:bg-terracotta-strong disabled:opacity-50 disabled:cursor-wait">
         <span data-en="Create itinerary" data-de="Reiseplan erstellen">Create itinerary</span>
       </button>
-      <span id="plan-picks" class="font-mono text-[0.62rem] uppercase tracking-[0.14em] text-muted"></span>
+      <span id="plan-picks" class="font-mono text-[1.05rem] leading-tight text-muted"></span>
     </div>
 
     <div id="plan-output" class="mt-6" aria-live="polite"></div>
@@ -153,7 +153,7 @@ const field =
         <input id="tamarin-nocar" type="checkbox" class="accent-terracotta w-4 h-4" />
         <span data-en="Works without a car" data-de="Geht ohne Auto">Works without a car</span>
       </label>
-      <span id="tamarin-count" class="font-mono text-[0.62rem] uppercase tracking-[0.14em] text-muted ml-auto"></span>
+      <span id="tamarin-count" class="font-mono text-[1.05rem] leading-tight text-muted ml-auto"></span>
     </div>
   </div>
 
@@ -169,15 +169,15 @@ const field =
       </colgroup>
       <thead>
         <tr class="border-b border-ink bg-paper-deep/60 text-left">
-          <th scope="col" class="px-3 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted font-normal w-10">
+          <th scope="col" class="px-3 py-2.5 font-mono text-[1.05rem] leading-tight text-muted font-normal w-10">
             <span class="sr-only" data-en="Add to plan" data-de="Zum Plan">Add to plan</span>
             <span aria-hidden="true">+</span>
           </th>
-          <th scope="col" class="px-3 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted font-normal" data-en="Activity" data-de="Aktivität">Activity</th>
-          <th scope="col" class="px-3 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted font-normal" data-en="Time" data-de="Dauer">Time</th>
-          <th scope="col" class="px-3 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted font-normal" data-en="Transport" data-de="Anfahrt">Transport</th>
-          <th scope="col" class="px-3 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted font-normal" data-en="Food" data-de="Essen">Food</th>
-          <th scope="col" class="px-3 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted font-normal" data-en="Notes" data-de="Notizen">Notes</th>
+          <th scope="col" class="px-3 py-2.5 font-mono text-[1.05rem] leading-tight text-muted font-normal" data-en="Activity" data-de="Aktivität">Activity</th>
+          <th scope="col" class="px-3 py-2.5 font-mono text-[1.05rem] leading-tight text-muted font-normal" data-en="Time" data-de="Dauer">Time</th>
+          <th scope="col" class="px-3 py-2.5 font-mono text-[1.05rem] leading-tight text-muted font-normal" data-en="Transport" data-de="Anfahrt">Transport</th>
+          <th scope="col" class="px-3 py-2.5 font-mono text-[1.05rem] leading-tight text-muted font-normal" data-en="Food" data-de="Essen">Food</th>
+          <th scope="col" class="px-3 py-2.5 font-mono text-[1.05rem] leading-tight text-muted font-normal" data-en="Notes" data-de="Notizen">Notes</th>
         </tr>
       </thead>
       <tbody id="tamarin-rows">
@@ -196,12 +196,12 @@ const field =
             </td>
             <td class="px-3 py-3">
               <span class="font-medium text-ink block">{a.name}</span>
-              <span class="font-mono text-[0.58rem] uppercase tracking-[0.14em] text-muted" data-en={a.kind.en} data-de={a.kind.de}>{a.kind.en}</span>
+              <span class="font-mono text-base leading-tight text-muted" data-en={a.kind.en} data-de={a.kind.de}>{a.kind.en}</span>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.mapQuery)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="no-rule font-mono text-[0.58rem] uppercase tracking-[0.14em] text-terracotta-strong hover:text-terracotta block mt-1"
+                class="no-rule font-mono text-base leading-tight text-terracotta-strong hover:text-terracotta block mt-1"
                 data-en="Directions" data-de="Route"
               >Directions</a>
             </td>
@@ -431,7 +431,7 @@ const field =
               )
               .join("")}
           </ol>
-          <p class="mt-5 mb-0 border-t border-rule pt-4 text-ink text-[0.95rem]"><span class="font-mono text-[0.58rem] uppercase tracking-[0.14em] text-muted">${t("Budget", "Budget")}</span><br />${esc(plan.budget)}</p>
+          <p class="mt-5 mb-0 border-t border-rule pt-4 text-ink text-[0.95rem]"><span class="font-mono text-base leading-tight text-muted">${t("Budget", "Budget")}</span><br />${esc(plan.budget)}</p>
           ${
             plan.watchOuts.length
               ? `<ul class="mt-4 mb-0 pl-5 text-ink-soft text-[0.92rem] list-disc">${plan.watchOuts

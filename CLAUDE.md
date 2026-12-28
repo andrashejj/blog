@@ -31,7 +31,7 @@ Content lives in:
 - `blog/index.astro` — blog index
 - `blog/[slug].astro` — canonical post page
 - `blog/[year]/[month]/[slug].ts` — dated URL redirect/handler
-- `about.astro` — who Andras is, as questions and answers (copy in `src/versions/profile.ts`)
+- `about.astro` — who Andras is, in first person (copy in `src/versions/profile.ts`)
 - `subscribe.astro`, `404.astro`
 - `feed.ts`, `rss.xml.ts`, `sitemap.xml.ts`
 - `og/[...route].ts` — OG image generation (`astro-og-canvas`)
@@ -51,6 +51,10 @@ Content lives in:
 - `src/layouts/SiteLayout.astro`
 - `src/components/{PostCard,PostMeta,NoahWorksheet,SurfCoachingPlan,ExerciseCollection}.astro`
 - `src/components/mdx/{Callout,Divider,Highlight,Quote,CTA,ImageFloat,ImageGrid}.astro` — components usable inside MDX posts
+
+### Look
+
+One theme everywhere: the game's dusk. Colours and type are tokens in `src/styles/global.css` (deep indigo, cream text, sun yellow, teal). Jacquard 24 is for short page names, VT323 for headings and labels (it runs small, so keep it at 1rem or more), Atkinson Hyperlegible Next for anything longer than a line. Every inner page opens with `public/images/sunset-band.png`, drawn with the game's own scenery code. The printable worksheets stay on white. Product pictures for `/about` are in `public/images/work/`.
 
 ### Aszófő booking pages
 

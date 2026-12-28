@@ -2,7 +2,7 @@ export const site = {
   name: "Andras Hejj",
   title: "Andras Hejj",
   description:
-    "Andras Hejj writes about running AI agents, building and selling software, surfing in Mauritius and a cottage at Lake Balaton.",
+    "I'm Andras Hejj. I write about running AI agents, building and selling software, surfing in Mauritius and a cottage at Lake Balaton.",
   domain: "www.andrashejj.com",
   url: "https://www.andrashejj.com",
   author: "Andras Hejj",

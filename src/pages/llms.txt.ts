@@ -1,6 +1,12 @@
 import { getAllPostMeta } from "../lib/content";
 import { site } from "../lib/site";
-import { faq, portfolio, roles, strengths, summary } from "../versions/profile";
+import {
+  groups,
+  roles,
+  sections,
+  strengths,
+  summary,
+} from "../versions/profile";
 
 // A plain-text brief for AI assistants, in the llms.txt format.
 export async function GET() {
@@ -12,10 +18,12 @@ export async function GET() {
     "",
     `Contact: ${site.email}, ${site.social.linkedin}`,
     "",
-    "## What I'm involved with",
-    "",
-    ...portfolio.map((job) => `- [${job.name}](${job.href}): ${job.body}`),
-    "",
+    ...groups.flatMap(({ title, jobs }) => [
+      `## ${title}`,
+      "",
+      ...jobs.map((job) => `- [${job.name}](${job.href}): ${job.body}`),
+      "",
+    ]),
     "## How I can help",
     "",
     ...roles.map((role) => `- ${role.title}: ${role.body}`),
@@ -24,9 +32,9 @@ export async function GET() {
     "",
     ...strengths.map((item) => `- ${item.name}: ${item.body}`),
     "",
-    "## Questions",
+    "## More about me",
     "",
-    ...faq.flatMap(({ q, a }) => [`### ${q}`, "", a, ""]),
+    ...sections.flatMap(({ title, body }) => [`### ${title}`, "", body, ""]),
     "## Writing",
     "",
     ...posts.map(

@@ -21,25 +21,25 @@ async function collectPages(): Promise<PageEntry[]> {
       slug: "index",
       title: site.name,
       description: site.description,
-      kicker: "The Dispatch",
+      kicker: site.name,
     },
     {
       slug: "blog",
       title: "Blog",
       description: "Everything I've written, newest first.",
-      kicker: "Archive",
+      kicker: site.name,
     },
     {
       slug: "about",
       title: "About",
       description: "Who I am, what I work on and what to ask me.",
-      kicker: "Colophon",
+      kicker: site.name,
     },
     {
       slug: "subscribe",
       title: "Subscribe",
       description: `RSS feed for ${site.name}'s posts.`,
-      kicker: "Subscribe",
+      kicker: site.name,
     },
   ];
 
@@ -48,7 +48,7 @@ async function collectPages(): Promise<PageEntry[]> {
       slug: `blog/${post.data.slug}`,
       title: post.data.title,
       description: post.data.summary,
-      kicker: "Dispatch",
+      kicker: site.name,
     });
   }
 

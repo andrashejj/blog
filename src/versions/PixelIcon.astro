@@ -1,0 +1,34 @@
+---
+import { THINGS } from "./game/level";
+
+// The sign over a company's door in the game, reused next to its name.
+interface Props {
+  /** The company's link, which is how its door is found. */
+  href: string;
+  class?: string;
+}
+const { href, class: className } = Astro.props;
+const door = THINGS.find((thing) => thing.href === href);
+const icon = door?.icon ?? [];
+const path = icon
+  .flatMap((row, y) =>
+    [...row].map((bit, x) => (bit === "#" ? `M${x} ${y}h1v1h-1z` : "")),
+  )
+  .join("");
+---
+
+{
+  path && (
+    <svg
+      viewBox='0 0 7 6'
+      width='35'
+      height='30'
+      fill={door?.colour}
+      shape-rendering='crispEdges'
+      class={className}
+      aria-hidden='true'
+    >
+      <path d={path} />
+    </svg>
+  )
+}

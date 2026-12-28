@@ -21,11 +21,11 @@ const gridClass =
       <img
         src={src}
         alt={alt}
-        class="w-full rounded-2xl border border-gray-200 shadow-md"
+        class="w-full border border-rule"
         loading="lazy"
       />
       {alt && (
-        <figcaption class="mt-2 text-xs text-gray-400 italic text-center">{alt}</figcaption>
+        <figcaption class="mt-2 text-sm text-muted text-center">{alt}</figcaption>
       )}
     </figure>
   ))}

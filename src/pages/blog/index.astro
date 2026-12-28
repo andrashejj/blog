@@ -19,31 +19,30 @@ const presentSeries = Object.entries(seriesRegistry)
 
 <SiteLayout
   title='Blog'
-  description='Posts by Andras Hejj on running AI agents, building and selling software, surfing with kids in Mauritius and renovating a cottage at Lake Balaton.'
+  description='My posts on running AI agents, building and selling software, surfing with kids in Mauritius and renovating a cottage at Lake Balaton.'
   path='/blog'
 >
   <section class='reveal reveal-2'>
-    <p class='font-mono text-[0.8rem] font-bold uppercase tracking-[0.16em] text-pine'>Writing · {posts.length} posts</p>
+    <p class='eyebrow'>{posts.length} posts, newest first</p>
     <h1
-      class='mt-2 font-display leading-[0.95] tracking-[-0.04em] text-ink'
-      style='font-size: clamp(2.8rem, 7.4vw, 5.6rem); font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; font-weight: 800;'
+      class='page-title mt-2'
     >
-      Everything I've <span class='italic text-terracotta'>written.</span>
+      Everything I've written
     </h1>
     <p class='mt-5 max-w-[52ch] text-xl leading-relaxed text-ink-soft'>
-      Newest first. Some posts are technical, some are personal, and plenty sit awkwardly
+      Some posts are technical, some are personal, and plenty sit awkwardly
       between the two.
     </p>
   </section>
 
   {presentSeries.length > 0 && (
     <section class='reveal reveal-3 mt-8' data-series-filter>
-      <div class='flex flex-wrap items-center gap-2 font-mono text-[0.76rem] font-bold uppercase tracking-[0.08em]'>
+      <div class='flex flex-wrap items-center gap-2 font-mono text-xl leading-tight'>
         <button
           type='button'
           data-filter='all'
           aria-pressed='true'
-          class='series-chip is-active no-rule rounded-full border-2 border-ink px-3.5 py-1.5 text-ink transition'
+          class='series-chip is-active no-rule border-2 border-rule bg-surface px-3 py-1.5 text-ink transition'
         >
           All <span class='opacity-60'>({posts.length})</span>
         </button>
@@ -52,7 +51,7 @@ const presentSeries = Object.entries(seriesRegistry)
             type='button'
             data-filter={s.id}
             aria-pressed='false'
-            class='series-chip no-rule rounded-full border-2 border-ink px-3.5 py-1.5 text-ink transition'
+            class='series-chip no-rule border-2 border-rule bg-surface px-3 py-1.5 text-ink transition'
           >
             {s.label} <span class='opacity-60'>({s.count})</span>
           </button>
@@ -76,7 +75,7 @@ const presentSeries = Object.entries(seriesRegistry)
   </section>
 
   <p
-    class='mt-12 font-mono text-[0.72rem] uppercase tracking-[0.22em] text-muted'
+    class='mt-12 font-mono text-xl text-muted'
     data-empty-state
     hidden
   >
@@ -85,12 +84,12 @@ const presentSeries = Object.entries(seriesRegistry)
 
   <style>
     .series-chip.is-active {
-      background: var(--color-ink, #1b1713);
-      color: var(--color-paper, #f7f1e4);
-      border-color: var(--color-ink, #1b1713);
+      background: var(--color-sun);
+      color: var(--color-paper-deep);
+      border-color: var(--color-sun);
     }
-        .series-chip:not(.is-active):hover {
-      background: rgba(23, 24, 28, 0.08);
+    .series-chip:not(.is-active):hover {
+      border-color: var(--color-sun);
     }
   </style>
 
