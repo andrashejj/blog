@@ -30,12 +30,6 @@ async function collectPages(): Promise<PageEntry[]> {
       kicker: site.name,
     },
     {
-      slug: "about",
-      title: "About",
-      description: "Who I am, what I work on and what to ask me.",
-      kicker: site.name,
-    },
-    {
       slug: "subscribe",
       title: "Subscribe",
       description: `RSS feed for ${site.name}'s posts.`,

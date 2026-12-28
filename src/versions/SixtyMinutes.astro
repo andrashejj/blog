@@ -1,174 +1,83 @@
 ---
-import { getAllPosts } from "../lib/content";
-import PixelIcon from "./PixelIcon.astro";
-import Shell from "./Shell.astro";
-import { contact } from "./content";
-import {
-  groups,
-  headline,
-  mailFor,
-  metaDescription,
-  pitch,
-  roles,
-  structuredData,
-} from "./profile";
+import { mailFor, roles } from "./profile";
 
-interface Props {
-  /** Set to "/" to publish this as the homepage. Unset, it's a hidden draft. */
-  livePath?: string;
-}
-const { livePath } = Astro.props;
-const posts = await getAllPosts();
+// The game that opens the homepage. Everything under it is the page's own.
 ---
 
-<Shell
-  title={`Andras Hejj: ${headline}`}
-  description={metaDescription}
-  image='/images/versions/sixty-minutes-og.png'
-  livePath={livePath}
-  jsonLd={structuredData}
-  themeColor='#211a4a'
-  fonts={["VT323", "Jacquard+24", "Atkinson+Hyperlegible+Next:wght@400;700"]}
->
-  <main>
-    <section class='game' data-game aria-label='Introduction, as a small platform game'>
-      <div class='screen' data-screen>
-        <canvas data-canvas width='384' height='200' aria-hidden='true'></canvas>
-        <video
-          data-teaser
-          data-wide='/videos/versions/teaser-wide.mp4'
-          data-tall='/videos/versions/teaser-tall.mp4'
-          muted
-          playsinline
-          preload='none'
-          aria-label='Teaser: gameplay from a cellar, a server hall, an airport, rooftops and a boardroom to a wave'
-        ></video>
-        <div class='title' data-title>
-          <div>
-            <h1>Andras Hejj</h1>
-            <p class='tag'>I shape surfboards with my son and software with my friends.</p>
-            <p class='tag roles'>CTO, CPO, board member, advisor</p>
-          </div>
-          <p class='menu'>
-            <button type='button' data-play>Play</button>
-            <a href='#hire'>Explore</a>
-          </p>
-        </div>
-        <p class='reel' data-reel>
-          <button type='button' data-unmute>Sound</button>
-          <button type='button' data-skip>Skip</button>
-        </p>
-        <p class='card' data-card aria-hidden='true'></p>
-      </div>
-      <div class='panel'>
-        <p class='say' data-say aria-live='polite'>
-          ← → to run, ↑ to jump, space for the rest.
-        </p>
-        <p class='bar'>
-          <button type='button' data-sound aria-pressed='true'>Sound on</button>
-          <a href='#hire'>Skip</a>
-        </p>
-      </div>
-      <div class='pad' data-pad>
-        <button type='button' data-key='left' aria-label='Run left'>◄</button>
-        <button type='button' data-key='right' aria-label='Run right'>►</button>
-        <button type='button' data-key='act' aria-label='Use'>Use</button>
-        <button type='button' data-key='up' aria-label='Jump or climb'>▲</button>
-      </div>
-
-      <div class='offer' data-offer hidden role='region' aria-labelledby='offer-h'>
-        <canvas data-portrait width='56' height='60' aria-hidden='true'></canvas>
+  <section class='game' data-game aria-label='Introduction, as a small platform game'>
+    <div class='screen' data-screen>
+      <canvas data-canvas width='384' height='200' aria-hidden='true'></canvas>
+      <video
+        data-teaser
+        data-wide='/videos/versions/teaser-wide.mp4'
+        data-tall='/videos/versions/teaser-tall.mp4'
+        muted
+        playsinline
+        preload='none'
+        aria-label='Teaser: I run from a cellar through a server hall, an airport, India, a boardroom, Switzerland, a riding lesson and Hungary to my family on the beach in Mauritius, then surf'
+      ></video>
+      <div class='title' data-title>
         <div>
-          <h2 id='offer-h' tabindex='-1'>Want to work together?</h2>
-          <p class='run' data-run></p>
-          <ul class='classes'>
-            {
-              roles.map((role) => (
-                <li>
-                  <a href={mailFor(role.title)}>
-                    {role.title}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-          <p class='after'>
-            <button type='button' data-again>Play again</button>
-          </p>
+          <h1>Andras Hejj</h1>
+          <p class='tag'>I shape surfboards with my son, hold my daughter's horse and build software with my friends.</p>
+          <p class='tag roles'>CTO, CPO, board member, advisor</p>
         </div>
+        <p class='menu'>
+          <button type='button' data-play>Play</button>
+          <a href='#about'>Explore</a>
+        </p>
       </div>
-    </section>
-    <script is:inline>
-      // Before first paint, so the title doesn't flash up ahead of the teaser.
-      if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-        document.querySelector("[data-game]").classList.add("teasing");
-    </script>
-
-    <article class='dos' id='hire' aria-labelledby='hire-h'>
-      <h2 id='hire-h' class='lead'>What I'm involved with</h2>
-      <p class='about'>{pitch}</p>
-
-      <div class='companies' id='portfolio'>
-        {
-          groups.map((group) => (
-            <>
-              <h3>{group.title}</h3>
-              <ul>
-                {group.jobs.map((job) => (
-                  <li>
-                    <a href={job.href} target='_blank' rel='noopener'>
-                      <b>
-                        <PixelIcon href={job.href} />
-                        {job.name}
-                      </b>
-                      <span>{job.line}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ))
-        }
-      </div>
-
-      <h2 id='blog'>Writing</h2>
-      <ul class='posts'>
-        {
-          posts.slice(0, 3).map((post) => (
-            <li>
-              <a href={`/blog/${post.data.slug}`}>{post.data.title}</a>
-            </li>
-          ))
-        }
-        <li><a class='all' href='/blog'>All {posts.length} posts</a></li>
-      </ul>
-
-      <h2 id='contact'>Write to me</h2>
-      <p class='links'>
-        <a href={`mailto:${contact.email}`}>{contact.email}</a>
-        {contact.links.map((link) => <a href={link.href}>{link.label}</a>)}
-        <a href='/about'>More about me</a>
+      <p class='reel' data-reel>
+        <button type='button' data-unmute>Sound</button>
+        <button type='button' data-skip>Skip</button>
       </p>
-    </article>
-  </main>
-</Shell>
+      <p class='card' data-card aria-hidden='true'></p>
+    </div>
+    <div class='panel'>
+      <p class='say' data-say aria-live='polite'>
+        ← → to run, ↑ to jump, space for the rest.
+      </p>
+      <p class='bar'>
+        <button type='button' data-sound aria-pressed='true'>Sound on</button>
+        <a href='#about'>Skip</a>
+      </p>
+    </div>
+    <div class='pad' data-pad>
+      <button type='button' data-key='left' aria-label='Run left'>◄</button>
+      <button type='button' data-key='right' aria-label='Run right'>►</button>
+      <button type='button' data-key='act' aria-label='Use'>Use</button>
+      <button type='button' data-key='up' aria-label='Jump or climb'>▲</button>
+    </div>
 
-<style is:global>
-  body {
-    background: #211a4a;
-    font: 400 1.4rem / 1.25 "VT323", monospace;
-    color: #ddd6ef;
-  }
-  a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid #ffd23f;
-    outline-offset: 3px;
-  }
-  ::selection {
-    background: #ffd23f;
-    color: #000;
-  }
-</style>
+    <div class='offer' data-offer hidden role='region' aria-labelledby='offer-h'>
+      <canvas data-portrait width='56' height='60' aria-hidden='true'></canvas>
+      <div>
+        <h2 id='offer-h' tabindex='-1'>Want to work together?</h2>
+        <p class='run' data-run></p>
+        <ul class='classes'>
+          {
+            roles.map((role) => (
+              <li>
+                <a href={mailFor(role.title)}>
+                  {role.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class='after'>
+          <button type='button' data-again>Play again</button>
+        </p>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    // Before first paint, so the title doesn't flash up ahead of the teaser.
+    if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.querySelector("[data-game]").classList.add("teasing");
+  </script>
+
+<div id='about'></div>
 
 <style>
   .game {
@@ -178,6 +87,19 @@ const posts = await getAllPosts();
     align-items: center;
     min-height: 100svh;
     overflow: hidden;
+    background: var(--color-paper);
+    font: 400 1.4rem / 1.25 var(--font-display);
+    color: var(--color-ink-soft);
+  }
+  .game :where(a) {
+    color: inherit;
+  }
+  .game button {
+    cursor: pointer;
+  }
+  .game :is(a, button):focus-visible {
+    outline: 2px solid #ffd23f;
+    outline-offset: 3px;
   }
   .screen {
     position: relative;
@@ -447,95 +369,6 @@ const posts = await getAllPosts();
     color: #ffd23f;
   }
 
-  .dos {
-    width: min(100% - 2.4rem, 58rem);
-    margin-inline: auto;
-    padding: clamp(5rem, 14vh, 9rem) 0;
-  }
-  h2 {
-    margin: clamp(5rem, 12vh, 8rem) 0 1.2rem;
-    font-size: clamp(2rem, 3.6vw, 2.8rem);
-    font-weight: 400;
-    line-height: 1;
-    color: #ffd23f;
-  }
-  h2.lead {
-    margin-top: 0;
-    font: 400 clamp(3.2rem, 8.4vw, 7rem) / 0.85 "Jacquard 24", serif;
-    text-wrap: balance;
-  }
-  .about {
-    max-width: 30em;
-    font: 400 clamp(1.2rem, 1.9vw, 1.4rem) / 1.6 "Atkinson Hyperlegible Next", sans-serif;
-    text-wrap: pretty;
-    color: #fff6e0;
-  }
-  .companies {
-    margin-top: clamp(3rem, 8vh, 5rem);
-  }
-  .companies h3 {
-    margin: 2.2rem 0 0.4rem;
-    font-size: 1.5rem;
-    font-weight: 400;
-    line-height: 1.1;
-    color: #6fe3d0;
-  }
-  .companies a {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 0 1.5rem;
-    align-items: center;
-    padding: 0.55rem 0.8rem;
-    margin-inline: -0.8rem;
-    text-decoration: none;
-  }
-  .companies b {
-    display: flex;
-    gap: 0.9rem;
-    align-items: center;
-    font-size: clamp(2rem, 3.6vw, 2.8rem);
-    font-weight: 400;
-    line-height: 1;
-    color: #fff6e0;
-  }
-  .companies span {
-    font: 400 1.06rem / 1.5 "Atkinson Hyperlegible Next", sans-serif;
-  }
-  .companies a:is(:hover, :focus-visible) :global(svg) {
-    fill: currentColor;
-  }
-  .companies a:is(:hover, :focus-visible) {
-    background: #ffd23f;
-    color: #1a0d14;
-  }
-  .companies a:is(:hover, :focus-visible) b {
-    color: #1a0d14;
-  }
-  .posts,
-  .links {
-    font-size: clamp(1.5rem, 2.2vw, 1.8rem);
-    line-height: 1.5;
-  }
-  .posts a {
-    text-decoration: none;
-    color: #fff;
-  }
-  .posts .all,
-  .links a {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  .posts a:hover,
-  .links a:hover {
-    color: #ffd23f;
-  }
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.8rem;
-    color: #fff;
-  }
-
   @media (max-width: 720px) {
     h1 {
       font-size: 21vw;
@@ -551,10 +384,6 @@ const posts = await getAllPosts();
     }
     .offer canvas {
       width: 8rem;
-    }
-    .companies a {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block: 0.7rem;
     }
   }
   @media (pointer: coarse) {
@@ -710,17 +539,25 @@ const posts = await getAllPosts();
 
   // The teaser runs first, then hands over to the title at its last hit. The
   // video plays on unseen so its closing chord can ring out.
-  const TITLE_AT = 12;
+  const TITLE_AT = 18;
   const teaser = $<HTMLVideoElement>("[data-teaser]");
   const unmute = $<HTMLButtonElement>("[data-unmute]");
   const teasing = () => box.classList.contains("teasing");
+
+  // A paused video still holds on to its decoder and its frames.
+  function release() {
+    teaser.pause();
+    teaser.removeAttribute("src");
+    teaser.load();
+  }
+  teaser.addEventListener("ended", release);
 
   function reveal(landed: boolean) {
     if (!teasing()) return;
     const refocus = box.contains(document.activeElement);
     box.classList.remove("teasing");
     box.classList.toggle("revealed", landed);
-    if (!landed) teaser.pause();
+    if (!landed || teaser.muted) release();
     if (refocus) $("[data-play]").focus({ preventScroll: true });
     idleCheck();
   }
@@ -750,12 +587,12 @@ const posts = await getAllPosts();
     teaser.play().then(watch, () => reveal(false));
     // A slow connection gets the title instead of a black box.
     setTimeout(() => {
-      if (teaser.currentTime === 0) reveal(false);
+      if (teasing() && teaser.currentTime === 0) reveal(false);
     }, 4000);
   }
 
   function play() {
-    teaser.pause();
+    release();
     box.classList.remove("revealed");
     offer.hidden = true;
     box.classList.add("playing");
@@ -790,7 +627,7 @@ const posts = await getAllPosts();
   addEventListener("keydown", (event) => {
     if (!game.playing || !onScreen || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "Escape") {
-      $("#hire").scrollIntoView();
+      $("#about").scrollIntoView();
       return;
     }
     if (event.key === "m") {

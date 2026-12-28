@@ -21,6 +21,10 @@ export type Look = {
   shorts: string;
   shortsFar: string;
   beard?: boolean;
+  /** Hair down to the shoulders. */
+  long?: boolean;
+  /** A skirt instead of shorts, in this colour. */
+  skirt?: string;
   scale?: number;
 };
 
@@ -44,6 +48,66 @@ export const kid: Look = {
   shorts: "#e0457b",
   shortsFar: "#a32a5b",
   scale: 0.68,
+};
+
+/** In a riding hat, or without it on the beach. */
+export const daughter: Look = {
+  skin: "#f0b48a",
+  skinFar: "#bd7f58",
+  hair: "#8a5a34",
+  shirt: "#6fe3d0",
+  shirtFar: "#3fa598",
+  shorts: "#fff6e0",
+  shortsFar: "#cdb8a8",
+  long: true,
+  scale: 0.76,
+};
+
+export const wife: Look = {
+  skin: "#f0b48a",
+  skinFar: "#c48a62",
+  hair: "#6a4228",
+  shirt: "#ff7f96",
+  shirtFar: "#c4566e",
+  shorts: "#ff7f96",
+  shortsFar: "#c4566e",
+  skirt: "#ff7f96",
+  long: true,
+  scale: 0.94,
+};
+
+export const parents: [Look, Look] = [
+  {
+    skin: "#e8b08a",
+    skinFar: "#b9805c",
+    hair: "#d5d5de",
+    shirt: "#c79bff",
+    shirtFar: "#8f68c4",
+    shorts: "#4a5388",
+    shortsFar: "#363d68",
+    skirt: "#4a5388",
+    scale: 0.92,
+  },
+  {
+    skin: "#e0a27a",
+    skinFar: "#ad754f",
+    hair: "#c3c3cf",
+    shirt: "#5b8cff",
+    shirtFar: "#3c62bd",
+    shorts: "#6b5a4a",
+    shortsFar: "#4d4036",
+  },
+];
+
+/** Makes the wine. */
+export const arpad: Look = {
+  skin: "#e0a27a",
+  skinFar: "#ad754f",
+  hair: "#4a2f24",
+  shirt: "#7a2a4a",
+  shirtFar: "#551c34",
+  shorts: "#3f5a48",
+  shortsFar: "#2c4033",
 };
 
 /** Boardroom rules: a jacket on top. The shorts stay. */
@@ -207,6 +271,28 @@ export const wave = (t: number): Pose => ({
   hands: [2.9 + Math.sin(t * 7) * 0.5, 0.2],
 });
 
+/** Holding something, or somebody. */
+export const carry = (t: number): Pose => ({
+  ...idle(t),
+  arms: [0.35, 0.5],
+  hands: [1.75, 1.6],
+});
+
+export const toast = (t: number): Pose => ({
+  ...idle(t),
+  arms: [1.5 + Math.sin(t * 3) * 0.08, 0.1],
+  hands: [2.1, 0.3],
+});
+
+/** On a chair, or on a horse. */
+export const sit = (t: number): Pose => ({
+  lean: 0.06,
+  thighs: [1.35, 1.2],
+  shins: [0.05, -0.05],
+  arms: [0.7 + Math.sin(t * 2) * 0.05, 0.6],
+  hands: [1.5, 1.4],
+});
+
 export function figure(
   ctx: Ctx,
   look: Look,
@@ -252,6 +338,17 @@ export function figure(
   arm(1, look.skinFar, look.shirtFar);
   leg(1, look.skinFar, look.shortsFar);
   leg(0, look.skin, look.shorts);
+  if (look.skirt) {
+    for (let j = 0; j < 9 * k; j++)
+      rect(
+        ctx,
+        look.skirt,
+        hipX - (2.5 + j * 0.32) * k,
+        hipY - 1 + j,
+        (5 + j * 0.64) * k,
+        1,
+      );
+  }
   limb(ctx, look.shirt, hipX, hipY - 2, neckX, neckY + 1, Math.round(6 * k));
 
   const hx = Math.round(neckX + dir * k);
@@ -260,6 +357,10 @@ export function figure(
   rect(ctx, look.skin, hx - s / 2, hy, s, s + 1);
   rect(ctx, look.hair, hx - s / 2 - (dir > 0 ? 1 : 0), hy - 2, s + 1, 3);
   rect(ctx, look.hair, dir > 0 ? hx - s / 2 - 1 : hx + s / 2 - 1, hy, 2, s - 1);
+  if (look.long) {
+    const back = dir > 0 ? hx - s / 2 - 2 : hx + s / 2;
+    rect(ctx, look.hair, back, hy - 1, 2, s + 4);
+  }
   if (look.beard) {
     rect(ctx, look.hair, dir > 0 ? hx : hx - s / 2, hy + s - 2, s / 2, 3);
   }
@@ -269,4 +370,68 @@ export function figure(
     limb(ctx, blade, hand[0], hand[1], bx, by, 1);
   }
   return hand;
+}
+
+/** A pony at a canter, with its rider. `phase` counts strides. */
+export function pony(
+  ctx: Ctx,
+  rider: Look,
+  x: number,
+  y: number,
+  phase: number,
+  moving: boolean,
+  t: number,
+) {
+  const coat = "#a8623a";
+  const far = "#7a4329";
+  const dark = "#3b1f1c";
+  const turn = phase * Math.PI * 2;
+  const bob = moving ? Math.round(Math.sin(turn) * 1.6) : 0;
+  const top = y - 25 + bob;
+  const leg = (at: number, lag: number, colour: string, front: boolean) => {
+    const swing = moving ? Math.sin(turn + lag) * 0.75 : front ? 0.06 : -0.06;
+    const fold = moving ? Math.max(0, Math.cos(turn + lag)) * 1.1 : 0;
+    const kx = x + at + Math.sin(swing) * 8;
+    const ky = top + 11 + Math.cos(swing) * 7;
+    const shin = front ? swing - fold : swing - fold * 0.9;
+    const fx = kx + Math.sin(shin) * 8;
+    const fy = Math.min(y - 1, ky + Math.cos(shin) * 8);
+    limb(ctx, colour, x + at, top + 9, kx, ky, 4);
+    limb(ctx, colour, kx, ky, fx, fy, 2);
+    rect(ctx, dark, fx - 1, fy - 1, 3, 2);
+  };
+  leg(9, 0.5, far, true);
+  leg(-11, Math.PI + 0.5, far, false);
+  // Tail, body, neck, head.
+  const flick = Math.sin(moving ? turn : t * 2) * 2;
+  limb(ctx, dark, x - 15, top + 3, x - 21, top + 9 + flick, 3);
+  limb(ctx, dark, x - 21, top + 9 + flick, x - 22, top + 16 + flick, 2);
+  limb(ctx, coat, x - 11, top + 6, x + 10, top + 6, 11);
+  limb(ctx, coat, x + 11, top + 3, x + 18, top - 8, 7);
+  limb(ctx, coat, x + 18, top - 9, x + 26, top - 4, 5);
+  rect(ctx, coat, x + 16, top - 15, 2, 4);
+  rect(ctx, "#fff6e0", x + 21, top - 9, 3, 2);
+  rect(ctx, "#14101a", x + 19, top - 10, 1, 2);
+  limb(ctx, dark, x + 8, top - 1, x + 14, top - 12, 3);
+  limb(ctx, "#ffd23f", x + 24, top - 4, x + 5, top - 4, 1);
+  leg(10, 0, coat, true);
+  leg(-10, Math.PI, coat, false);
+  rect(ctx, "#4a2440", x - 5, top, 11, 3);
+  // Sitting on it: the figure stands on its longest leg, so place the hip.
+  const k = rider.scale ?? 1;
+  const seat = sit(t);
+  const drop = (Math.cos(seat.thighs[1]) + Math.cos(seat.shins[1])) * 10 * k;
+  figure(ctx, rider, seat, x - 1, top + drop, 1);
+  const hx = x + 1;
+  const hy = top - 13 * k - 8 * k;
+  rect(ctx, "#1d2860", hx - 4, hy - 1, 8, 3);
+  rect(ctx, "#1d2860", hx + 3, hy + 1, 3, 1);
+}
+
+/** Six months of baby, in a blanket. */
+export function baby(ctx: Ctx, x: number, y: number) {
+  rect(ctx, "#fff6e0", x - 4, y - 3, 9, 6);
+  rect(ctx, "#ffd23f", x - 4, y + 1, 9, 1);
+  rect(ctx, "#f4bd96", x - 5, y - 6, 5, 5);
+  rect(ctx, "#a8713c", x - 5, y - 7, 5, 2);
 }

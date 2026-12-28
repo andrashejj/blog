@@ -22,6 +22,8 @@ export type Thing = {
   link?: string;
   icon?: string[];
   colour?: string;
+  /** What a potion comes in. A bottle, unless it says otherwise. */
+  shape?: "coffee" | "cheese" | "wine";
   foe?: Foe;
 };
 
@@ -41,12 +43,25 @@ type Theme = {
   light: string;
 };
 
+export type RoomId =
+  | "cellar"
+  | "agents"
+  | "review"
+  | "departures"
+  | "india"
+  | "boardroom"
+  | "switzerland"
+  | "paddock"
+  | "aszofo"
+  | "tamarin";
+
 type Room = {
+  id: RoomId;
   title: string;
   text: string;
   /** Three storeys of twelve tiles.
    *  = floor   l loose   s spikes   b plate   g gate   m moving walkway
-   *  # solid   . nothing */
+   *  f fence   # solid   . nothing */
   map: [string, string, string];
   things: (Omit<Thing, "x"> & { col: number })[];
   theme: Theme;
@@ -69,6 +84,7 @@ const steel: Theme = {
 
 export const ROOMS: Room[] = [
   {
+    id: "cellar",
     title: "The cellar",
     text: "Surf's up in Mauritius. Run.",
     map: ["=====.......", "=====l==..==", "============"],
@@ -87,6 +103,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "agents",
     title: "A hundred agents",
     text: "One light per agent. Mind the spikes.",
     map: ["............", "=======s====", "############"],
@@ -163,6 +180,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "review",
     title: "Code review",
     text: "Something large is coming.",
     map: ["............", "========..==", "#####======="],
@@ -207,6 +225,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "departures",
     title: "Departures",
     text: "Something's stuck at a customer. I get on a plane.",
     map: ["............", "===mmmmmmm==", "############"],
@@ -227,10 +246,12 @@ export const ROOMS: Room[] = [
         href: "/blog/the-duck-is-charging",
         link: "Read",
         colour: "#8a4a2c",
+        shape: "coffee",
       },
     ],
   },
   {
+    id: "india",
     title: "India",
     text: "One of the teams is here. Take the rooftops.",
     map: ["......==....", "===..===.===", "============"],
@@ -255,6 +276,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "boardroom",
     title: "The boardroom",
     text: "Sales meeting. I put a jacket on.",
     map: ["............", "============", "############"],
@@ -289,8 +311,73 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "switzerland",
+    title: "Switzerland",
+    text: "Zug. The trains here don't wait for me.",
+    map: ["....==......", "====..=.====", "............"],
+    theme: {
+      face: "#7f8aa3",
+      top: "#f4f7ff",
+      wall: "#5b6685",
+      dark: "#3c4563",
+      light: "#93a0bd",
+    },
+    things: [
+      {
+        kind: "potion",
+        col: 4,
+        row: 0,
+        text: "Cheese. Space to eat.",
+        after: "I studied robotics at ETH, then went to work for a bank.",
+        colour: "#ffd23f",
+        shape: "cheese",
+      },
+    ],
+  },
+  {
+    id: "paddock",
+    title: "Riding lesson",
+    text: "My daughter rides. I keep up on foot. Jump the fences.",
+    map: ["............", "====f===f===", "############"],
+    theme: {
+      face: "#b98a52",
+      top: "#f0cf94",
+      wall: "#8a5f38",
+      dark: "#5f3f2a",
+      light: "#a87848",
+    },
+    things: [],
+  },
+  {
+    id: "aszofo",
+    title: "Aszófő",
+    text: "Hungary. My parents got here first.",
+    map: ["............", "===..=======", "============"],
+    theme: {
+      face: "#6b4a2f",
+      top: "#a9c25a",
+      wall: "#5a3b34",
+      dark: "#3b2526",
+      light: "#765044",
+    },
+    things: [
+      {
+        kind: "potion",
+        col: 10,
+        row: 1,
+        text: "My friend Árpád's natural wine. Space to drink.",
+        after: "We're doing up this old press house above Lake Balaton.",
+        href: "/blog/balaton-cottage-renovation",
+        link: "Read",
+        colour: "#ff9a4a",
+        shape: "wine",
+      },
+    ],
+  },
+  {
+    id: "tamarin",
     title: "Tamarin",
-    text: "Made it.",
+    text: "Mauritius. Everyone's on the beach.",
     map: ["............", "============", "############"],
     theme: {
       face: "#e8a95a",
@@ -299,9 +386,18 @@ export const ROOMS: Room[] = [
       dark: "#94582f",
       light: "#d69c5c",
     },
-    things: [{ kind: "end", col: 7, row: 1, text: "" }],
+    things: [
+      {
+        kind: "end",
+        col: 6,
+        row: 1,
+        text: "My wife, our three kids and a board. Time for a wave.",
+      },
+    ],
   },
 ];
+
+export const roomAt = (id: RoomId) => ROOMS.findIndex((room) => room.id === id);
 
 export const COLS = ROOMS.length * WIDE;
 export const WORLD_W = COLS * TILE;
@@ -313,7 +409,7 @@ export const THINGS: Thing[] = ROOMS.flatMap((room, r) =>
   })),
 );
 
-export const isFloor = (tile: string) => "=lsbgm".includes(tile);
+export const isFloor = (tile: string) => "=lsbgmf".includes(tile);
 export const tileAt = (row: number, col: number) =>
   row < 0 || row > 2 || col < 0 || col >= COLS
     ? "."
@@ -322,15 +418,15 @@ export const themeAt = (col: number) =>
   ROOMS[Math.max(0, Math.min(ROOMS.length - 1, Math.floor(col / WIDE)))].theme;
 
 /** Torches, by room, in room coordinates. */
-export const TORCHES = [
-  { room: 0, x: 48, y: FLOOR[1] - 36 },
-  { room: 0, x: 214, y: FLOOR[1] - 36 },
-  { room: 0, x: 120, y: FLOOR[2] - 36 },
-  { room: 0, x: 300, y: FLOOR[2] - 36 },
+export const TORCHES: { room: RoomId; x: number; y: number }[] = [
+  { room: "cellar", x: 48, y: FLOOR[1] - 36 },
+  { room: "cellar", x: 214, y: FLOOR[1] - 36 },
+  { room: "cellar", x: 120, y: FLOOR[2] - 36 },
+  { room: "cellar", x: 300, y: FLOOR[2] - 36 },
 ];
 
 export type Led = {
-  room: number;
+  room: RoomId;
   x: number;
   y: number;
   colour: string;
@@ -431,13 +527,13 @@ const cellarFar = (ctx: Ctx, rand: Rand) =>
     { wall: "#1f1230", dark: "#150b22", light: "#2b1a40" },
     rand,
   );
-const cellarNear = (room: number, spots: [number, number][]) => (ctx: Ctx) => {
+const cellarNear = (spots: [number, number][]) => (ctx: Ctx) => {
   for (const [x, row] of spots) {
     arch(ctx, "#4d3266", "#0c0616", x, FLOOR[row], 19, 46);
     barrel(ctx, x - 9, FLOOR[row]);
   }
   for (const torch of TORCHES)
-    if (torch.room === room) glow(ctx, torch.x, torch.y - 4);
+    if (torch.room === "cellar") glow(ctx, torch.x, torch.y - 4);
 };
 
 function racksFar(ctx: Ctx, rand: Rand) {
@@ -489,7 +585,7 @@ function placeLeds(rand: Rand) {
   while (LEDS.length < 100) {
     const x = 6 + Math.floor(rand() * 7) * 54 + Math.floor(rand() * 7) * 3;
     const y = FLOOR[1] - 72 + Math.floor(rand() * 10) * 7 + 2;
-    const nearDoor = ROOMS[1].things.some(
+    const nearDoor = ROOMS[roomAt("agents")].things.some(
       (thing) =>
         thing.kind === "door" &&
         y > FLOOR[1] - 54 &&
@@ -497,7 +593,7 @@ function placeLeds(rand: Rand) {
     );
     if (nearDoor || LEDS.some((led) => led.x === x && led.y === y)) continue;
     LEDS.push({
-      room: 1,
+      room: "agents",
       x,
       y,
       colour: colours[Math.floor(rand() * 4)],
@@ -546,8 +642,8 @@ function apronNear(ctx: Ctx) {
   sign(ctx, "#ffd23f", "DEPARTURES", 138, 23);
   for (const [i, [to, state]] of [
     ["DUBLIN", "GONE"],
-    ["ZURICH", "GONE"],
     ["INDIA", "NOW"],
+    ["ZURICH", "NEXT"],
     ["BUDAPEST", "NEXT"],
     ["MAURITIUS", "LAST"],
   ].entries()) {
@@ -741,24 +837,309 @@ function tamarinNear(ctx: Ctx, rand: Rand) {
     rect(ctx, "#fff0c0", rand() * ROOM, FLOOR[1] + 4 + rand() * 50, 2, 1);
 }
 
-const painters: Painter[] = [
-  {
+function switzerlandFar(ctx: Ctx, rand: Rand) {
+  dither(ctx, 0, 0, FAR_W, 112, [
+    "#4a5fc0",
+    "#7f8fe0",
+    "#c3b8ee",
+    "#ffd9c4",
+    "#ffe9c8",
+  ]);
+  // Two rows of Alps, snow on top, with the light coming from the left.
+  for (const [base, high, step, rock, shade] of [
+    [84, 62, 83, "#8d8fc9", "#7577b4"],
+    [100, 44, 61, "#5d679f", "#4a5388"],
+  ] as const) {
+    let peak = 0;
+    for (let i = 0; i < FAR_W; i++) {
+      const at = (i + base) % step;
+      if (at === 0 || i === 0) peak = high * (0.7 + rand() * 0.45);
+      const slope = 1 - Math.abs(at - step / 2) / (step / 2);
+      const top = base - 12 - peak * slope + Math.sin(i * 0.9) * 1.5;
+      const lit = at < step / 2;
+      rect(ctx, lit ? rock : shade, i, top, 1, 118 - top);
+      const snow = Math.max(0, peak * slope - peak * 0.5) + (i % 4);
+      if (slope > 0.5) rect(ctx, lit ? "#ffffff" : "#d5daf5", i, top, 1, snow);
+    }
+  }
+  // Fir trees down to the lake.
+  for (let x = -4; x < FAR_W; x += 7) {
+    const h = 9 + rand() * 9;
+    for (let j = 0; j < h; j++)
+      rect(ctx, "#2f4a5c", x + 4 - j * 0.3, 118 - h + j, 1 + j * 0.6, 1);
+  }
+  dither(ctx, 0, 117, FAR_W, 83, ["#7f9fe0", "#4f7fc8", "#2f5fa8", "#24488c"]);
+  for (let i = 0; i < 60; i++)
+    rect(
+      ctx,
+      i % 3 ? "#a9c4f2" : "#ffe9c8",
+      rand() * FAR_W,
+      120 + rand() * 66,
+      4 + rand() * 9,
+      1,
+    );
+}
+function switzerlandNear(ctx: Ctx) {
+  const y = FLOOR[1];
+  // Old town houses, then the clock tower with its blue and white roof.
+  for (const [x, w, h, wall, roof] of [
+    [266, 30, 42, "#f0d9b8", "#a8543c"],
+    [338, 34, 48, "#e8b9a0", "#8f4534"],
+  ] as const) {
+    rect(ctx, wall, x, y - h, w, h);
+    for (let j = 0; j < 15; j++)
+      rect(ctx, roof, x - 2 + j, y - h - j, w + 4 - j * 2, 1);
+    for (let i = 0; i < 3; i++) {
+      for (const up of [34, 19]) {
+        rect(ctx, "#4a5388", x + 4 + i * 9, y - up, 4, 6);
+        rect(ctx, "#c4503c", x + 3 + i * 9, y - up, 1, 6);
+      }
+    }
+  }
+  rect(ctx, "#f4ead6", 302, y - 74, 28, 74);
+  rect(ctx, "#cfc3b4", 325, y - 74, 5, 74);
+  for (let j = 0; j < 26; j++) {
+    const half = 16 - j * 0.42;
+    for (let i = -half; i < half; i += 1)
+      rect(
+        ctx,
+        Math.floor((i + j + 64) / 4) % 2 ? "#ffffff" : "#3f6fd0",
+        316 + i,
+        y - 74 - j,
+        1,
+        1,
+      );
+  }
+  rect(ctx, "#8f4534", 313, y - 108, 6, 9);
+  rect(ctx, "#ffd23f", 315, y - 114, 1, 6);
+  for (let j = -8; j <= 8; j++) {
+    const half = Math.sqrt(68 - j * j);
+    rect(ctx, "#1d2860", 316 - half, y - 58 + j, half * 2, 1);
+  }
+  rect(ctx, "#ffd23f", 315, y - 64, 1, 7);
+  rect(ctx, "#ffd23f", 315, y - 58, 5, 1);
+  arch(ctx, "#cfc3b4", "#3c4563", 316, y, 7, 22);
+  // The flag, on the promenade.
+  rect(ctx, "#5b6685", 24, y - 56, 2, 56);
+  rect(ctx, "#e02f3c", 26, y - 56, 17, 17);
+  rect(ctx, "#ffffff", 33, y - 53, 3, 11);
+  rect(ctx, "#ffffff", 29, y - 49, 11, 3);
+}
+
+function hills(
+  ctx: Ctx,
+  base: number,
+  high: number,
+  wide: number,
+  colour: string,
+  edge: string,
+) {
+  for (let i = 0; i < FAR_W; i++) {
+    const h = high * (0.6 + 0.4 * Math.sin(i / wide) + 0.12 * Math.sin(i / 11));
+    rect(ctx, colour, i, base - h, 1, VIEW_H - base + h);
+    rect(ctx, edge, i, base - h, 1, 1);
+  }
+}
+
+function paddockFar(ctx: Ctx, rand: Rand) {
+  dither(ctx, 0, 0, FAR_W, 124, [
+    "#7a5fd0",
+    "#c47fd8",
+    "#ff9fb0",
+    "#ffc98a",
+    "#ffe6a8",
+  ]);
+  hills(ctx, 96, 30, 47, "#8f6fa8", "#b08cc0");
+  hills(ctx, 108, 18, 31, "#5f8a6a", "#8fb87a");
+  for (let i = 0; i < 22; i++) {
+    const x = rand() * FAR_W;
+    const r = 5 + rand() * 6;
+    rect(ctx, "#4a3a44", x - 1, 110, 2, 10);
+    for (let j = -r; j <= r; j++) {
+      const half = Math.sqrt(r * r - j * j);
+      rect(
+        ctx,
+        j < -r / 3 ? "#6fa86a" : "#477a5c",
+        x - half,
+        106 + j,
+        half * 2,
+        1,
+      );
+    }
+  }
+}
+function paddockNear(ctx: Ctx, rand: Rand) {
+  const y = FLOOR[1];
+  // The stable, with somebody looking out.
+  rect(ctx, "#8f3f3a", 16, y - 50, 92, 50);
+  for (let x = 16; x < 108; x += 6) rect(ctx, "#7a322f", x, y - 50, 1, 50);
+  for (let j = 0; j < 22; j++)
+    rect(
+      ctx,
+      j % 5 ? "#5a3b4a" : "#6f4a5a",
+      10 + j,
+      y - 50 - j,
+      104 - j * 2,
+      1,
+    );
+  for (const [x, coat] of [
+    [26, "#5f3a28"],
+    [54, ""],
+    [82, "#e8dccb"],
+  ] as const) {
+    rect(ctx, "#f4ead6", x - 1, y - 37, 18, 37);
+    rect(ctx, "#2a1a24", x, y - 36, 16, 18);
+    rect(ctx, "#a8543c", x, y - 18, 16, 18);
+    if (!coat) continue;
+    limb(ctx, coat, x + 4, y - 19, x + 8, y - 29, 5);
+    limb(ctx, coat, x + 9, y - 29, x + 15, y - 25, 4);
+    rect(ctx, coat, x + 6, y - 34, 2, 3);
+    rect(ctx, "#14101a", x + 10, y - 30, 1, 1);
+  }
+  // The rail round the arena.
+  for (let x = 116; x < ROOM; x += 38) rect(ctx, "#7a5a58", x, y - 22, 3, 22);
+  for (const up of [20, 11]) {
+    rect(ctx, "#7a5a58", 116, y - up, ROOM - 116, 3);
+    rect(ctx, "#5a4048", 116, y - up + 2, ROOM - 116, 1);
+  }
+  dither(ctx, 0, y + 2, ROOM, 68, ["#f0cf94", "#d9ab6a", "#a87848", "#6f4a34"]);
+  for (let i = 0; i < 90; i++)
+    rect(
+      ctx,
+      i % 2 ? "#ffe6b8" : "#b98a52",
+      rand() * ROOM,
+      y + 4 + rand() * 56,
+      3,
+      1,
+    );
+}
+
+function aszofoFar(ctx: Ctx, rand: Rand) {
+  dither(ctx, 0, 0, FAR_W, 100, [
+    "#5a4fc0",
+    "#a06ad0",
+    "#f08aa8",
+    "#ffb87a",
+    "#ffe09a",
+  ]);
+  for (let j = -13; j <= 13; j++) {
+    const half = Math.sqrt(169 - j * j);
+    rect(ctx, "#fff6d8", 66 - half, 60 + j, half * 2, 1);
+  }
+  hills(ctx, 84, 7, 60, "#a97fb8", "#c79fd0");
+  // Tihany, out in the lake, with the abbey's two towers.
+  for (let i = 0; i < 150; i++) {
+    const h = 20 * Math.sin(((i + 4) / 158) * Math.PI) ** 0.7;
+    rect(ctx, "#6f5a98", 92 + i, 88 - h, 1, h + 3);
+  }
+  rect(ctx, "#fff0d0", 158, 58, 17, 11);
+  for (const x of [157, 171]) {
+    rect(ctx, "#fff0d0", x, 52, 5, 17);
+    rect(ctx, "#8a4a5c", x, 49, 5, 3);
+    rect(ctx, "#8a4a5c", x + 2, 46, 1, 3);
+  }
+  dither(ctx, 0, 88, FAR_W, 34, ["#ffd9a8", "#9fd8c8", "#5fb8b8", "#4a9aa8"]);
+  for (let i = 0; i < 40; i++)
+    rect(ctx, "#e8fff0", rand() * FAR_W, 91 + rand() * 24, 5 + rand() * 9, 1);
+  // Vines running down to the water.
+  hills(ctx, 124, 12, 70, "#4f7a4a", "#8fb85a");
+  for (let row = 0; row < 6; row++) {
+    for (let x = row * 3; x < FAR_W; x += 8) {
+      const y = 121 + row * 9 - Math.sin(x / 70) * 5;
+      rect(ctx, "#7fa84a", x, y, 5, 3);
+      rect(ctx, "#3a5a3c", x + 2, y + 3, 1, 3);
+    }
+  }
+}
+function aszofoNear(ctx: Ctx, rand: Rand) {
+  const y = FLOOR[1];
+  // The press house: white walls, a small window and a lot of thatch.
+  rect(ctx, "#fff6e8", 226, y - 36, 112, 36);
+  rect(ctx, "#d9c4c0", 226, y - 36, 112, 2);
+  rect(ctx, "#b8a4a8", 226, y - 4, 112, 4);
+  for (let j = 0; j < 42; j++) {
+    const left = 214 + j * 0.62;
+    const right = 350 - j * 0.62;
+    rect(ctx, j % 6 ? "#8a6a4a" : "#745540", left, y - 34 - j, right - left, 1);
+    for (let i = 0; i < 16; i++)
+      rect(
+        ctx,
+        rand() < 0.5 ? "#a8865c" : "#6a4c3a",
+        left + rand() * (right - left - 2),
+        y - 34 - j,
+        2,
+        1,
+      );
+  }
+  rect(ctx, "#5a4034", 238, y - 78, 88, 3);
+  rect(ctx, "#fff6e8", 300, y - 86, 9, 12);
+  rect(ctx, "#a8543c", 299, y - 88, 11, 2);
+  arch(ctx, "#8a4a2c", "#4a2a24", 262, y, 8, 28);
+  rect(ctx, "#8a4a2c", 262, y - 26, 1, 26);
+  rect(ctx, "#5a7a5c", 285, y - 26, 4, 13);
+  rect(ctx, "#ffd98a", 289, y - 26, 11, 13);
+  rect(ctx, "#8a4a2c", 294, y - 26, 1, 13);
+  rect(ctx, "#8a4a2c", 289, y - 20, 11, 1);
+  rect(ctx, "#5a7a5c", 300, y - 26, 4, 13);
+  barrel(ctx, 306, y);
+  // Lunch, under the pergola.
+  for (const x of [162, 222]) rect(ctx, "#6b4a2f", x, y - 54, 3, 54);
+  rect(ctx, "#6b4a2f", 156, y - 56, 74, 3);
+  for (let i = 0; i < 34; i++)
+    rect(
+      ctx,
+      i % 4 ? "#6f9a48" : "#a9c25a",
+      155 + rand() * 72,
+      y - 59 + rand() * 9,
+      4,
+      3,
+    );
+  for (const x of [172, 187, 208]) {
+    rect(ctx, "#7a3a7c", x, y - 50, 3, 4);
+    rect(ctx, "#5a2a62", x + 1, y - 46, 1, 2);
+  }
+  // Below, the cellar it was built for.
+  for (const x of [24, 200, 262, 324]) {
+    arch(ctx, "#765044", "#1d1218", x, FLOOR[2], 21, 46);
+    barrel(ctx, x - 9, FLOOR[2]);
+  }
+}
+/** In front of whoever's sitting at it. */
+export function aszofoTable(ctx: Ctx, left: number) {
+  const y = FLOOR[1];
+  const x = left + 178;
+  rect(ctx, "#fff6e0", x, y - 17, 30, 3);
+  rect(ctx, "#e0457b", x, y - 14, 30, 1);
+  for (const leg of [4, 24]) rect(ctx, "#6b4a2f", x + leg, y - 13, 2, 13);
+  rect(ctx, "#e8a95a", x + 8, y - 20, 9, 3);
+  rect(ctx, "#6fa86a", x + 20, y - 25, 3, 8);
+}
+
+/** `over` goes on top of the floor, for ground that isn't made of slabs. */
+const painters: Record<RoomId, Painter & { over?: boolean }> = {
+  cellar: {
     far: cellarFar,
-    near: cellarNear(0, [
+    near: cellarNear([
       [112, 1],
       [28, 2],
       [262, 2],
     ]),
   },
-  { far: racksFar, near: racksNear },
-  { far: racksFar, near: racksNear },
-  { far: apronFar, near: apronNear },
-  { far: indiaFar, near: indiaNear },
-  { far: cityFar, near: cityNear },
-  { far: tamarinFar, near: tamarinNear },
-];
+  agents: { far: racksFar, near: racksNear },
+  review: { far: racksFar, near: racksNear },
+  departures: { far: apronFar, near: apronNear },
+  india: { far: indiaFar, near: indiaNear },
+  boardroom: { far: cityFar, near: cityNear },
+  switzerland: { far: switzerlandFar, near: switzerlandNear },
+  paddock: { far: paddockFar, near: paddockNear, over: true },
+  aszofo: { far: aszofoFar, near: aszofoNear },
+  tamarin: { far: tamarinFar, near: tamarinNear, over: true },
+};
 
-export type Scenery = { far: HTMLCanvasElement; near: HTMLCanvasElement };
+export type Scenery = {
+  far: HTMLCanvasElement;
+  near: HTMLCanvasElement;
+};
 
 /** Everything that never moves, painted once per room. */
 export function paintRooms(): Scenery[] {
@@ -766,10 +1147,10 @@ export function paintRooms(): Scenery[] {
     const rand = seeded(20260530 + r * 97);
     const [far, farCtx] = layer(FAR_W);
     const [near, ctx] = layer(ROOM);
-    painters[r].far(farCtx, rand);
-    if (r === 1) placeLeds(rand);
-    // The beach and the walls sit on top of whatever's behind them.
-    if (r !== 6) painters[r].near(ctx, rand);
+    const painter = painters[room.id];
+    painter.far(farCtx, rand);
+    if (room.id === "agents") placeLeds(rand);
+    if (!painter.over) painter.near(ctx, rand);
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < WIDE; col++) {
         const tile = room.map[row][col];
@@ -789,8 +1170,8 @@ export function paintRooms(): Scenery[] {
         }
       }
     }
-    if (r === 6) painters[r].near(ctx, rand);
-    if (r === 5) {
+    if (painter.over) painter.near(ctx, rand);
+    if (room.id === "boardroom") {
       // The table goes in front of the chairs, behind the people.
       rect(ctx, "#8a5638", 108, FLOOR[1] - 19, 250, 3);
       rect(ctx, "#5a3626", 108, FLOOR[1] - 16, 250, 2);

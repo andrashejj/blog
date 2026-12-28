@@ -1,8 +1,7 @@
 import { site } from "../lib/site";
 import { work } from "./content";
 
-// Who Andras is, in one place. The homepage shows the short version. The detail
-// is for /about and /llms.txt. Keep every claim here checkable.
+// Who Andras is, in one place, for the homepage and /llms.txt. Keep every claim here checkable.
 
 export const headline = "CTO, CPO, board member and advisor";
 
@@ -15,8 +14,10 @@ export const groups = [
   { title: "What I build", jobs: work.filter((job) => job.kind === "own") },
 ];
 
-export const pitch =
-  "I studied robotics at ETH, then worked at Credit Suisse and Avaloq. These days I work with MyComplianceOffice and build my own companies. I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. I work with teams in America, Europe, India and APAC. If I'm not the right person for you, I'll say so.";
+export const intro = [
+  "I'm a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as CTO, CPO, board member or advisor.",
+  "I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. If I'm not the right person for you, I'll say so.",
+];
 
 export const summary =
   "I'm Andras Hejj, a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as a CTO, CPO, board member or advisor. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. I still write code, join the sales calls and work with teams in America, Europe, India and APAC.";
@@ -76,10 +77,6 @@ export const strengths = [
 
 export const sections = [
   {
-    title: "Hi, I'm Andras Hejj",
-    body: "I'm a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as CTO, CPO, board member or advisor.",
-  },
-  {
     title: "What I did before this",
     body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I went off to build my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
   },
@@ -88,28 +85,20 @@ export const sections = [
     body: "People say you have to pick one startup and commit completely. I have three kids, and I do it differently. I take on engagements where I can really bring myself in, Pythagoras before and MCO now, and I build my own companies alongside them. I'm super grateful I get to do both. Each company's code and data stay its own.",
   },
   {
-    title: "Working with me as CTO, CPO, advisor or board member",
-    body: "Write to me and tell me what's stuck. If I'm not the right person I'll say so.",
-  },
-  {
-    title: "I still write code",
-    body: "I review it too, and I run a lot of AI agents. Most of the commits at Baubiber and Flipp are mine, and a lot of them were written with agents.",
-  },
-  {
-    title: "How I work with customers",
-    body: "I work as a forward deployed engineer and in technical sales. I do the first demo, the security review, procurement and the rollout, on site if that's what it takes.",
-  },
-  {
-    title: "How I work with teams in India",
-    body: "I treat us as one team with one backlog. I expect people to tell me when I'm wrong.",
+    title: "How I work with teams",
+    body: "I work with awesome people in America, Europe, India and APAC. I treat us as one team with one backlog, and I expect people to tell me when I'm wrong.",
   },
   {
     title: "What I'm like to work with",
     body: "Quick, sometimes too quick. I have ADHD and I work best with several things going on. Slowing down and listening is the part I'm working on.",
   },
   {
-    title: "Where I'm based",
-    body: "Tamarin in Mauritius, Zug in Switzerland, and Hungary. I travel for work.",
+    title: "Home",
+    body: "Budapest made me. Switzerland sharpened me. Mauritius is where my family lives now. We're in Tamarin, we still have Zug, and we're doing up an old press house in Aszófő, above Lake Balaton.",
+  },
+  {
+    title: "The people in the game",
+    body: "My wife, our son and two daughters, my parents, and my friend Árpád, who makes natural wine. I shape surfboards with my son and hold my daughter's horse. The baby mostly holds me.",
   },
 ] as const;
 
@@ -121,7 +110,7 @@ export const author = {
   "@type": "Person",
   "@id": personId,
   name: site.name,
-  url: `${site.url}/about`,
+  url: site.url,
 };
 
 const organization = (job: (typeof work)[number]) => ({
@@ -135,7 +124,7 @@ const person = {
   "@id": personId,
   name: site.name,
   url: site.url,
-  mainEntityOfPage: `${site.url}/about`,
+  mainEntityOfPage: { "@id": `${site.url}/#profile` },
   image: `${site.url}/images/posts/andras.jpg`,
   email: `mailto:${site.email}`,
   jobTitle: ["Founder", "CTO", "CPO", "Board member", "Advisor"],
@@ -184,22 +173,6 @@ export const structuredData = {
       "@id": `${site.url}/#profile`,
       url: site.url,
       name: `${site.name}: ${headline}`,
-      isPartOf: { "@id": websiteId },
-      mainEntity: { "@id": personId },
-    },
-  ],
-};
-
-export const aboutData = {
-  "@context": "https://schema.org",
-  "@graph": [
-    person,
-    website,
-    {
-      "@type": "AboutPage",
-      "@id": `${site.url}/about#page`,
-      url: `${site.url}/about`,
-      name: `About ${site.name}`,
       isPartOf: { "@id": websiteId },
       mainEntity: { "@id": personId },
     },

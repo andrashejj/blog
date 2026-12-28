@@ -41,6 +41,46 @@ export function rect(
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
+const packed = new Map<string, number>();
+const pack = (hex: string) => {
+  let value = packed.get(hex);
+  if (value === undefined) {
+    const [r, g, b] = rgb(hex);
+    // Little-endian RGBA, which is every machine with a browser on it.
+    value = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    packed.set(hex, value);
+  }
+  return value;
+};
+
+/** A picture written pixel by pixel in memory and handed over in one go. For
+ *  anything that would otherwise be thousands of tiny canvas calls. */
+export function pixelLayer(width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }) as Ctx;
+  const image = ctx.createImageData(width, height);
+  const pixels = new Uint32Array(image.data.buffer);
+  return {
+    canvas,
+    clear: () => pixels.fill(0),
+    flush: () => ctx.putImageData(image, 0, 0),
+    fill(colour: string, x: number, y: number, w: number, h: number) {
+      const left = Math.round(x);
+      const top = Math.round(y);
+      const from = Math.max(0, left);
+      const to = Math.min(width, left + Math.round(w));
+      if (from >= to) return;
+      const value = pack(colour);
+      const end = Math.min(height, top + Math.round(h));
+      // Plain loops: most of these are a pixel wide, where fill() is slow.
+      for (let row = Math.max(0, top) * width; row < end * width; row += width)
+        for (let i = row + from; i < row + to; i++) pixels[i] = value;
+    },
+  };
+}
+
 /** A limb: a thick line made of whole pixels, so nothing gets smoothed. */
 export function limb(
   ctx: Ctx,

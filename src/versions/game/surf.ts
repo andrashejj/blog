@@ -1,11 +1,16 @@
 import type { Synth } from "../synth";
 import * as pose from "./figure";
 import { ROOM, VIEW_H, mountain, sunset } from "./level";
-import { type Ctx, limb, rect, sign } from "./pixels";
+import { type Ctx, limb, pixelLayer, rect, sign } from "./pixels";
 
 const HORIZON = 62;
 const TROUGH = 176;
 const RIDE = 24;
+/** The water is thousands of pixels. Thirty times a second is plenty. */
+const WATER_FPS = 30;
+const CURL_W = 160;
+const MOUTH_X = 92;
+const MOUTH_Y = 116;
 
 /** One Eye, a left on the reef at Le Morne. Hold up to climb the face. Go off
  *  the lip with speed and you fly. Drop back towards the curl for the barrel. */
@@ -22,6 +27,11 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
   }
   mountain(back, 268, HORIZON, 0.86);
   rect(back, "#6a3aa0", 0, HORIZON, ROOM, 4);
+  rect(back, "#5a3a9c", 0, HORIZON + 4, ROOM, 134);
+  for (let i = 0; i < 16; i++) {
+    const x = 226 + ((i * 29) % 74);
+    rect(back, "#ffcf6a", x, HORIZON + 4 + (i % 5) * 3, 6 + (i % 4) * 3, 1);
+  }
 
   const s = {
     t: 0,
@@ -38,6 +48,9 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     noteT: 0,
     cam: 0,
   };
+  const water = pixelLayer(ROOM, VIEW_H);
+  const curl = pixelLayer(CURL_W, VIEW_H);
+  let painted = -1;
   const spray: { x: number; y: number; vx: number; vy: number }[] = [];
 
   const lip = (x: number, t: number) =>
@@ -169,38 +182,46 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
   ];
 
   function draw(ctx: Ctx) {
-    const t = s.t;
-    ctx.drawImage(sky, 0, 0);
-    rect(ctx, "#5a3a9c", 0, HORIZON + 4, ROOM, 134);
-    for (let i = 0; i < 16; i++) {
-      rect(
-        ctx,
-        "#ffcf6a",
-        226 + ((i * 29) % 74),
-        HORIZON + 4 + (i % 5) * 3,
-        6 + (i % 4) * 3,
-        1,
-      );
+    const tick = Math.floor(s.t * WATER_FPS);
+    if (tick !== painted) {
+      painted = tick;
+      paintWater(tick / WATER_FPS);
+      paintCurl(tick / WATER_FPS);
     }
-
+    ctx.drawImage(sky, 0, 0);
     ctx.save();
     ctx.translate(0, Math.round(s.cam));
+    ctx.drawImage(water.canvas, 0, 0);
+    // In the barrel, the lip comes down in front of him.
+    const inTube = s.x < 134 && !s.air;
+    if (!inTube) ctx.drawImage(curl.canvas, 0, 0);
+    for (const drop of spray)
+      rect(ctx, "#ffffff", drop.x, drop.y, drop.vy < 0 ? 2 : 1, 1);
+    rider(ctx, s.t);
+    if (inTube) ctx.drawImage(curl.canvas, 0, 0);
+    ctx.restore();
+  }
 
+  const SHARES = [0.05, 0.16, 0.34, 0.56, 0.8, 1];
+  const crest = new Float32Array(ROOM);
+
+  function paintWater(t: number) {
+    const { fill } = water;
+    water.clear();
     // The face: bands of blue that follow the lip, combed by moving streaks.
     for (let x = 0; x < ROOM; x++) {
       const top = lip(x, t);
+      crest[x] = top;
       const deep = TROUGH - top;
       let from = top;
       for (let i = 0; i < blues.length; i++) {
-        const share = [0.05, 0.16, 0.34, 0.56, 0.8, 1][i];
         const to =
-          top + deep * share + (i === blues.length - 1 ? 4 : (x + i) % 2);
-        rect(ctx, blues[i], x, from, 1, Math.max(1, to - from + 1));
+          top + deep * SHARES[i] + (i === blues.length - 1 ? 4 : (x + i) % 2);
+        fill(blues[i], x, from, 1, Math.max(1, to - from + 1));
         from = to;
       }
       const feather = Math.max(0, 1 - (x - 110) / 130);
-      rect(
-        ctx,
+      fill(
         "#ffffff",
         x,
         top - 1,
@@ -211,56 +232,71 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     for (let i = 0; i < 64; i++) {
       const v = 0.08 + ((i * 0.618) % 1) * 0.88;
       const run = 150 + v * 170;
-      const x = ROOM - ((i * 53 + t * run) % (ROOM + 40));
+      const x = Math.floor(ROOM - ((i * 53 + t * run) % (ROOM + 40)));
       const long = 8 + (i % 5) * 5;
       for (let k = 0; k < long; k++) {
         const px = x + k;
         if (px < 0 || px >= ROOM) continue;
-        const top = lip(px, t);
-        rect(
-          ctx,
-          i % 4 ? "#6fdcea" : "#e8ffff",
-          px,
-          top + (TROUGH - top) * v - k * 0.22,
-          1,
-          1,
-        );
+        const top = crest[px];
+        const y = top + (TROUGH - top) * v - k * 0.22;
+        fill(i % 4 ? "#6fdcea" : "#e8ffff", px, y, 1, 1);
       }
     }
     for (let x = 0; x < ROOM; x++) {
       const y = TROUGH + Math.sin(x * 0.05 - t * 5) * 2;
-      rect(ctx, "#122c68", x, y, 1, VIEW_H - y);
+      fill("#122c68", x, y, 1, VIEW_H - y);
       if ((x + Math.floor(t * 190)) % 23 < 9)
-        rect(ctx, "#2f6fb0", x, y + 6 + (x % 3), 1, 1);
+        fill("#2f6fb0", x, y + 6 + (x % 3), 1, 1);
     }
 
     // Inside the curl.
-    const mouthX = 92;
-    const mouthY = 116;
     for (let j = -56; j <= 56; j++) {
       const half = Math.sqrt(1 - (j / 57) ** 2) * 40;
-      rect(ctx, "#0f2f6a", mouthX - half - 8, mouthY + j, half * 2 + 8, 1);
+      fill("#0f2f6a", MOUTH_X - half - 8, MOUTH_Y + j, half * 2 + 8, 1);
       if (j % 5 === 0) {
-        const roll = ((j + t * 90) % 30) - 15;
-        rect(
-          ctx,
-          "#1f6fa8",
-          mouthX - half + 8 + Math.abs(roll),
-          mouthY + j,
-          half,
-          1,
-        );
+        const roll = Math.abs(((j + t * 90) % 30) - 15);
+        fill("#1f6fa8", MOUTH_X - half + 8 + roll, MOUTH_Y + j, half, 1);
       }
-      rect(ctx, "#3fd0d8", mouthX + half - 2, mouthY + j, 3, 1);
+      fill("#3fd0d8", MOUTH_X + half - 2, MOUTH_Y + j, 3, 1);
     }
+    water.flush();
+  }
 
-    const inTube = s.x < 134 && !s.air;
-    if (!inTube) curtain(ctx, t, mouthX, mouthY);
-    for (const drop of spray)
-      rect(ctx, "#ffffff", drop.x, drop.y, drop.vy < 0 ? 2 : 1, 1);
-    rider(ctx, t);
-    if (inTube) curtain(ctx, t, mouthX, mouthY);
-    ctx.restore();
+  /** The lip coming down in front, and the white mess behind it. */
+  function paintCurl(t: number) {
+    const { fill } = curl;
+    curl.clear();
+    for (let k = 0; k < 96; k++) {
+      const a = -1.75 + (k / 96) * 2.5;
+      const x = MOUTH_X + Math.cos(a) * 43;
+      const y = MOUTH_Y + Math.sin(a) * 60;
+      const thick = 10 - (k / 96) * 5;
+      fill("#bff4f4", x - 1, y, thick, 2);
+      fill(
+        (k + Math.floor(t * 24)) % 5 < 2 ? "#ffffff" : "#5fd6dc",
+        x + 1,
+        y,
+        thick - 3,
+        2,
+      );
+    }
+    for (let i = 0; i < 120; i++) {
+      const u = (i * 0.618 + t * 0.35) % 1;
+      const w = (i * 0.377) % 1;
+      const r = 4 + ((i * 7) % 9);
+      fill(
+        i % 5 === 0 ? "#a8dcec" : i % 3 === 0 ? "#dff8ff" : "#ffffff",
+        -14 + w * 74 + Math.sin(i + t * 6) * 4,
+        48 + w * 14 + u * 134,
+        r,
+        r * 0.8,
+      );
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = 60 + ((i * 29 + t * 60) % 78);
+      fill("#ffffff", x, 166 + Math.sin(i * 2 + t * 8) * 6, 7, 5);
+    }
+    curl.flush();
   }
 
   /** Score and shouts, placed in the visible width rather than the scene. */
@@ -292,44 +328,6 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
           2,
         );
       }
-    }
-  }
-
-  /** The lip coming down in front, and the white mess behind it. */
-  function curtain(ctx: Ctx, t: number, mx: number, my: number) {
-    for (let k = 0; k < 96; k++) {
-      const a = -1.75 + (k / 96) * 2.5;
-      const x = mx + Math.cos(a) * 43;
-      const y = my + Math.sin(a) * 60;
-      const thick = 10 - (k / 96) * 5;
-      rect(ctx, "#bff4f4", x - 1, y, thick, 2);
-      rect(
-        ctx,
-        (k + Math.floor(t * 24)) % 5 < 2 ? "#ffffff" : "#5fd6dc",
-        x + 1,
-        y,
-        thick - 3,
-        2,
-      );
-    }
-    for (let i = 0; i < 120; i++) {
-      const u = (i * 0.618 + t * 0.35) % 1;
-      const w = (i * 0.377) % 1;
-      const x = -14 + w * 74 + Math.sin(i + t * 6) * 4;
-      const y = 48 + w * 14 + u * 134;
-      const r = 4 + ((i * 7) % 9);
-      rect(
-        ctx,
-        i % 5 === 0 ? "#a8dcec" : i % 3 === 0 ? "#dff8ff" : "#ffffff",
-        x,
-        y,
-        r,
-        r * 0.8,
-      );
-    }
-    for (let i = 0; i < 26; i++) {
-      const x = 60 + ((i * 29 + t * 60) % 78);
-      rect(ctx, "#ffffff", x, 166 + Math.sin(i * 2 + t * 8) * 6, 7, 5);
     }
   }
 

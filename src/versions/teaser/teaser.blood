@@ -1,5 +1,5 @@
 // Source of public/videos/versions/teaser-{wide,tall}.mp4, for github.com/anomalyco/bloodshot at be0aff7.
-// Fill the @…@ slots. wide: W 1920, CARD 170, TITLE 300, NAMEY 310. tall: W 850, CARD 88, TITLE 178, NAMEY 240.
+// Fill the @…@ slots. wide: W 1920, CARD 120, TITLE 300, NAMEY 310. tall: W 850, CARD 72, TITLE 178, NAMEY 240.
 // The footage is the game captured frame by frame at 60 fps and scaled up five times. Render with --no-verify.
 /// Sixty Minutes teaser. Real gameplay, cut on a 120 bpm grid: every jump, strike and signature lands on a beat.
 /// Stage coordinates equal output pixels. Five of them make one game pixel.
@@ -10,9 +10,10 @@ priv const H: f32 = 1000.0
 priv const BAR: f32 = 80.0
 priv const CARD: f32 = @CARD@.0
 priv const NAME: f32 = @TITLE@.0
-priv const CARD_Y: f32 = 830.0
+priv const CARD_Y: f32 = 870.0
 priv const NAME_Y: f32 = @NAMEY@.0
 priv const SLOT: u8 = 16u8
+priv const WORDS: u8 = 17u8
 priv const BLACK: ui.Color = ui.Color.srgb(0u8, 0u8, 0u8, 1.0)
 priv const WHITE: ui.Color = ui.Color.srgb(255u8, 244u8, 214u8, 1.0)
 priv const GOLD: ui.Color = ui.Color.srgb(255u8, 210u8, 63u8, 1.0)
@@ -28,9 +29,12 @@ priv fn beat(b: f64) -> u64 { bloodshot.sec(b * 0.5) }
 priv struct Shot { at: f64, from: u64 }
 
 priv fn shot(t: u64) -> Shot {
-    if t >= beat(24.0) { return Shot { at: 24.0, from: 1800 } }
-    if t >= beat(21.0) { return Shot { at: 21.0, from: 1455 } }
-    if t >= beat(19.0) { return Shot { at: 19.0, from: 1270 } }
+    if t >= beat(36.0) { return Shot { at: 36.0, from: 2700 } }
+    if t >= beat(33.0) { return Shot { at: 33.0, from: 2010 } }
+    if t >= beat(29.0) { return Shot { at: 29.0, from: 1757 } }
+    if t >= beat(25.0) { return Shot { at: 25.0, from: 1564 } }
+    if t >= beat(22.0) { return Shot { at: 22.0, from: 1422 } }
+    if t >= beat(19.0) { return Shot { at: 19.0, from: 1253 } }
     if t >= beat(16.0) { return Shot { at: 16.0, from: 1089 } }
     if t >= beat(12.0) { return Shot { at: 12.0, from: 800 } }
     if t >= beat(10.0) { return Shot { at: 10.0, from: 680 } }
@@ -41,10 +45,25 @@ priv fn shot(t: u64) -> Shot {
 
 pub struct Teaser {
     pub plate: bloodshot.VideoPlate
-    pub agents: bloodshot.DisplayLine
-    pub team: bloodshot.DisplayLine
-    pub polite: bloodshot.DisplayLine
-    pub signed: bloodshot.DisplayLine
+    pub c0a: bloodshot.DisplayLine
+    pub c1a: bloodshot.DisplayLine
+    pub c1b: bloodshot.DisplayLine
+    pub c2a: bloodshot.DisplayLine
+    pub c3a: bloodshot.DisplayLine
+    pub c3b: bloodshot.DisplayLine
+    pub c4a: bloodshot.DisplayLine
+    pub c4b: bloodshot.DisplayLine
+    pub c5a: bloodshot.DisplayLine
+    pub c6a: bloodshot.DisplayLine
+    pub c7a: bloodshot.DisplayLine
+    pub c7b: bloodshot.DisplayLine
+    pub c8a: bloodshot.DisplayLine
+    pub c8b: bloodshot.DisplayLine
+    pub c9a: bloodshot.DisplayLine
+    pub c9b: bloodshot.DisplayLine
+    pub c10a: bloodshot.DisplayLine
+    pub c10b: bloodshot.DisplayLine
+    pub c11a: bloodshot.DisplayLine
     pub name: bloodshot.DisplayLine
 }
 
@@ -58,12 +77,12 @@ priv fn print(mut stage: bloodshot.Stage, line: bloodshot.DisplayLine, y: f32, s
 }
 
 /// The game's own room card: a gold slab that climbs into its seat in whole game pixels and leaves with the cut.
-priv fn card(mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, key: str, line: bloodshot.DisplayLine, t: u64, from: f64, to: f64) {
+priv fn card(mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, key: str, line: bloodshot.DisplayLine, t: u64, from: f64, to: f64, up: f32) {
     if t < beat(from) || t >= beat(to) { return }
     let u = 1.0 - bloodshot.ramp(t, beat(from), bloodshot.ms(130))
-    let y = CARD_Y + (u * u * 14.0).round() * 5.0
+    let y = CARD_Y - up * CARD + (u * u * 14.0).round() * 5.0
     let w = line.width_pt + CARD * 0.6
-    let slab = ui.Rect.new(W * 0.5 - w * 0.5, y - CARD * 0.8, w, CARD * 1.15)
+    let slab = ui.Rect.new(W * 0.5 - w * 0.5, y - CARD * 0.78, w, CARD * 1.02)
     let _ = bloodshot.draw_panel_spec(mut v, key, slab, bloodshot.PanelSpec { fill: GOLD })
     line.draw(mut stage, bloodshot.DisplaySpot { x: W * 0.5, y, ink: INK })
 }
@@ -73,11 +92,11 @@ impl bloodshot.Painter for Teaser {
         let t = sample.t_ns
         let s = shot(t)
         let cut = beat(s.at)
-        let title = t >= beat(24.0)
+        let title = t >= beat(36.0)
         let root_st = v.style(ui.Style { bg: .Some(BLACK) })
         v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
             // The bars open as the board leaves the water.
-            let open = bloodshot.ramp(t, beat(21.25), bloodshot.ms(350))
+            let open = bloodshot.ramp(t, beat(33.25), bloodshot.ms(350))
             let bar: f32 = if title { 0.0 } else { (BAR * (1.0 - open) * 0.2).round() * 5.0 }
             let window = ui.Rect.new(0.0, bar, W, H - bar * 2.0)
 
@@ -98,10 +117,25 @@ impl bloodshot.Painter for Teaser {
 
             // Type sits in its own layer, above the footage.
             stage.layer_begin(v, bloodshot.gpu.LayerTransform.identity())
-            card(mut stage, mut v, "agents", r.agents, t, 4.5, 7.0)
-            card(mut stage, mut v, "team", r.team, t, 12.5, 16.0)
-            card(mut stage, mut v, "polite", r.polite, t, 16.0, 17.75)
-            card(mut stage, mut v, "signed", r.signed, t, 18.0, 19.0)
+            card(mut stage, mut v, "c0a", r.c0a, t, 0.75, 4.0, 0.0)
+            card(mut stage, mut v, "c1a", r.c1a, t, 4.25, 7.0, 1.0)
+            card(mut stage, mut v, "c1b", r.c1b, t, 4.25, 7.0, 0.0)
+            card(mut stage, mut v, "c2a", r.c2a, t, 7.25, 10.0, 0.0)
+            card(mut stage, mut v, "c3a", r.c3a, t, 10.0, 12.0, 1.0)
+            card(mut stage, mut v, "c3b", r.c3b, t, 10.0, 12.0, 0.0)
+            card(mut stage, mut v, "c4a", r.c4a, t, 12.25, 16.0, 1.0)
+            card(mut stage, mut v, "c4b", r.c4b, t, 12.25, 16.0, 0.0)
+            card(mut stage, mut v, "c5a", r.c5a, t, 16.0, 17.75, 0.0)
+            card(mut stage, mut v, "c6a", r.c6a, t, 18.0, 19.0, 0.0)
+            card(mut stage, mut v, "c7a", r.c7a, t, 19.25, 22.0, 1.0)
+            card(mut stage, mut v, "c7b", r.c7b, t, 19.25, 22.0, 0.0)
+            card(mut stage, mut v, "c8a", r.c8a, t, 22.25, 25.0, 1.0)
+            card(mut stage, mut v, "c8b", r.c8b, t, 22.25, 25.0, 0.0)
+            card(mut stage, mut v, "c9a", r.c9a, t, 25.25, 29.0, 1.0)
+            card(mut stage, mut v, "c9b", r.c9b, t, 25.25, 29.0, 0.0)
+            card(mut stage, mut v, "c10a", r.c10a, t, 29.25, 33.0, 1.0)
+            card(mut stage, mut v, "c10b", r.c10b, t, 29.25, 33.0, 0.0)
+            card(mut stage, mut v, "c11a", r.c11a, t, 33.25, 36.0, 0.0)
             if title {
                 let grow = 1.0 + 0.12 * bloodshot.flash(t, cut, bloodshot.ms(180))
                 print(mut stage, r.name, NAME_Y, NAME, grow)
@@ -120,7 +154,7 @@ priv fn blip(mut sc: audio.Score, b: f64, midi: f32, vel: f32, len: u64) {
 }
 
 priv fn score() -> audio.Score {
-    let sc = audio.Score.new(audio.Groove.straight(120.0), audio.Key.d_minor(), beat(30.0))
+    let sc = audio.Score.new(audio.Groove.straight(120.0), audio.Key.d_minor(), beat(42.0))
     let kit = audio.Rack.braun_kit()
     // Cellar: bass and a dripping arpeggio, then the drums arrive with the first cut.
     sc.chip(.Triangle, .Duty50, 1u32, 1u32, "1..1..1.1..1..1.", "7..5..6.7..5..6.", 2)
@@ -131,9 +165,16 @@ priv fn score() -> audio.Score {
     sc.chip(.Pulse, .Duty25, 4u32, 4u32, "1361631624727427", "5344434453444344", 4)
     sc.chip(.Triangle, .Duty50, 5u32, 5u32, "1.11.11.1.11.111", "9.77.77.9.77.767", 2)
     sc.chip(.Pulse, .Duty25, 5u32, 5u32, "1...5.......8.58", "4...4.......5.56", 4)
-    sc.drums(kit, .Kick, 2u32, 5u32, "x...x...x...x.x.", "9...8...9...8.6.")
-    sc.drums(kit, .Clap, 2u32, 5u32, "....x.......x...", "....7.......7...")
-    sc.drums(kit, .ClosedHat, 2u32, 5u32, "..x.x.x...x.x.xx", "..5.3.5...5.3.54")
+    // Home: the same riff climbs, two chords and back.
+    sc.chip(.Triangle, .Duty50, 6u32, 6u32, "6.66.66.6.66.666", "9.77.77.9.77.767", 2)
+    sc.chip(.Pulse, .Duty25, 6u32, 6u32, "1361631613616316", "5344434453444344", 4)
+    sc.chip(.Triangle, .Duty50, 7u32, 7u32, "7.77.77.7.77.777", "9.77.77.9.77.767", 2)
+    sc.chip(.Pulse, .Duty25, 7u32, 7u32, "2472742724727427", "5344434453444344", 4)
+    sc.chip(.Triangle, .Duty50, 8u32, 8u32, "1.11.11.1.11.171", "9.77.77.9.77.767", 2)
+    sc.chip(.Pulse, .Duty25, 8u32, 8u32, "1358535813585.8.", "5344434453445.6.", 4)
+    sc.drums(kit, .Kick, 2u32, 8u32, "x...x...x...x.x.", "9...8...9...8.6.")
+    sc.drums(kit, .Clap, 2u32, 8u32, "....x.......x...", "....7.......7...")
+    sc.drums(kit, .ClosedHat, 2u32, 8u32, "..x.x.x...x.x.xx", "..5.3.5...5.3.54")
     // Three strikes in the review, four at the table. These follow the captured hits.
     for i in 0..3 {
         blip(mut sc, 7.75 + i.to_f64() * 0.625, 74.0 + i.to_f32() * 3.0, 0.5, 90)
@@ -147,16 +188,19 @@ priv fn score() -> audio.Score {
     blip(mut sc, 18.75, 86.0, 0.7, 300)
     hit(mut sc, 18.0, 0.8, 31.0)
     // The beach clears the drums out and the take-off is one long breath in.
-    sc.chip(.Pulse, .Duty12, 6u32, 6u32, "13581358135813..", "23233434454556..", 5)
-    sc.riser_ns(audio.Rack.tension_riser(), beat(20.0), beat(23.75), -13.0)
+    sc.chip(.Pulse, .Duty12, 9u32, 9u32, "13581358135813..", "23233434454556..", 5)
+    sc.riser_ns(audio.Rack.tension_riser(), beat(32.0), beat(35.75), -13.0)
     // Title: everything lands, then rings.
-    hit(mut sc, 24.0, 1.0, 26.0)
+    hit(mut sc, 22.0, 0.5, 34.0)
+    hit(mut sc, 25.0, 0.5, 31.0)
+    hit(mut sc, 29.0, 0.6, 34.0)
+    hit(mut sc, 36.0, 1.0, 26.0)
     for n in 0..4 {
         let midi: f32 = if n == 0 { 50.0 } else if n == 1 { 57.0 } else if n == 2 { 62.0 } else { 66.0 }
-        sc.chip_note(audio.ChipSpec { at_ns: beat(24.0), dur_ns: beat(4.0), midi, vel: 0.42, wave: .Pulse, duty: .Duty50, decay_ms: 1500.0, sustain: 0.25, release_ms: 600.0, room: 0.5, pan: -0.45 + n.to_f32() * 0.3 })
+        sc.chip_note(audio.ChipSpec { at_ns: beat(36.0), dur_ns: beat(4.0), midi, vel: 0.42, wave: .Pulse, duty: .Duty50, decay_ms: 1500.0, sustain: 0.25, release_ms: 600.0, room: 0.5, pan: -0.45 + n.to_f32() * 0.3 })
     }
-    sc.chip(.Pulse, .Duty25, 7u32, 7u32, "1.5.8.a.8.5.3.5.", "6.5.5.6.4.4.3.3.", 5)
-    sc.tail_fade(beat(28.5))
+    sc.chip(.Pulse, .Duty25, 10u32, 10u32, "1.5.8.a.8.5.3.5.", "6.5.5.6.4.4.3.3.", 5)
+    sc.tail_fade(beat(40.5))
     sc.master_target(-16.0, -1.5)
     sc
 }
@@ -165,33 +209,65 @@ pub fn main() -> u8 {
     provide { bloodshot.FilmHost } {
         try {
             if !bloodshot.register_font_file("@X@/fonts/Jacquard24.ttf", SLOT) { std.sys.Stdio.eprintln("font not loaded") }
+            if !bloodshot.register_font_file("@X@/fonts/VT323-Regular.ttf", WORDS) { std.sys.Stdio.eprintln("font not loaded") }
+            let words = bloodshot.DisplayFace { slot: WORDS, size_pt: CARD }
             let face = bloodshot.DisplayFace { slot: SLOT, size_pt: CARD }
             let seq = bloodshot.Seq.new()
             let _ = seq.beat("Run")
-            seq.seek(beat(24.0))
+            seq.seek(beat(36.0))
             let _ = seq.beat("Title")
-            seq.seek(beat(30.0))
-            let agents = bloodshot.DisplayLine.shape("Slop or awesome?", face)?
-            let team = bloodshot.DisplayLine.shape("Teams all over.", face)?
-            let polite = bloodshot.DisplayLine.shape("“Very interesting.”", face)?
-            let signed = bloodshot.DisplayLine.shape("Signed.", face)?
+            seq.seek(beat(42.0))
+            let c0a = bloodshot.DisplayLine.shape("I’m late for a wave.", words)?
+            let c1a = bloodshot.DisplayLine.shape("About a hundred AI agents", words)?
+            let c1b = bloodshot.DisplayLine.shape("write code with me.", words)?
+            let c2a = bloodshot.DisplayLine.shape("I check their work.", words)?
+            let c3a = bloodshot.DisplayLine.shape("A customer’s stuck.", words)?
+            let c3b = bloodshot.DisplayLine.shape("I fly out.", words)?
+            let c4a = bloodshot.DisplayLine.shape("I work with awesome people", words)?
+            let c4b = bloodshot.DisplayLine.shape("around the globe.", words)?
+            let c5a = bloodshot.DisplayLine.shape("I join the sales calls.", words)?
+            let c6a = bloodshot.DisplayLine.shape("Signed.", words)?
+            let c7a = bloodshot.DisplayLine.shape("I studied robotics", words)?
+            let c7b = bloodshot.DisplayLine.shape("in Switzerland.", words)?
+            let c8a = bloodshot.DisplayLine.shape("My daughter rides.", words)?
+            let c8b = bloodshot.DisplayLine.shape("I keep up on foot.", words)?
+            let c9a = bloodshot.DisplayLine.shape("Hungary, my parents", words)?
+            let c9b = bloodshot.DisplayLine.shape("and Árpád’s natural wine.", words)?
+            let c10a = bloodshot.DisplayLine.shape("My wife and our three kids,", words)?
+            let c10b = bloodshot.DisplayLine.shape("at home in Mauritius.", words)?
+            let c11a = bloodshot.DisplayLine.shape("The wave I was late for.", words)?
             let name = bloodshot.DisplayLine.shape("Andras Hejj", bloodshot.DisplayFace { size_pt: NAME, ..face })?
             let path = "target/@NAME@.wav"
             bloodshot.write_wav_i16(path, score().bounce(audio.KitBank.empty()))?
             let tl = seq.compile_timeline()?
-            let source = bloodshot.VideoSource.open("@X@/src_@TAG@.mp4")?
+            let source = bloodshot.VideoSource.open("@X@/src3_@TAG@.mp4")?
             let code = bloodshot.run_cli(bloodshot.Scene<Teaser> {
-                title: "Sixty Minutes", duration_ns: beat(30.0), tl
+                title: "Sixty Minutes", duration_ns: beat(42.0), tl
                 spec: bloodshot.CanvasSpec {
                     width_px: bloodshot.EvenPx(@W@u32), height_px: bloodshot.EvenPx(1000u32), scale: bloodshot.BackingScale.OneX
                     ..bloodshot.CanvasSpec.hd1080p60()
                 }
                 rig: Teaser {
                     plate: source.plate()
-                    agents
-                    team
-                    polite
-                    signed
+                    c0a
+                    c1a
+                    c1b
+                    c2a
+                    c3a
+                    c3b
+                    c4a
+                    c4b
+                    c5a
+                    c6a
+                    c7a
+                    c7b
+                    c8a
+                    c8b
+                    c9a
+                    c9b
+                    c10a
+                    c10b
+                    c11a
                     name
                 }
                 audio: [bloodshot.AudioClip.single(path)]

@@ -1,4 +1,10 @@
-import { type Synth, arcade, cellar, surf as surfTune } from "../synth";
+import {
+  type Synth,
+  type Tune,
+  arcade,
+  cellar,
+  surf as surfTune,
+} from "../synth";
 import * as pose from "./figure";
 import {
   COLS,
@@ -7,6 +13,7 @@ import {
   LEDS,
   ROOM,
   ROOMS,
+  type RoomId,
   THINGS,
   TILE,
   TORCHES,
@@ -14,8 +21,10 @@ import {
   VIEW_H,
   WIDE,
   WORLD_W,
+  aszofoTable,
   isFloor,
   paintRooms,
+  roomAt,
   slab,
   themeAt,
   tileAt,
@@ -51,8 +60,21 @@ const LEAP = 116;
 const JUMP = -178;
 const GRAVITY = 520;
 const STEP = 1 / 60;
+/** Seconds the wave behind the title keeps moving. */
+const TITLE_RUNS = 40;
+/** How long everyone gets to wave before the cut to the water. */
+const WON = 3;
 const BEACH = ROOMS.length - 1;
-const INDIA = 4;
+const PADDOCK = roomAt("paddock");
+
+const TUNES: Partial<Record<RoomId, Tune>> = {
+  review: arcade,
+  boardroom: arcade,
+  switzerland: surfTune,
+  paddock: surfTune,
+  aszofo: surfTune,
+  tamarin: surfTune,
+};
 
 export type Result = { seconds: number; surf: number };
 
@@ -69,7 +91,7 @@ export function createGame({
   onRoom: (title: string) => void;
   onWin: (result: Result) => void;
 }) {
-  const ctx = canvas.getContext("2d") as Ctx;
+  const ctx = canvas.getContext("2d", { alpha: false }) as Ctx;
   const scenery = paintRooms();
   const surf = createSurf(synth, say);
   const keys: Record<Key, boolean> = {
@@ -113,6 +135,7 @@ export function createGame({
     t: number;
   }[] = [];
   let debris: Debris[] = [];
+  const horse = { x: 0, up: 0, vy: 0, speed: 0, phase: 0 };
   let gate = 0;
   let gateOpen = false;
   let clock = 0;
@@ -299,6 +322,10 @@ export function createGame({
       hurt("Spikes. Jump them.", -p.dir);
       return;
     }
+    if (tile === "f" && Math.abs(p.x - (col + 0.5) * TILE) < 7) {
+      hurt("She cleared that one.", -p.dir);
+      return;
+    }
     if (pressed.up) {
       p.fell = p.y;
       if (Math.abs(p.vx) > 50) {
@@ -367,6 +394,10 @@ export function createGame({
       }
     }
     if (p.y > VIEW_H + 40) {
+      if (ROOMS[room]?.id === "switzerland") {
+        synth.hiss(0.4, 0.25, 900);
+        say("Lake Zug. It's cold. Again.");
+      }
       p.x = checkpoint.x;
       p.y = checkpoint.y;
       p.vy = 0;
@@ -484,6 +515,22 @@ export function createGame({
     }
   }
 
+  /** She stays a length ahead and takes the fences as they come. */
+  function canter() {
+    const left = PADDOCK * ROOM;
+    const goal = Math.min(left + ROOM - 34, Math.max(left + 84, p.x + 62));
+    const speed = Math.max(0, Math.min(170, (goal - horse.x) * 3));
+    horse.speed += (speed - horse.speed) * Math.min(1, STEP * 8);
+    horse.x += horse.speed * STEP;
+    horse.phase += (horse.speed / 70) * STEP;
+    const ahead = colOf(horse.x + 26);
+    if (horse.up === 0 && horse.speed > 30 && tileAt(1, ahead) === "f")
+      horse.vy = 128;
+    horse.vy -= 330 * STEP;
+    horse.up = Math.max(0, horse.up + horse.vy * STEP);
+    if (horse.up === 0) horse.vy = 0;
+  }
+
   function burst(x: number, y: number, colours: string[], count: number) {
     for (let i = 0; i < count; i++) {
       debris.push({
@@ -516,7 +563,8 @@ export function createGame({
       p.vx = 0;
       enter("won");
       synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
-      wipe = 1.5;
+      say(found.text);
+      wipe = WON;
       return;
     }
     say(found.text, found.kind === "door" ? linkOf(found) : undefined);
@@ -529,9 +577,7 @@ export function createGame({
       y: p.y,
     };
     ghosts.length = 0;
-    synth.play(
-      room === 2 || room === 5 ? arcade : room === BEACH ? surfTune : cellar,
-    );
+    synth.play(TUNES[ROOMS[room].id] ?? cellar);
     onRoom(ROOMS[room].title);
     say(ROOMS[room].text);
   }
@@ -555,11 +601,7 @@ export function createGame({
       }
       return;
     }
-    if (phase === "done") {
-      surf.state.demo = true;
-      surf.step(STEP, keys);
-      return;
-    }
+    if (phase === "done") return;
 
     p.t += STEP;
     flash = Math.max(0, flash - STEP);
@@ -578,7 +620,7 @@ export function createGame({
       p.vx *= 0.92;
       moveX();
       if (p.t > 0.4) enter("ground");
-    } else if (p.mode === "won" && p.t > 1.4) {
+    } else if (p.mode === "won" && p.t > WON) {
       phase = "surf";
       synth.tempo = 1.1;
       wipe = 0.5;
@@ -592,6 +634,7 @@ export function createGame({
       look();
     }
     updateFoes();
+    if (room === PADDOCK) canter();
 
     if (redline() && Math.abs(p.vx) > 60 && Math.floor(clock * 60) % 4 === 0) {
       ghosts.push({
@@ -680,14 +723,17 @@ export function createGame({
     }
 
     const here = Math.max(0, Math.min(BEACH, Math.floor(p.x / ROOM)));
+    const id = ROOMS[here].id;
     const left = here * ROOM;
     const across = (p.x - left) / ROOM;
+    // On a phone, step aside so the whole family fits.
+    const step = p.mode === "won" ? Math.min(1, p.t / 0.6) * 26 : 0;
     camera =
       view >= ROOM
         ? left
         : Math.max(
             left,
-            Math.min(left + ROOM - view, p.x - view / 2 + p.dir * 14),
+            Math.min(left + ROOM - view, p.x - view / 2 + p.dir * 14 + step),
           );
     const jx =
       shake > 0
@@ -700,20 +746,31 @@ export function createGame({
     ctx.setTransform(1, 0, 0, 1, -Math.round(camera) + jx, jy);
 
     ctx.drawImage(scenery[here].far, left - Math.round(across * DRIFT), 0);
-    behind(here, left - Math.round(across * DRIFT), t);
+    behind(id, left - Math.round(across * DRIFT), t);
     ctx.drawImage(scenery[here].near, left, 0);
 
     for (const torch of TORCHES)
-      if (torch.room === here) flame(left + torch.x, torch.y, beat);
+      if (torch.room === id) flame(left + torch.x, torch.y, beat);
     for (const led of LEDS) {
-      if (led.room === here && Math.sin(t * led.rate * 4 + led.x * 3) > -0.2) {
+      if (led.room === id && Math.sin(t * led.rate * 4 + led.x * 3) > -0.2) {
         rect(ctx, led.colour, left + led.x, led.y, 2, 1);
       }
     }
     tiles(here, beat);
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
-    if (here === INDIA) crew(left, t);
+    if (id === "india") crew(left, t);
+    if (id === "aszofo") hosts(left, t);
+    if (id === "paddock")
+      pose.pony(
+        ctx,
+        pose.daughter,
+        horse.x,
+        FLOOR[1] - horse.up,
+        Math.floor(horse.phase * 12) / 12,
+        horse.speed > 12,
+        t,
+      );
 
     for (const thing of THINGS) {
       if (Math.floor(thing.x / ROOM) !== here) continue;
@@ -722,7 +779,7 @@ export function createGame({
         rect(ctx, "#ffffff", thing.x - 1, FLOOR[thing.row] - 60, 3, 3);
         rect(ctx, "#ffffff", thing.x, FLOOR[thing.row] - 57, 1, 1);
       }
-      if (thing.kind === "end") family(thing.x + 20, FLOOR[1], t);
+      if (thing.kind === "end") family(thing.x, FLOOR[1], t);
     }
     for (const f of foes) if (f.mode !== "gone") foe(f, t);
 
@@ -745,7 +802,7 @@ export function createGame({
     const armed =
       p.mode === "strike" || (near?.kind === "foe" && p.mode === "ground");
     if (!(p.mode === "hurt" && beat % 2)) {
-      const outfit = here === 5 ? pose.suited : pose.andras;
+      const outfit = id === "boardroom" ? pose.suited : pose.andras;
       const hand = pose.figure(
         ctx,
         outfit,
@@ -754,9 +811,9 @@ export function createGame({
         p.y,
         p.dir,
         // A red pen for the code, a contract for the prospect.
-        armed ? (here === 5 ? "#ffd23f" : "#ff3b3b") : undefined,
+        armed ? (id === "boardroom" ? "#ffd23f" : "#ff3b3b") : undefined,
       );
-      if (armed && here === 5) {
+      if (armed && id === "boardroom") {
         rect(ctx, "#ffffff", hand[0] + p.dir * 5 - 4, hand[1] - 6, 8, 10);
         for (let i = 0; i < 3; i++)
           rect(
@@ -817,7 +874,9 @@ export function createGame({
   function iris() {
     if (wipe <= 0) return;
     const open =
-      phase === "surf" ? 1 - wipe / 0.5 : 1 - Math.max(0, (p.t - 0.7) / 0.7);
+      phase === "surf"
+        ? 1 - wipe / 0.5
+        : 1 - Math.max(0, (p.t - WON + 0.7) / 0.7);
     const r = Math.max(0, open) * 230;
     const cx = phase === "surf" ? view / 2 : p.x - camera;
     const cy = phase === "surf" ? 100 : p.y - 22;
@@ -836,15 +895,15 @@ export function createGame({
   };
 
   /** Things that move in the distance, behind the windows and railings. */
-  function behind(here: number, x: number, t: number) {
-    if (here === 3) {
+  function behind(id: RoomId, x: number, t: number) {
+    if (id === "departures") {
       const taxi = x + ((t * 26) % 560) - 90;
       plane(taxi, 104, 1);
       const k = (t % 7) / 7;
       if (k < 0.8) plane(x + 60 + k * 430, 92 - k * k * 120, 1);
       if (Math.floor(t * 2) % 2) rect(ctx, "#ff3b3b", x + 308, 35, 3, 2);
     }
-    if (here === INDIA) {
+    if (id === "india") {
       for (const [i, colour] of ["#e0457b", "#19b5a5", "#5a2286"].entries()) {
         const kx = x + 150 + i * 52 + Math.sin(t * 0.9 + i * 2) * 15;
         const ky = 26 + i * 9 + Math.cos(t * 1.3 + i) * 8;
@@ -876,14 +935,46 @@ export function createGame({
         rect(ctx, "#7a3350", bx + 1, by - up, 2, 1);
       }
     }
-    if (here === 5) {
+    if (id === "switzerland") {
+      // The red train, along the far shore and on time.
+      const tx = x + 430 - ((t * 46) % 620);
+      for (let i = 0; i < 4; i++) {
+        rect(ctx, "#e02f3c", tx + i * 25, 109, 24, 7);
+        rect(ctx, "#ffffff", tx + i * 25, 114, 24, 1);
+        for (let j = 0; j < 4; j++)
+          rect(ctx, "#2a2d52", tx + i * 25 + 2 + j * 6, 110, 4, 3);
+      }
+      rect(ctx, "#5d679f", x, 116, ROOM + DRIFT, 1);
+      const boat = x + ((t * 7) % 500) - 60;
+      rect(ctx, "#ffffff", boat, 134, 34, 5);
+      rect(ctx, "#ffffff", boat + 6, 129, 20, 5);
+      rect(ctx, "#4a5388", boat + 8, 130, 16, 2);
+      rect(ctx, "#e02f3c", boat + 14, 124, 4, 5);
+    }
+    if (id === "aszofo") {
+      // Sails on the lake.
+      for (let i = 0; i < 3; i++) {
+        const sx = x + ((40 + i * 120 + t * (3 + i)) % 420);
+        for (let j = 0; j < 9; j++)
+          rect(
+            ctx,
+            i % 2 ? "#ffd23f" : "#ffffff",
+            sx,
+            92 + i * 5 + j,
+            j * 0.6,
+            1,
+          );
+        rect(ctx, "#6a3a5c", sx - 2, 101 + i * 5, 9, 1);
+      }
+    }
+    if (id === "boardroom") {
       const hx = x + 400 - ((t * 24) % 520);
       rect(ctx, "#8f86a8", hx, 40, 9, 3);
       rect(ctx, "#8f86a8", hx + 9, 40, 7, 1);
       rect(ctx, "#cfc6ff", hx - 3 + (Math.floor(t * 15) % 2) * 2, 38, 12, 1);
       if (Math.floor(t * 3) % 2) rect(ctx, "#ff3b3b", hx + 4, 43, 1, 1);
     }
-    if (here === BEACH) {
+    if (id === "tamarin") {
       for (let j = 0; j < 7; j++) {
         for (let i = 0; i < 11; i++) {
           const sx = x + ((i * 41 + j * 23 + t * (5 + j * 2)) % (ROOM + DRIFT));
@@ -962,6 +1053,21 @@ export function createGame({
           );
         }
       }
+      if (tile === "f") {
+        for (const side of [6, 24])
+          rect(ctx, "#ffffff", x + side, FLOOR[1] - 19, 3, 19);
+        for (let j = 0; j < 3; j++) {
+          for (let i = 0; i < 5; i++)
+            rect(
+              ctx,
+              (i + j) % 2 ? "#ffffff" : "#e0457b",
+              x + 8 + i * 3.4,
+              FLOOR[1] - 16 + j * 5,
+              3.4,
+              2,
+            );
+        }
+      }
       if (tile === "g") {
         const h = 56 * (1 - gate) + 5;
         for (let i = 0; i < 5; i++)
@@ -990,6 +1096,33 @@ export function createGame({
     rect(ctx, "#cfc6ff", left + 12, y - 28, 12, 2);
     rect(ctx, "#8f86a8", left + 22, y - 36, 2, 9);
     if (Math.floor(t * 4) % 3) rect(ctx, "#7bd13c", left + 21, y - 34, 1, 4);
+  }
+
+  /** My parents at the table, and the man with the wine. */
+  function hosts(left: number, t: number) {
+    const y = FLOOR[1];
+    const [mother, father] = pose.parents;
+    rect(ctx, "#6b4a2f", left + 165, y - 11, 12, 2);
+    rect(ctx, "#6b4a2f", left + 209, y - 11, 12, 2);
+    pose.figure(ctx, father, pose.sit(t), left + 170, y, 1);
+    pose.figure(ctx, mother, pose.sit(t + 1), left + 216, y, -1);
+    aszofoTable(ctx, left);
+    const [hx, hy] = pose.figure(
+      ctx,
+      pose.arpad,
+      pose.toast(t),
+      left + 366,
+      y,
+      -1,
+    );
+    glass(hx - 2, hy - 7);
+  }
+
+  function glass(x: number, y: number) {
+    rect(ctx, "#fff6e0", x, y, 5, 5);
+    rect(ctx, "#ff9a4a", x + 1, y + 2, 3, 3);
+    rect(ctx, "#fff6e0", x + 2, y + 5, 1, 3);
+    rect(ctx, "#fff6e0", x + 1, y + 8, 3, 1);
   }
 
   function foe(f: (typeof foes)[number], t: number) {
@@ -1076,7 +1209,20 @@ export function createGame({
     const x = thing.x - 4;
     const y = FLOOR[thing.row];
     const full = !drunk.has(thing);
-    if (thing.colour === "#8a4a2c") {
+    if (thing.shape === "wine") {
+      if (full) glass(x + 2, y - 9);
+      rect(ctx, "#2f4a34", x - 6, y - 12, 5, 12);
+      rect(ctx, "#2f4a34", x - 5, y - 17, 3, 5);
+      rect(ctx, "#fff6e0", x - 6, y - 8, 5, 4);
+    } else if (thing.shape === "cheese") {
+      if (full) {
+        for (let j = 0; j < 5; j++)
+          rect(ctx, "#fff0a8", x + 6 - j * 2, y - 9 + j, 4 + j * 2, 1);
+        rect(ctx, "#ffd23f", x - 3, y - 5, 13, 5);
+        rect(ctx, "#d98f1c", x, y - 3, 2, 2);
+        rect(ctx, "#d98f1c", x + 5, y - 4, 2, 2);
+      }
+    } else if (thing.shape === "coffee") {
       // Room for a decent coffee.
       rect(ctx, "#ffffff", x, y - 8, 8, 8);
       rect(ctx, "#ffffff", x + 8, y - 6, 2, 3);
@@ -1108,8 +1254,28 @@ export function createGame({
     }
   }
 
+  /** Everyone at the end of the run: both kids, the board, my wife and the
+   *  baby. */
   function family(x: number, y: number, t: number) {
+    const won = p.mode === "won";
+    pose.figure(
+      ctx,
+      pose.daughter,
+      won ? pose.wave(t) : pose.idle(t + 0.8),
+      x + 20,
+      y,
+      -1,
+    );
+    pose.figure(
+      ctx,
+      pose.kid,
+      won ? pose.wave(t + 0.4) : pose.idle(t),
+      x + 37,
+      y,
+      -1,
+    );
     // The board, stuck in the sand, duck side out.
+    const bx = x + 53;
     for (let j = 0; j < 46; j++) {
       const half = 6.5 * Math.sin(((j + 3) / 54) * Math.PI) ** 0.6;
       const band =
@@ -1120,23 +1286,23 @@ export function createGame({
           : j > 29
             ? "#ff7a2b"
             : "#fff6e0";
-      rect(ctx, band, x + 24 - half, y - 46 + j, half * 2, 1);
+      rect(ctx, band, bx - half, y - 46 + j, half * 2, 1);
     }
-    rect(ctx, "#ffd23f", x + 22, y - 33, 5, 5);
-    rect(ctx, "#14131c", x + 21, y - 32, 6, 2);
-    rect(ctx, "#ff7a2b", x + 19, y - 30, 3, 1);
-    pose.figure(
-      ctx,
-      pose.kid,
-      p.mode === "won" ? pose.wave(t + 0.4) : pose.idle(t),
-      x,
-      y,
-      -1,
-    );
+    rect(ctx, "#ffd23f", bx - 2, y - 33, 5, 5);
+    rect(ctx, "#14131c", bx - 3, y - 32, 6, 2);
+    rect(ctx, "#ff7a2b", bx - 5, y - 30, 3, 1);
+    const [hx, hy] = pose.figure(ctx, pose.wife, pose.carry(t), x + 74, y, -1);
+    pose.baby(ctx, hx + 3, hy - 1);
   }
 
   function frame(now: number) {
     if (!running) return;
+    // A 120 Hz screen asks twice as often as there's anything new to show.
+    const fps = phase === "title" ? 30 : 60;
+    if (now - last < 1000 / fps - 3) {
+      requestAnimationFrame(frame);
+      return;
+    }
     spare += Math.min(0.1, (now - last) / 1000);
     last = now;
     while (spare >= STEP) {
@@ -1144,6 +1310,11 @@ export function createGame({
       spare -= STEP;
     }
     draw();
+    // Nobody's playing: hold the picture and let the machine cool down.
+    if (phase === "done" || (phase === "title" && clock > TITLE_RUNS)) {
+      running = false;
+      return;
+    }
     requestAnimationFrame(frame);
   }
 
@@ -1159,6 +1330,7 @@ export function createGame({
         mode: p.mode,
         hp: p.hp,
         room,
+        at: ROOMS[room]?.id,
         phase,
         rpm,
         gate,
@@ -1167,6 +1339,15 @@ export function createGame({
         near: near?.kind,
         surf: { ...surf.state },
       };
+    },
+    /** For looking at one room without running there first. */
+    warp(id: RoomId, col = 1) {
+      Object.assign(p, {
+        x: roomAt(id) * ROOM + col * TILE,
+        y: FLOOR[1],
+        vx: 0,
+      });
+      enter("ground");
     },
     resize(width: number) {
       view = width;
@@ -1185,6 +1366,7 @@ export function createGame({
       falling.length = 0;
       ghosts.length = 0;
       debris = [];
+      Object.assign(horse, { x: PADDOCK * ROOM + 84, up: 0, vy: 0, speed: 0 });
       gate = 0;
       gateOpen = false;
       elapsed = 0;
