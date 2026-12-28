@@ -1,6 +1,17 @@
 ---
+import { getAllPosts } from "../lib/content";
 import { captions } from "./captions";
+import { ROOMS } from "./game/level";
 import { mailFor, roles } from "./profile";
+
+// The signs in the game link to posts. Fail the build if one goes missing.
+const slugs = new Set((await getAllPosts()).map(({ data }) => data.slug));
+for (const { title, things } of ROOMS)
+  for (const href of things.flatMap((t) => [t.href, t.foe?.link.href]))
+    if (href?.startsWith("/blog/") && !slugs.has(href.slice(6)))
+      throw new Error(
+        `"${title}" in the game links to ${href}, which isn't a published post`,
+      );
 
 // The game that opens the homepage. Everything under it is the page's own.
 ---
@@ -637,7 +648,6 @@ import { mailFor, roles } from "./profile";
       a.target = "_blank";
       a.rel = "noopener";
       a.textContent = link.label;
-      a.dataset.sayLink = "";
       text.append(" ", a);
     },
     onRoom(title) {
@@ -799,14 +809,44 @@ import { mailFor, roles } from "./profile";
     text.textContent = how();
     steer.blur();
   });
+  // Doors and signs open from a finished click, or browsers block the new tab.
+  function visit(href: string) {
+    synth.jingle([62, 66, 69], 0.07);
+    open(href, "_blank", "noopener");
+  }
+  /** What a click on the picture would open. On a phone only while standing
+   *  still, since a tap on the run is a jump. */
+  function target({ clientX, clientY }: MouseEvent) {
+    if (coarse && tilting && tilt.way) return;
+    const at = canvas.getBoundingClientRect();
+    return (
+      game.linkAt(
+        (clientX - at.left) / at.width,
+        (clientY - at.top) / at.height,
+      ) ?? (coarse && tilting ? game.link : undefined)
+    );
+  }
+  let jumped = false;
+  $("[data-screen]").addEventListener("click", (event) => {
+    const href = jumped ? undefined : target(event);
+    if (href) visit(href);
+  });
+  if (!coarse)
+    $("[data-screen]").addEventListener("pointermove", (event) => {
+      canvas.style.cursor = target(event) ? "pointer" : "";
+    });
+
   // A tap on the picture does whatever makes sense there.
   let held: Key | undefined;
   $("[data-screen]").addEventListener("pointerdown", (event) => {
+    jumped = false;
     if (!tilting || !game.playing || !coarse) return;
     event.preventDefault();
+    if (target(event)) return;
     const { near, phase } = game.state;
-    const useful = near === "potion" || near === "foe" || (near === "door" && !tilt.way);
+    const useful = near === "potion" || near === "foe";
     held = phase === "run" && useful ? "act" : "up";
+    jumped = true;
     game.press(held, true);
   });
   for (const type of ["pointerup", "pointercancel"]) {
@@ -865,7 +905,9 @@ import { mailFor, roles } from "./profile";
     const key = map[event.key];
     if (!key) return;
     event.preventDefault();
-    if (!event.repeat) game.press(key, true);
+    if (event.repeat) return;
+    if (key === "act" && game.link) visit(game.link);
+    else game.press(key, true);
   });
   addEventListener("keyup", (event) => {
     const key = map[event.key];
@@ -876,8 +918,12 @@ import { mailFor, roles } from "./profile";
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
-      game.press(key, true);
+      if (key !== "act" || !game.link) game.press(key, true);
     });
+    if (key === "act")
+      button.addEventListener("click", () => {
+        if (game.link) visit(game.link);
+      });
     for (const type of ["pointerup", "pointercancel"]) {
       button.addEventListener(type, () => game.press(key, false));
     }

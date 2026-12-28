@@ -1,3 +1,4 @@
+import { type Board, boardArea, paintBoard } from "./billboards";
 import { BAYER, type Ctx, dither, limb, rect, seeded, sign } from "./pixels";
 
 export const TILE = 32;
@@ -22,6 +23,7 @@ export type Thing = {
   link?: string;
   icon?: string[];
   colour?: string;
+  board?: Board;
   /** What a potion comes in. A bottle, unless it says otherwise. */
   shape?: "coffee" | "cheese" | "wine";
   foe?: Foe;
@@ -91,6 +93,23 @@ export const ROOMS: Room[] = [
     theme: stone,
     things: [
       {
+        kind: "sign",
+        col: 7,
+        row: 1,
+        text: "Boring work or fancy work? I like both. Space to read.",
+        href: "/blog/boring-or-fancy",
+        link: "Read",
+        board: {
+          look: "paper",
+          y: 38,
+          lines: [
+            ["BORING", 1],
+            ["OR", 1],
+            ["FANCY?", 1],
+          ],
+        },
+      },
+      {
         kind: "potion",
         col: 2,
         row: 2,
@@ -109,6 +128,22 @@ export const ROOMS: Room[] = [
     map: ["............", "=======s====", "############"],
     theme: steel,
     things: [
+      {
+        kind: "sign",
+        col: 3.5,
+        row: 1,
+        text: "A hundred agents, one quiet morning.",
+        href: "/blog/puzzle-pieces-falling-into-place",
+        link: "Read",
+        board: {
+          look: "screen",
+          y: 24,
+          lines: [
+            ["100 AGENTS", 1],
+            ["ONE REPO", 1],
+          ],
+        },
+      },
       {
         kind: "door",
         col: 2,
@@ -187,6 +222,22 @@ export const ROOMS: Room[] = [
     theme: steel,
     things: [
       {
+        kind: "sign",
+        col: 10.3,
+        row: 1,
+        text: "How we keep releases steady when code arrives this fast.",
+        href: "/blog/trunk-and-trains",
+        link: "Read",
+        board: {
+          look: "screen",
+          y: 34,
+          lines: [
+            ["TRUNK", 2],
+            ["AND TRAINS", 1],
+          ],
+        },
+      },
+      {
         kind: "door",
         col: 2,
         row: 1,
@@ -234,6 +285,22 @@ export const ROOMS: Room[] = [
     },
     things: [
       {
+        kind: "sign",
+        col: 1.45,
+        row: 1,
+        text: "Visiting us in Mauritius? These are my favourite day trips.",
+        href: "/blog/day-trips-from-tamarin",
+        link: "Read",
+        board: {
+          look: "lightbox",
+          y: 25,
+          lines: [
+            ["TAMARIN", 2],
+            ["DAY TRIPS", 1],
+          ],
+        },
+      },
+      {
         kind: "potion",
         col: 10,
         row: 1,
@@ -260,6 +327,22 @@ export const ROOMS: Room[] = [
     },
     things: [
       {
+        kind: "sign",
+        col: 10,
+        row: 1,
+        text: "What I ask in a frontend interview.",
+        href: "/blog/frontend-interview",
+        link: "Read",
+        board: {
+          look: "painted",
+          y: 30,
+          lines: [
+            ["TELL ME", 2],
+            ["ABOUT A BUG", 1],
+          ],
+        },
+      },
+      {
         kind: "potion",
         col: 6,
         row: 0,
@@ -284,6 +367,38 @@ export const ROOMS: Room[] = [
       light: "#432c3a",
     },
     things: [
+      {
+        kind: "sign",
+        col: 8.5,
+        row: 1,
+        text: "Motif Wealth. Banks and brokers can put it in their own app.",
+        href: "https://motifwealth.ai/",
+        link: "Visit",
+        board: {
+          look: "neon",
+          y: 22,
+          lines: [
+            ["MOTIF", 2],
+            ["WEALTH", 2],
+          ],
+        },
+      },
+      {
+        kind: "sign",
+        col: 10.5,
+        row: 1,
+        text: "Good notes need a date. I learned that the hard way.",
+        href: "/blog/knowledge-is-power-or",
+        link: "Read",
+        board: {
+          look: "neon",
+          y: 22,
+          lines: [
+            ["STILL", 2],
+            ["TRUE?", 2],
+          ],
+        },
+      },
       {
         kind: "foe",
         col: 7,
@@ -320,6 +435,31 @@ export const ROOMS: Room[] = [
     },
     things: [
       {
+        kind: "sign",
+        col: 6,
+        row: 1,
+        text: "Flipp. Hiring, reviews and projects for Swiss companies.",
+        href: "https://flippapp.ai/",
+        link: "Visit",
+        board: { look: "trail", y: 52, lines: [["FLIPP", 2]] },
+      },
+      {
+        kind: "sign",
+        col: 10.65,
+        row: 1,
+        text: "The regulator told us to change our name.",
+        href: "/blog/full-on-business",
+        link: "Read",
+        board: {
+          look: "roof",
+          y: 32,
+          lines: [
+            ["THE LETTER", 1],
+            ["FROM FINMA", 1],
+          ],
+        },
+      },
+      {
         kind: "potion",
         col: 4,
         row: 0,
@@ -342,7 +482,33 @@ export const ROOMS: Room[] = [
       dark: "#5f3f2a",
       light: "#a87848",
     },
-    things: [],
+    things: [
+      {
+        kind: "sign",
+        col: 6.5,
+        row: 1,
+        text: "Wondr Wealth. An adviser's whole day in one place.",
+        href: "https://wondrwealth.com/",
+        link: "Visit",
+        board: { look: "banner", y: 52, lines: [["WONDR WEALTH", 2]] },
+      },
+      {
+        kind: "sign",
+        col: 10.3,
+        row: 1,
+        text: "My son gets a fresh worksheet every morning.",
+        href: "/blog/noahs-daily-exercises",
+        link: "Read",
+        board: {
+          look: "banner",
+          y: 50,
+          lines: [
+            ["BEFORE", 1],
+            ["COFFEE", 1],
+          ],
+        },
+      },
+    ],
   },
   {
     id: "aszofo",
@@ -357,6 +523,39 @@ export const ROOMS: Room[] = [
       light: "#765044",
     },
     things: [
+      {
+        kind: "sign",
+        col: 1.4,
+        row: 1,
+        text: "Baubiber started here, after weeks of messages nobody answered.",
+        href: "/blog/baubiber-uber-for-construction",
+        link: "Read",
+        board: {
+          look: "site",
+          y: 44,
+          lines: [
+            ["BAUBIBER", 2],
+            ["FINDS THE BUILDER", 1],
+          ],
+        },
+      },
+      {
+        kind: "sign",
+        col: 4,
+        row: 2,
+        text: "You found the plans our first architect drew.",
+        href: "/blog/cottage-architect-round-one",
+        link: "Read",
+        board: {
+          look: "paper",
+          y: 130,
+          lines: [
+            ["EVERY PROJECT", 1],
+            ["IS THE SAME", 1],
+            ["PROJECT", 1],
+          ],
+        },
+      },
       {
         kind: "potion",
         col: 10,
@@ -383,6 +582,22 @@ export const ROOMS: Room[] = [
       light: "#d69c5c",
     },
     things: [
+      {
+        kind: "sign",
+        col: 1.4,
+        row: 1,
+        text: "My son's first surf competition, on a board he helped shape.",
+        href: "/blog/sunset-duckies-competition",
+        link: "Read",
+        board: {
+          look: "driftwood",
+          y: 46,
+          lines: [
+            ["THE", 1],
+            ["FIRST HEAT", 1],
+          ],
+        },
+      },
       {
         kind: "door",
         col: 3,
@@ -421,6 +636,15 @@ export const THINGS: Thing[] = ROOMS.flatMap((room, r) =>
     x: (r * WIDE + col) * TILE + TILE / 2,
   })),
 );
+
+/** The part of the picture that opens a thing's link, in world coordinates. */
+export function areaOf(thing: Thing) {
+  if (thing.board) return boardArea(thing.board, thing.x);
+  const w = Math.max(28, plate(thing.text).length * 4 + 5);
+  return { x: thing.x - w / 2, y: FLOOR[thing.row] - 64, w, h: 64 };
+}
+/** What it says over a door: the name, up to the first full stop. */
+const plate = (text: string) => text.split(".")[0].toUpperCase();
 
 export const isFloor = (tile: string) => "=lsbgmf".includes(tile);
 export const tileAt = (row: number, col: number) =>
@@ -601,10 +825,19 @@ function placeLeds(rand: Rand) {
     const nearDoor = ROOMS[roomAt("agents")].things.some(
       (thing) =>
         thing.kind === "door" &&
-        y > FLOOR[1] - 54 &&
-        Math.abs((thing.col + 0.5) * TILE - x) < 19,
+        ((y > FLOOR[1] - 54 && Math.abs((thing.col + 0.5) * TILE - x) < 19) ||
+          (Math.abs(y - FLOOR[1] + 59) < 8 &&
+            Math.abs((thing.col + 0.5) * TILE - x) < 30)),
     );
-    if (nearDoor || LEDS.some((led) => led.x === x && led.y === y)) continue;
+    const behind = ROOMS[roomAt("agents")].things.some((thing) => {
+      if (!thing.board) return false;
+      const area = boardArea(thing.board, (thing.col + 0.5) * TILE);
+      return (
+        x > area.x - 4 && x < area.x + area.w + 2 && y < area.y + area.h + 3
+      );
+    });
+    if (nearDoor || behind || LEDS.some((led) => led.x === x && led.y === y))
+      continue;
     LEDS.push({
       room: "agents",
       x,
@@ -1221,7 +1454,9 @@ export function paintRooms(): Scenery[] {
       for (const x of [118, 342]) rect(ctx, "#5a3626", x, FLOOR[1] - 14, 4, 14);
     }
     for (const thing of room.things) {
-      if (thing.kind === "door") door(ctx, thing, (thing.col + 0.5) * TILE);
+      const x = (thing.col + 0.5) * TILE;
+      if (thing.kind === "door") door(ctx, thing, x);
+      if (thing.board) paintBoard(ctx, thing.board, x, FLOOR[thing.row]);
     }
     rect(ctx, "#000000", 0, 190, ROOM, 10);
     return { far, near };
@@ -1237,7 +1472,7 @@ export function slab(ctx: Ctx, x: number, y: number, theme: Theme) {
 
 function door(
   ctx: Ctx,
-  thing: Pick<Thing, "row" | "colour" | "icon">,
+  thing: Pick<Thing, "row" | "colour" | "icon" | "text">,
   x: number,
 ) {
   const y = FLOOR[thing.row];
@@ -1250,4 +1485,9 @@ function door(
     });
   });
   rect(ctx, colour, x + 5, y - 17, 2, 3);
+  const name = plate(thing.text);
+  const w = name.length * 4 + 5;
+  rect(ctx, "#0a1420", x - w / 2, y - 64, w, 11);
+  rect(ctx, colour, x - w / 2, y - 54, w, 1);
+  sign(ctx, "#ffffff", name, x - w / 2 + 3, y - 61);
 }

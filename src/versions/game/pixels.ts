@@ -156,6 +156,7 @@ const GLYPHS: Record<string, string> = {
   "-": "00700",
   "+": "02720",
   "!": "22202",
+  "?": "61202",
 };
 
 export function sign(

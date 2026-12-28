@@ -21,6 +21,7 @@ import {
   VIEW_H,
   WIDE,
   WORLD_W,
+  areaOf,
   isFloor,
   lunchTable,
   paintRooms,
@@ -140,6 +141,7 @@ export function createGame({
   let gateOpen = false;
   let clock = 0;
   let elapsed = 0;
+  let entered = 0;
   let room = -1;
   let near: Thing | null = null;
   let checkpoint = { ...start };
@@ -175,6 +177,9 @@ export function createGame({
     thing.href
       ? { href: thing.href, label: thing.link ?? "Read it" }
       : undefined;
+
+  const opens = (thing: Thing | null) =>
+    thing?.kind === "door" || thing?.kind === "sign";
 
   function hurt(text: string, push: number) {
     p.hp--;
@@ -349,11 +354,6 @@ export function createGame({
       p.vx = 0;
       enter("drink");
       synth.jingle([62, 60, 57], 0.12);
-      return;
-    }
-    if (near?.kind === "door") {
-      synth.jingle([62, 66, 69], 0.07);
-      document.querySelector<HTMLAnchorElement>("[data-say-link]")?.click();
       return;
     }
     p.vx = 0;
@@ -547,6 +547,7 @@ export function createGame({
 
   function look() {
     let found: Thing | null = null;
+    let board: Thing | null = null;
     for (const thing of THINGS) {
       if (thing.row !== rowOf(p.y)) continue;
       const reach = { foe: 90, end: 34, sign: 20, door: 13, potion: 13 }[
@@ -554,8 +555,14 @@ export function createGame({
       ];
       if (thing.kind === "potion" && drunk.has(thing)) continue;
       if (foes.some((f) => f.thing === thing && f.mode === "gone")) continue;
-      if (Math.abs(thing.x - p.x) < reach) found = thing;
+      if (Math.abs(thing.x - p.x) >= reach) continue;
+      if (thing.kind === "foe" && p.x > thing.x) continue;
+      if (thing.kind === "sign") board = thing;
+      else found = thing;
     }
+    // Anything you can touch comes before something to read.
+    // Running in, let the room's own line stand for a moment first.
+    if (clock - entered > 1.4 || Math.abs(p.vx) < 30) found ??= board;
     if (found === near) return;
     near = found;
     if (!found) return;
@@ -567,11 +574,12 @@ export function createGame({
       wipe = WON;
       return;
     }
-    say(found.text, found.kind === "door" ? linkOf(found) : undefined);
+    say(found.text, opens(found) ? linkOf(found) : undefined);
   }
 
   function enterRoom(next: number) {
     room = next;
+    entered = clock;
     checkpoint = {
       x: Math.max(p.x + (room ? 8 : 0), room * ROOM + 14),
       y: p.y,
@@ -776,9 +784,13 @@ export function createGame({
     for (const thing of THINGS) {
       if (Math.floor(thing.x / ROOM) !== here) continue;
       if (thing.kind === "potion") bottle(thing, beat);
-      if (thing.kind === "door" && thing === near && beat % 8 < 5) {
-        rect(ctx, "#ffffff", thing.x - 1, FLOOR[thing.row] - 60, 3, 3);
-        rect(ctx, "#ffffff", thing.x, FLOOR[thing.row] - 57, 1, 1);
+      if (opens(thing) && thing === near && beat % 8 < 5) {
+        const { y } = areaOf(thing);
+        rect(ctx, "#1a0d14", thing.x - 3, y - 11, 7, 5);
+        rect(ctx, "#1a0d14", thing.x - 1, y - 6, 3, 2);
+        rect(ctx, "#ffffff", thing.x - 2, y - 10, 5, 3);
+        rect(ctx, "#ffffff", thing.x - 1, y - 7, 3, 1);
+        rect(ctx, "#ffffff", thing.x, y - 6, 1, 1);
       }
       if (thing.kind === "end") family(thing.x, FLOOR[1], t);
     }
@@ -1338,6 +1350,26 @@ export function createGame({
   return {
     get playing() {
       return phase === "run" || phase === "surf";
+    },
+    /** The link of the door or sign he's standing at. */
+    get link() {
+      return phase === "run" && near && opens(near) ? near.href : undefined;
+    },
+    /** The link of a door or sign at a point in the picture, 0 to 1. */
+    linkAt(across: number, down: number) {
+      if (phase !== "run") return undefined;
+      const x = camera + across * view;
+      const y = down * VIEW_H;
+      return THINGS.find((thing) => {
+        if (!opens(thing) || Math.floor(thing.x / ROOM) !== room) return false;
+        const area = areaOf(thing);
+        return (
+          x >= area.x &&
+          x < area.x + area.w &&
+          y >= area.y &&
+          y < area.y + area.h
+        );
+      })?.href;
     },
     /** For the automated play-through. */
     get state() {
