@@ -231,6 +231,8 @@ export const people: Person[] = [
       shortsFar: "#2c4033",
     },
   },
+  { name: "NIKOS", look: friends[0] },
+  { name: "TAMAS", look: friends[1] },
 ];
 
 /** Makes the wine. */

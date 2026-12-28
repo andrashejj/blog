@@ -35,7 +35,9 @@ export type RoomId =
   | "budapest"
   | "germany"
   | "zug"
+  | "people"
   | "eth"
+  | "hungary"
   | "brandis"
   | "creditsuisse"
   | "avaloq"
@@ -44,7 +46,6 @@ export type RoomId =
   | "motif"
   | "wondr"
   | "baubiber"
-  | "people"
   | "paddock"
   | "tamarin";
 
@@ -176,6 +177,37 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "people",
+    title: "My friends",
+    text: "My friends. They're like family.",
+    map: ["............", "============", "############"],
+    theme: {
+      face: "#7a5638",
+      top: "#ffcf8a",
+      wall: "#4a3040",
+      dark: "#2f1f33",
+      light: "#644458",
+    },
+    things: [
+      {
+        kind: "sign",
+        col: 10.9,
+        row: 1,
+        text: "I'm trying to get better at being there for the people I love.",
+        href: "/blog/the-duck-is-charging",
+        link: "Read",
+        board: {
+          look: "banner",
+          y: 50,
+          lines: [
+            ["BEING", 1],
+            ["THERE", 1],
+          ],
+        },
+      },
+    ],
+  },
+  {
     id: "eth",
     title: "ETH Zurich",
     text: "I studied robotics here.",
@@ -201,6 +233,37 @@ export const ROOMS: Room[] = [
           lines: [
             ["3D", 3],
             ["KITCHEN", 1],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    id: "hungary",
+    title: "Hungary",
+    text: "I wrote my master's thesis here, and met my wife.",
+    map: ["............", "======.=====", "============"],
+    theme: {
+      face: "#8a6a58",
+      top: "#f0d2a0",
+      wall: "#6a4450",
+      dark: "#432b3c",
+      light: "#8a5c60",
+    },
+    things: [
+      {
+        kind: "sign",
+        col: 10,
+        row: 1,
+        text: "My wife and I took two quiet days, and came back with a list.",
+        href: "/blog/new-year-resolutions",
+        link: "Read",
+        board: {
+          look: "paper",
+          y: 50,
+          lines: [
+            ["TWO", 1],
+            ["HANGOVERS", 1],
           ],
         },
       },
@@ -251,7 +314,7 @@ export const ROOMS: Room[] = [
   {
     id: "creditsuisse",
     title: "Credit Suisse",
-    text: "I built a portfolio management system here, and mySolutions.",
+    text: "Dinosaurs don't move. They do pay well.",
     map: ["............", "===b===g====", "############"],
     theme: {
       face: "#5f6f92",
@@ -282,7 +345,7 @@ export const ROOMS: Room[] = [
   {
     id: "avaloq",
     title: "Avaloq",
-    text: "I built a product and service configurator here.",
+    text: "A fintech, and its deal team. Catch what you can.",
     map: ["............", "===mmmmmm===", "############"],
     theme: steel,
     things: [
@@ -307,7 +370,7 @@ export const ROOMS: Room[] = [
   {
     id: "nbk",
     title: "NBK Labs",
-    text: "I start a company with Mario. We build Pier, then Flipp.",
+    text: "I start NBK Labs with Mario. Our wallet, Pier, sinks.",
     map: ["............", "====.===.===", "............"],
     theme: {
       face: "#8a5a3c",
@@ -347,7 +410,7 @@ export const ROOMS: Room[] = [
   {
     id: "mco",
     title: "Pythagoras, then MCO",
-    text: "I work with awesome people around the globe. Take the rooftops.",
+    text: "Helping MCO win, with awesome people. Take the rooftops.",
     map: ["......==....", "===..===.===", "============"],
     theme: {
       face: "#a8485a",
@@ -405,7 +468,7 @@ export const ROOMS: Room[] = [
   {
     id: "motif",
     title: "Motif",
-    text: "AI that works like an investment team. And a bug on its way to a client.",
+    text: "Motif, with Mario again. And a bug on its way to a client.",
     map: ["............", "=====s======", "############"],
     theme: steel,
     things: [
@@ -499,7 +562,7 @@ export const ROOMS: Room[] = [
             "I asked what's really stuck.",
             "I showed them the product.",
             "Price and rollout date agreed.",
-            "Signed.",
+            "Signed. Now get them live, and keep them happy campers.",
           ],
           taunt: "“Let's touch base next quarter.”",
           link: {
@@ -570,37 +633,6 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: "people",
-    title: "The people",
-    text: "Stefan, Michael, Fabian, Mario, Pascal, Louis and Dori.",
-    map: ["............", "============", "############"],
-    theme: {
-      face: "#7a5638",
-      top: "#ffcf8a",
-      wall: "#4a3040",
-      dark: "#2f1f33",
-      light: "#644458",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 10.5,
-        row: 1,
-        text: "I'm trying to get better at being there for the people I love.",
-        href: "/blog/the-duck-is-charging",
-        link: "Read",
-        board: {
-          look: "banner",
-          y: 50,
-          lines: [
-            ["BEING", 1],
-            ["THERE", 1],
-          ],
-        },
-      },
-    ],
-  },
-  {
     id: "paddock",
     title: "Riding lesson",
     text: "My daughter rides. I'm her biggest fan. Jump the fences.",
@@ -650,7 +682,7 @@ export const ROOMS: Room[] = [
   {
     id: "tamarin",
     title: "Tamarin",
-    text: "Mauritius, our home for now. Everyone's on the beach.",
+    text: "Mauritius, our home for now. We keep piling things up.",
     map: ["............", "============", "############"],
     theme: {
       face: "#e8a95a",

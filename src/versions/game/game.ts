@@ -24,6 +24,7 @@ import {
   tileAt,
 } from "./level";
 import { type Ctx, limb, rect, sign } from "./pixels";
+import * as props from "./props";
 import { createSurf } from "./surf";
 
 export type Key = "left" | "right" | "up" | "act";
@@ -62,6 +63,15 @@ const WON = 3;
 const PARTY = 30;
 const BEACH = ROOMS.length - 1;
 const PADDOCK = roomAt("paddock");
+const BANK = roomAt("creditsuisse");
+const PIER = roomAt("nbk");
+/** Seconds after Pier starts to sink that it comes back as Flipp. */
+const TURNS = 1.9;
+/** The deal team's money, over the walkway at Avaloq. */
+const COINS = [3.4, 4.2, 5, 5.8, 6.6, 7.4, 8.2].map((col, i) => ({
+  x: (roomAt("avaloq") * WIDE + col) * TILE,
+  y: FLOOR[1] - 24 - (i % 3) * 9,
+}));
 
 const TUNES: Partial<Record<RoomId, Tune>> = {
   germany: surfTune,
@@ -69,6 +79,7 @@ const TUNES: Partial<Record<RoomId, Tune>> = {
   avaloq: arcade,
   nbk: surfTune,
   mco: arcade,
+  hungary: surfTune,
   motif: arcade,
   wondr: arcade,
   baubiber: surfTune,
@@ -83,7 +94,9 @@ const LOOKS: Partial<Record<RoomId, pose.Look>> = {
   budapest: { ...pose.andras, beard: false, scale: 0.68 },
   germany: { ...pose.andras, beard: false, scale: 0.78 },
   zug: { ...pose.andras, beard: false, scale: 0.88 },
+  people: { ...pose.andras, beard: false, scale: 0.94 },
   eth: { ...pose.andras, beard: false },
+  hungary: { ...pose.andras, beard: false },
   creditsuisse: pose.suited,
   wondr: pose.suited,
 };
@@ -163,6 +176,11 @@ export function createGame({
   const horse = { x: 0, up: 0, vy: 0, speed: 0, phase: 0 };
   let gate = 0;
   let gateOpen = false;
+  /** Credit Suisse, once you're past the dinosaur. */
+  let extinct = false;
+  /** When the client signed. */
+  let signed = 0;
+  const caught = new Set<(typeof COINS)[number]>();
   let clock = 0;
   let elapsed = 0;
   let entered = 0;
@@ -196,6 +214,7 @@ export function createGame({
   const colOf = (x: number) => Math.floor(x / TILE);
   const rowOf = (y: number) =>
     Math.max(0, Math.min(2, Math.ceil((y - FLOOR[0]) / 63 - 0.001)));
+  const mario = pose.people.find(({ name }) => name === "MARIO");
   const redline = () => rpm > 0.82;
 
   const enter = (mode: Mode) => {
@@ -519,6 +538,7 @@ export function createGame({
           continue;
         }
         f.mode = "gone";
+        if (f.foe.look === "prospect") signed = clock;
         shake = 0.5;
         freeze = 0.18;
         flash = 0.14;
@@ -675,7 +695,7 @@ export function createGame({
         finale.begin();
         synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
         onRoom("Not the end");
-        say("Just a chapter. Next, we're going back to Europe.");
+        say("Just a chapter. Next, we're moving to Portugal.");
       }
       return;
     }
@@ -726,6 +746,27 @@ export function createGame({
       const now = Math.floor(p.x / ROOM);
       if (now !== room) enterRoom(now);
       look();
+    }
+    if (!extinct && room === BANK && p.x > BANK * ROOM + 5.8 * TILE) {
+      extinct = true;
+      shake = 0.3;
+      flash = 0.12;
+      flashColour = "#ffffff";
+      burst(BANK * ROOM + 160, FLOOR[1] - 20, ["#fff6e0", "#cdb8a8"], 60);
+      synth.sweep(120, 34, 0.7, 0.3);
+      say("Then they go extinct.");
+    }
+    const under = clock - entered - 0.5;
+    if (room === PIER && under >= TURNS && under - STEP < TURNS) {
+      synth.jingle([62, 69, 74, 81], 0.07);
+      say("We turned the ship and created Flipp.");
+    }
+    for (const coin of COINS) {
+      if (caught.has(coin) || Math.abs(coin.x - p.x) > 11) continue;
+      if (p.y - coin.y > 54 || p.y < coin.y) continue;
+      caught.add(coin);
+      burst(coin.x, coin.y, ["#ffd23f", "#fff6c8"], 9);
+      synth.jingle([79 + caught.size * 2, 86 + caught.size * 2], 0.05);
     }
     updateFoes();
     if (room === PADDOCK) canter();
@@ -864,16 +905,24 @@ export function createGame({
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
     if (id === "eth") robots(left, t);
-    if (id === "creditsuisse") ticker(left, t);
-    if (id === "avaloq") rail(left, t);
-    if (id === "nbk") {
-      const mario = pose.people.find(({ name }) => name === "MARIO");
-      if (mario) named(mario, left + 282, pose.wave(t));
+    if (id === "creditsuisse") {
+      ticker(left, t);
+      if (extinct) props.fossil(ctx, left + 160);
+      else props.dinosaur(ctx, left + 160, t);
     }
+    if (id === "hungary") terrace(left, t);
+    if (id === "tamarin") props.pile(ctx, left + 176, t);
+    if (id === "avaloq") {
+      rail(left, t);
+      for (const coin of COINS)
+        if (!caught.has(coin)) props.coin(ctx, coin.x, coin.y, t + coin.x);
+    }
+    if (mario && id === "nbk") named(mario, left + 282, pose.wave(t));
+    if (mario && id === "motif") named(mario, left + 214, pose.wave(t));
     if (id === "people")
       pose.people.forEach((person, i) => {
-        const x = left + 44 + i * 45;
-        const greets = Math.abs(p.x - x) < 60;
+        const x = left + 30 + i * 36;
+        const greets = Math.abs(p.x - x) < 80;
         named(person, x, greets ? pose.wave(t + i) : pose.idle(t + i * 1.3));
       });
     if (id === "mco") crew(left, t);
@@ -904,6 +953,13 @@ export function createGame({
       if (thing.kind === "end") family(thing.x, FLOOR[1], t);
     }
     for (const f of foes) if (f.mode !== "gone") foe(f, t);
+    if (id === "wondr" && signed) {
+      const since = clock - signed;
+      const x = left + 236;
+      props.camp(ctx, x, since, t);
+      if (since > 1.75)
+        pose.figure(ctx, pose.prospect, pose.cheer(t), x + 6, FLOOR[1], -1);
+    }
 
     for (const ghost of ghosts) {
       ctx.globalAlpha = ghost.t * 1.7;
@@ -1071,6 +1127,19 @@ export function createGame({
       rect(ctx, "#4a5388", boat + 8, 130, 16, 2);
       rect(ctx, "#e02f3c", boat + 14, 124, 4, 5);
     }
+    if (id === "nbk") {
+      // Down in a second and a half, a moment under, and up again.
+      const since = clock - entered - 0.5;
+      const turned = since > TURNS;
+      const sunk = turned ? 1 - (since - TURNS) : since / 1.5;
+      props.boat(
+        ctx,
+        room * ROOM + 98,
+        Math.min(1, Math.max(0, sunk)),
+        turned,
+        t,
+      );
+    }
     if (id === "baubiber") {
       // Sails on the lake.
       for (let i = 0; i < 3; i++) {
@@ -1194,6 +1263,25 @@ export function createGame({
         for (let j = 5; j < h; j += 11)
           rect(ctx, "#5d5478", x + 3, FLOOR[1] - 57 + j, 26, 2);
       }
+    }
+  }
+
+  /** The evening I met my wife. */
+  function terrace(left: number, t: number) {
+    const y = FLOOR[1];
+    rect(ctx, "#6b4a2f", left + 151, y - 11, 12, 2);
+    pose.figure(ctx, pose.wife, pose.sit(t), left + 156, y, 1);
+    rect(ctx, "#fff6e0", left + 166, y - 18, 22, 3);
+    rect(ctx, "#4a2438", left + 176, y - 15, 2, 15);
+    for (const x of [169, 180]) rect(ctx, "#e0457b", left + x, y - 22, 4, 4);
+    for (let i = 0; i < 3; i++) {
+      const up = (t * 0.35 + i / 3) % 1;
+      props.heart(
+        ctx,
+        left + 172 + Math.sin(up * 7 + i) * 5,
+        y - 36 - up * 34,
+        i % 2 ? "#ffd1dc" : "#ff4f7b",
+      );
     }
   }
 
@@ -1599,6 +1687,9 @@ export function createGame({
       Object.assign(horse, { x: PADDOCK * ROOM + 84, up: 0, vy: 0, speed: 0 });
       gate = 0;
       gateOpen = false;
+      extinct = false;
+      signed = 0;
+      caught.clear();
       elapsed = 0;
       room = -1;
       rpm = 0;

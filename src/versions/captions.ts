@@ -11,44 +11,68 @@ export type Caption = {
 export const captions: Caption[] = [
   { from: 0.3, to: 1.5, lines: ["I grew up in Budapest."] },
   { from: 1.5, to: 2.5, lines: ["Then Germany."] },
-  // Zug
   {
     from: 2.5,
     to: 4,
-    lines: ["Apuja, Édesanya, Nikos", "and Tamas in Switzerland."],
+    lines: ["Then Switzerland,", "home to Apuja and Édesanya."],
   },
-  { from: 4, to: 5, lines: ["Robotics at ETH."] },
-  // Marc Brandis Consulting, Credit Suisse and Avaloq, half a second each
-  { from: 5, to: 6.5, lines: ["I built new things", "in banking."] },
-  // NBK Labs
-  { from: 6.5, to: 7.5, lines: ["Then my own company,", "with Mario."] },
-  // MCO
-  { from: 7.5, to: 8.5, lines: ["Awesome people", "around the globe."] },
-  // Motif
   {
-    from: 8.5,
-    to: 10,
-    lines: ["I build products with AI", "and fight off the bugs."],
+    from: 4,
+    to: 5.25,
+    lines: ["Mario, Pascal, Louis,", "later Nikos and Tamas."],
   },
-  // Wondr
-  { from: 10, to: 10.8, lines: ["I talk to clients. A lot."] },
-  { from: 10.83, to: 11.5, lines: ["Signed."] },
-  // Baubiber
+  { from: 5.3, to: 6.5, lines: ["They're like family."] },
+  { from: 6.5, to: 7.5, lines: ["Robotics at ETH Zurich."] },
   {
-    from: 11.5,
-    to: 12.5,
+    from: 7.5,
+    to: 9.5,
+    lines: ["My thesis in Hungary,", "where I met my wife."],
+  },
+  {
+    from: 9.5,
+    to: 10.8,
+    lines: ["I tried to build new things", "at Credit Suisse."],
+  },
+  {
+    from: 10.8,
+    to: 12,
+    lines: ["Dinosaurs don't move,", "but they do pay well."],
+  },
+  { from: 12.05, to: 13, lines: ["Then they go extinct."] },
+  {
+    from: 13,
+    to: 14.5,
+    lines: ["So I joined a fintech", "and its deal team."],
+  },
+  { from: 14.5, to: 15.5, lines: ["Then NBK Labs, with Mario."] },
+  { from: 15.5, to: 16.85, lines: ["Our wallet, Pier, sank."] },
+  {
+    from: 16.9,
+    to: 18.5,
+    lines: ["But we turned the ship", "and created Flipp."],
+  },
+  { from: 18.5, to: 19.5, lines: ["Then Motif, with Mario."] },
+  { from: 19.5, to: 21, lines: ["Alive and kicking."] },
+  { from: 21, to: 22.5, lines: ["I help others win too,", "like MCO."] },
+  { from: 22.5, to: 23.3, lines: ["I talk to clients. A lot."] },
+  { from: 23.33, to: 24.3, lines: ["Get them signed,"] },
+  { from: 24.3, to: 25.1, lines: ["get them live"] },
+  { from: 25.1, to: 26, lines: ["and keep them", "happy campers."] },
+  {
+    from: 26,
+    to: 27.5,
     lines: ["Our cottage in Hungary,", "and Arpi's natural wine."],
   },
-  { from: 12.5, to: 13.5, lines: ["Good people", "all along the way."] },
+  { from: 27.5, to: 29, lines: ["My daughter rides.", "I'm her biggest fan."] },
   {
-    from: 13.5,
-    to: 14.5,
-    lines: ["My daughter rides.", "I'm her biggest fan."],
+    from: 29,
+    to: 30.5,
+    lines: ["I love piling things up:", "surf club, boards, granola."],
   },
   {
-    from: 14.5,
-    to: 16.5,
-    lines: ["My wife and our three kids,", "in Mauritius for now."],
+    from: 30.5,
+    to: 32.5,
+    lines: ["My wife and our three kids,", "one of them a newborn."],
   },
-  { from: 16.6, to: 18, lines: ["This is just the beginning."] },
+  { from: 32.5, to: 34, lines: ["Next stop: Portugal."] },
 ];

@@ -3,7 +3,7 @@ import { work } from "./content";
 
 // Who Andras is, in one place, for the homepage and /llms.txt. Keep every claim here checkable.
 
-export const headline = "AI founder, CTO, CPO, advisor and investor";
+export const headline = "Founder, CTO, CPO, advisor and investor";
 
 /** Everything on the homepage with a picture next to it. */
 export const groups = [
@@ -19,43 +19,24 @@ export const groups = [
 ];
 
 export const intro = [
-  "For about 20 years I've built new products, mostly in finance: in banking first, then in crypto, and now with AI. I've also built for construction, HR and compliance.",
-  "I'm most useful in two situations: at the start, when the technology is new and nobody has yet agreed what the product should be, and later, when a product has slowed down and needs shaking up. Either way I'm fully engaged, and I stay until it's live and clients are using it.",
+  "For about 20 years I've worked mostly in finance: banking first, then crypto, now AI. I've also built for construction, HR and compliance.",
+  "I'm most useful at the start, when nobody has agreed what the product should be, and later, when a product has slowed down and needs shaking up. Either way, I stay until clients are using it.",
 ];
 
-/** The question everybody has now. How it works is on motifwealth.ai, in
- *  Wondr's approvals and in the posts. */
-export const whyMe = {
-  question: "Why me, when you have Claude?",
-  answer:
-    "You should have Claude. It keeps getting better, you can set it up with your company's knowledge, and I work with it every day. Your competitors have it too. The difference is which product you build with it and what you put around it. That's my work, and every better model can do more with it.",
-  reasons: [
-    {
-      field: "Knowledge graph",
-      title: "How your business connects",
-      body: "A knowledge graph records your clients, products and events, how they're linked, and the date of each fact. At Motif, every news article is broken down this way, so the AI can follow a rate decision to a bank's margins and on to one client's portfolio.",
-      href: "/blog/puzzle-pieces-falling-into-place",
-    },
-    {
-      field: "Memory",
-      title: "What it remembers, and about whom",
-      body: "What the AI learns about a client should be there next time, and should never appear in another client's answer. I keep three kinds of memory apart: what the whole market knows, what your organisation knows and what belongs to one person.",
-    },
-    {
-      field: "Harness",
-      title: "What it's allowed to do",
-      body: "The harness is everything around the model: the tools and data it can reach, what it may do alone and where a person signs off. In Wondr the AI drafts the reply, the proposal or the quarterly report, and nothing is sent or traded until a person approves it.",
-    },
-    {
-      field: "Evaluation",
-      title: "How you know it's good",
-      body: "Before you hand over more work, you need to measure how good the work is. At Motif we score the AI analyst's answers, and the same test shows what a new model is worth on the day it comes out. I also read the results myself, looking for what the test didn't think to ask.",
-      href: "/blog/red-teaming-the-agent",
-    },
-  ],
-  close:
-    "Which product to build gets decided with your clients, so that's where I spend much of my time. I talk to them a lot, and I'm often asked into sales meetings to help close.",
-} as const;
+export const how = [
+  {
+    title: "With agents",
+    body: "AI agents do much of the building with me now. I read what they produce, keep what's good and throw the rest away.",
+  },
+  {
+    title: "With teams",
+    body: "People in America, Europe, India and APAC work as one team with one backlog. I say what I think and expect the same.",
+  },
+  {
+    title: "With clients",
+    body: "I talk to them a lot, often in sales meetings. When something's stuck, I go there and sit with the people using it.",
+  },
+] as const;
 
 /** The proof behind the intro. Pier is described on pierwallet.com and the AI
  *  and 3D work in the posts. */
@@ -80,7 +61,7 @@ export const firsts = [
   {
     field: "Banking",
     title: "Inside Credit Suisse and Avaloq",
-    body: "At Credit Suisse I built a portfolio management system and mySolutions, the bank's platform for structured products. At Avaloq I built a product and service configurator.",
+    body: "At Credit Suisse I built a portfolio management system and mySolutions, the bank's platform for structured products. At Avaloq I built a product and service configurator and was part of the deal team.",
   },
 ] as const;
 
@@ -89,54 +70,28 @@ export const summary =
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "I'm Andras Hejj. For about 20 years I've built new products, mostly in finance, now with AI. I work as CTO, CPO, advisor or investor.";
+  "I'm Andras Hejj. For about 20 years I've built products people love, mostly in finance. I work as CTO, CPO, advisor or investor.";
 
 export const roles = [
   {
     id: "cto",
     title: "CTO",
-    body: "When AI is the product and the big technical choices are still open. I choose what to build on, get a first version working with a small team and say early if something won't work. It's my role today at Motif, Wondr and Flipp.",
+    body: "When the technical choices are still open. I get a first version working with a small team and say early what won't work. It's my role at Motif, Wondr and Flipp today.",
   },
   {
     id: "cpo",
     title: "CPO",
-    body: "When you have an idea or a new technology and no product yet. I put a first version in front of clients early and let their reaction decide what comes next. I've done this for wealth managers, homeowners and small Swiss companies.",
+    body: "When you have an idea or a new technology and no product yet. I put a first version in front of clients and let their reaction decide what comes next.",
   },
   {
     id: "advisor",
     title: "Advisor",
-    body: "When you need to know where AI belongs in your product, or a rollout has stalled. I advise MCO, whose compliance software more than 1,500 companies use, and I'd sooner join your client meeting than comment on slides.",
+    body: "When a rollout has stalled or you're unsure where AI fits. I advise MCO, whose compliance software more than 1,500 companies use, and I'd sooner join client meetings than comment on slides.",
   },
   {
     id: "investor",
     title: "Investor",
-    body: "When you're building something new for a client with a pressing problem. I was an early investor in Muuvr, a Zurich app that rewards people for exercising, and in Bitwala, a Berlin company that put bitcoin next to an everyday bank account. I can assess the product and the technology myself, and I'd help with both afterwards.",
-  },
-] as const;
-
-export const strengths = [
-  {
-    name: "On site",
-    body: "When something's stuck at a client, I go there, sit with the people using the product and get it resolved.",
-  },
-  {
-    name: "Client conversations",
-    body: "I talk to clients a lot, and I'm often asked into sales meetings to help close the deal. I send the security documents early, put a price and a rollout date on the table, and ask who signs.",
-    href: "/blog/go-to-market-struggles",
-  },
-  {
-    name: "Distributed teams",
-    body: "I work with teams in America, Europe, India and APAC as one team with one backlog.",
-  },
-  {
-    name: "Building with AI agents",
-    body: "I design what goes around the model: the knowledge graph, the memory, the harness and the evaluation. I've learned where agents help and where their output has to be thrown away.",
-    href: "/blog/puzzle-pieces-falling-into-place",
-  },
-  {
-    name: "Outside work",
-    body: "I took up surfboard shaping with my son. It grew into a board, a kids' surf club in Tamarin Bay, a duck with its own brand and a granola project.",
-    href: "/blog/sunset-duckies-board",
+    body: "When you're solving a client's pressing problem. I invested early in Muuvr, a Zurich app that rewards exercise, and Bitwala, the Berlin company that put bitcoin next to a bank account.",
   },
 ] as const;
 
@@ -150,20 +105,12 @@ export const sections = [
     body: "I take on an engagement where I can contribute fully, Pythagoras before and MCO now, and I build my own companies alongside it. Each company's code and data stay its own.",
   },
   {
-    title: "How I work with clients",
-    body: "I'm there from the first call to the rollout: the demo, the security questions, procurement, and on site when that helps. I send the security documents early, put a price and a rollout date on the table, and ask who signs.",
-  },
-  {
-    title: "How I work with teams",
-    body: "I work with teams in America, Europe, India and APAC as one team with one backlog. I say what I think, and I expect the same back.",
-  },
-  {
     title: "What I'm like to work with",
     body: "Intense. I move fast and like having several things in motion. I'm direct, and I'd rather hear a hard truth early than a polite one late.",
   },
   {
     title: "Home",
-    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live for now: my wife, our son, our two daughters and I, in Tamarin. We plan to be back in Europe around the end of 2027. My parents, Apuja and Édesanya, and my friends Nikos and Tamas are in Switzerland, where we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I shape surfboards with my son and cheer when my daughter rides. You'll meet them all in the game.",
+    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live for now: my wife, our son, our two daughters and I, in Tamarin. We plan to move to Portugal around the end of 2027. My parents, Apuja and Édesanya, and my friends Nikos and Tamas are in Switzerland, where we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I shape surfboards with my son and cheer when my daughter rides. You'll meet them all in the game.",
   },
 ] as const;
 

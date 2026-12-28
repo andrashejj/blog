@@ -53,7 +53,7 @@ Content lives in:
 
 ### Look
 
-One theme everywhere: the game's dusk. Colours and type are tokens in `src/styles/global.css` (deep indigo, cream text, sun yellow, teal). Jacquard 24 is for short page names, VT323 for headings and labels (it runs small, so keep it at 1rem or more), Atkinson Hyperlegible Next for anything longer than a line. Every other page opens with `public/images/sunset-band.png`, drawn with the game's own scenery code. The printable worksheets stay on white. Product pictures for the homepage are in `public/images/work/`.
+One theme everywhere: the game's dusk. Colours and type are tokens in `src/styles/global.css` (deep indigo, cream text, sun yellow, teal). Jacquard 24 is for short page names, VT323 for headings and labels (it runs small, so keep it at 1rem or more), Grenze (self-hosted, blackletter bones in a readable serif) for anything longer than a line. Every other page opens with `public/images/sunset-band.png`, drawn with the game's own scenery code. The printable worksheets stay on white, in Atkinson Hyperlegible Next. Product pictures for the homepage are in `public/images/work/`.
 
 ### Aszófő booking pages
 

@@ -1,4 +1,15 @@
-import { FAR_W, FLOOR, ROOM, type Rand, VIEW_H, arch, hills } from "./grid";
+import {
+  FAR_W,
+  FLOOR,
+  ROOM,
+  type Rand,
+  SLAB,
+  VIEW_H,
+  arch,
+  barrel,
+  bricks,
+  hills,
+} from "./grid";
 import { type Ctx, dither, limb, rect, sign } from "./pixels";
 
 // The places I grew up, studied and worked. `far` slides behind, `near` stays.
@@ -472,13 +483,6 @@ export function pierNear(ctx: Ctx) {
     rect(ctx, "#ffe9a8", x - 3, y - 58, 8, 6);
     rect(ctx, "#2f3558", x - 4, y - 60, 10, 2);
   }
-  // Pier, painted on a boat.
-  rect(ctx, "#ffffff", 74, y - 26, 48, 26);
-  for (let i = 0; i < 3; i++)
-    arch(ctx, "#8f9cc0", "#4a7ac0", 84 + i * 14, y - 9, 4, 12);
-  rect(ctx, "#3f5fd0", 70, y - 29, 56, 4);
-  plaque(ctx, "PIER", 98, y - 47, 2, "#ffd23f", "#1d2860");
-  rect(ctx, "#1d2860", 98, y - 34, 1, 6);
   // The boathouse we start in.
   rect(ctx, "#a8543c", 296, y - 54, 82, 54);
   for (let x = 296; x < 378; x += 7) rect(ctx, "#8a4034", x, y - 54, 1, 54);
@@ -496,6 +500,106 @@ export function pierNear(ctx: Ctx) {
   rect(ctx, "#fff6e0", 344, y - 31, 24, 15);
   rect(ctx, "#ffd98a", 346, y - 29, 20, 11);
   rect(ctx, "#fff6e0", 355, y - 29, 2, 11);
+}
+
+// Hungary, the summer of the thesis: a church, pastel houses, and a café that
+// stays open late.
+export function hungaryFar(ctx: Ctx, rand: Rand) {
+  dither(ctx, 0, 0, FAR_W, 116, [
+    "#3a3aa0",
+    "#8a4fb8",
+    "#e8749a",
+    "#ffab7a",
+    "#ffe09a",
+  ]);
+  for (let i = 0; i < 24; i++)
+    rect(ctx, "#ffe9ff", rand() * FAR_W, rand() * 34, 1, 1);
+  hills(ctx, 104, 20, 71, "#8a62a8", "#ab84c0");
+  for (let x = -4; x < FAR_W; x += 26) {
+    const h = 26 + rand() * 18;
+    const wall = ["#ffd98a", "#f4b8a0", "#c8dcb0", "#f0e0c8"][
+      Math.floor(rand() * 4)
+    ];
+    rect(ctx, wall, x, 122 - h, 25, h + 8);
+    for (let j = 0; j < 9; j++)
+      rect(ctx, "#a84f4a", x + j, 122 - h - j, 25 - j * 2, 1);
+    for (const up of [h - 6, h - 17])
+      for (let i = 0; i < 3; i++)
+        rect(
+          ctx,
+          rand() < 0.4 ? "#fff6c8" : "#8a5a7a",
+          x + 4 + i * 7,
+          122 - up,
+          4,
+          6,
+        );
+  }
+  for (const x of [218, 250]) {
+    rect(ctx, "#ffeac0", x, 48, 14, 74);
+    rect(ctx, "#d9b490", x + 11, 48, 3, 74);
+    disc(ctx, "#3f9a8a", x + 7, 45, 8);
+    spire(ctx, "#3f9a8a", x + 7, 38, 5, 14);
+    rect(ctx, "#8a5a7a", x + 5, 56, 4, 9);
+  }
+  rect(ctx, "#ffeac0", 230, 72, 22, 50);
+  for (let j = 0; j < 11; j++)
+    rect(ctx, "#a84f4a", 230 + j, 72 - j, 22 - j * 2, 1);
+  disc(ctx, "#8a5a7a", 241, 84, 5);
+}
+export function hungaryNear(ctx: Ctx, rand: Rand) {
+  const y = FLOOR[1];
+  // Under the street, the cellars every old town there has.
+  const stone = { wall: "#6a4450", dark: "#432b3c", light: "#8a5c60" };
+  bricks(ctx, 0, y + SLAB, ROOM, VIEW_H - y - SLAB, stone, rand);
+  for (const x of [40, 118, 284, 352]) {
+    arch(ctx, "#8a5c60", "#1d1218", x, FLOOR[2], 21, 46);
+    barrel(ctx, x - 9, FLOOR[2]);
+  }
+  // The faculty, where the thesis got written.
+  rect(ctx, "#f0dcc0", 0, y - 78, 84, 78);
+  rect(ctx, "#cdb098", 0, y - 80, 88, 4);
+  rect(ctx, "#cdb098", 0, y - 5, 84, 5);
+  for (const x of [8, 58]) {
+    arch(ctx, "#cdb098", "#ffe9a8", x + 9, y - 14, 9, 40);
+    rect(ctx, "#cdb098", x + 8, y - 54, 2, 40);
+  }
+  plaque(ctx, "THESIS", 43, y - 71, 1, "#fff6e0", "#7a2f3f");
+  // Desk, screen, and everything I'd read so far.
+  rect(ctx, "#8a5638", 26, y - 17, 40, 3);
+  for (const x of [28, 62]) rect(ctx, "#5a3a2c", x, y - 14, 2, 14);
+  rect(ctx, "#2a2438", 32, y - 31, 18, 12);
+  rect(ctx, "#8fe3cf", 34, y - 29, 14, 8);
+  rect(ctx, "#2a2438", 39, y - 19, 4, 2);
+  for (let i = 0; i < 7; i++)
+    rect(
+      ctx,
+      i % 2 ? "#ffffff" : "#d9cdb4",
+      53 + (i % 3),
+      y - 19 - i * 2,
+      10,
+      2,
+    );
+  // The café, with its awning and its lights.
+  rect(ctx, "#7a3f5a", 232, y - 66, 84, 66);
+  rect(ctx, "#ffe0a0", 240, y - 40, 26, 30);
+  rect(ctx, "#7a3f5a", 252, y - 40, 2, 30);
+  arch(ctx, "#4a2438", "#2a1624", 292, y, 10, 40);
+  for (let i = 0; i < 12; i++)
+    rect(
+      ctx,
+      i % 2 ? "#fff6e0" : "#e0457b",
+      228 + i * 8,
+      y - 52,
+      8,
+      8 + (i % 2),
+    );
+  plaque(ctx, "KÁVÉHÁZ", 274, y - 63, 1, "#ffd23f", "#4a2438");
+  for (let i = 100; i < 232; i++) {
+    const sag = y - 60 + Math.sin(((i - 100) / 132) * Math.PI) * 11;
+    rect(ctx, "#4a2438", i, sag, 1, 1);
+    if (i % 12 === 0) rect(ctx, "#fff0a8", i - 1, sag + 1, 3, 3);
+  }
+  rect(ctx, "#4a2438", 98, y - 62, 3, 62);
 }
 
 // Late, outside, everybody still there.

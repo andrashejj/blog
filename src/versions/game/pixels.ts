@@ -81,6 +81,9 @@ export function pixelLayer(width: number, height: number) {
   };
 }
 
+/** Half the width of a circle at row `j` from its middle. */
+export const arcRow = (r: number, j: number) => Math.sqrt(r * r - j * j);
+
 /** A limb: a thick line made of whole pixels, so nothing gets smoothed. */
 export function limb(
   ctx: Ctx,
@@ -131,6 +134,8 @@ const GLYPHS: Record<string, string> = {
   N: "65555",
   O: "25552",
   Ö: "50757",
+  Á: "12575",
+  É: "12747",
   P: "65644",
   Q: "25563",
   R: "65655",

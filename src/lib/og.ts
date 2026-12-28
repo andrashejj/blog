@@ -46,7 +46,7 @@ async function getFontMgr() {
       const CK = await getCanvasKit();
       const files = [
         "./public/fonts/VT323-Regular.ttf",
-        "./public/fonts/AtkinsonHyperlegibleNext.ttf",
+        "./public/fonts/Grenze-Regular.ttf",
       ];
       const datas = await Promise.all(files.map((f) => readFile(f)));
       const mgr = CK.FontMgr.FromData(
@@ -71,7 +71,7 @@ interface TextOpts {
   text: string;
   fontSize: number;
   color: RGBA;
-  font?: "VT323" | "Atkinson Hyperlegible Next";
+  font?: "VT323" | "Grenze";
   align?: "left" | "right";
   lineHeight?: number;
   maxLines?: number;
@@ -157,10 +157,10 @@ export async function renderOG(params: RenderOGParams): Promise<Buffer> {
     draw(
       {
         text: params.description,
-        fontSize: 29,
+        fontSize: 34,
         color: soft,
-        font: "Atkinson Hyperlegible Next",
-        lineHeight: 1.35,
+        font: "Grenze",
+        lineHeight: 1.2,
         maxLines: room > 100 ? 2 : 1,
       },
       104 + titleH + 18,

@@ -624,6 +624,7 @@ const painters: Record<RoomId, Painter & { over?: boolean }> = {
   germany: { far: places.germanyFar, near: places.germanyNear },
   zug: { far: switzerlandFar, near: switzerlandNear },
   eth: { far: places.zurichFar, near: places.ethNear },
+  hungary: { far: places.hungaryFar, near: places.hungaryNear },
   brandis: { far: places.zurichFar, near: places.officeNear },
   creditsuisse: { far: places.zurichFar, near: places.bankNear },
   avaloq: { far: racksFar, near: places.factoryNear },
