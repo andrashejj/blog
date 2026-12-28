@@ -128,6 +128,12 @@
   --font-mono: "VT323", ui-monospace, monospace;
 }
 
+/* One wave, twelve blocks long: as a line, and as the edge of a panel. */
+:root {
+  --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 12 3' shape-rendering='crispEdges' fill='%236a5cae'%3E%3Crect x='0' y='2' width='1' height='1'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3Crect x='2' y='1' width='1' height='1'/%3E%3Crect x='3' y='0' width='1' height='1'/%3E%3Crect x='4' y='0' width='1' height='1'/%3E%3Crect x='5' y='0' width='1' height='1'/%3E%3Crect x='6' y='0' width='1' height='1'/%3E%3Crect x='7' y='1' width='1' height='1'/%3E%3Crect x='8' y='1' width='1' height='1'/%3E%3Crect x='9' y='2' width='1' height='1'/%3E%3Crect x='10' y='2' width='1' height='1'/%3E%3Crect x='11' y='2' width='1' height='1'/%3E%3C/svg%3E");
+  --waves-surface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 12 3' shape-rendering='crispEdges' fill='%232d2560'%3E%3Crect x='0' width='1' height='3'/%3E%3Crect x='1' width='1' height='2'/%3E%3Crect x='2' width='1' height='2'/%3E%3Crect x='3' width='1' height='1'/%3E%3Crect x='4' width='1' height='1'/%3E%3Crect x='5' width='1' height='1'/%3E%3Crect x='6' width='1' height='1'/%3E%3Crect x='7' width='1' height='2'/%3E%3Crect x='8' width='1' height='2'/%3E%3Crect x='9' width='1' height='3'/%3E%3Crect x='10' width='1' height='3'/%3E%3Crect x='11' width='1' height='3'/%3E%3C/svg%3E");
+}
+
 /* ---- base ---- */
 @layer base {
   html {
@@ -144,7 +150,6 @@
     font-family: var(--font-sans);
     color: var(--color-ink);
     line-height: 1.65;
-    background-color: var(--color-paper);
     font-synthesis-weight: none;
   }
 
@@ -194,10 +199,15 @@
     color: var(--color-terracotta);
   }
 
+  /* A line of small waves, except on the worksheets. */
   hr {
     border: 0;
     height: 1px;
     background: var(--color-rule);
+  }
+  hr:not(.worksheet-container *, .exercise-collection *) {
+    height: 12px;
+    background: var(--waves) 50% 0 / 48px 12px repeat-x;
   }
 }
 
@@ -227,9 +237,143 @@
     height: 112px;
   }
 
-  .pixel-frame {
-    border: 4px solid var(--frame, var(--color-sun));
-    box-shadow: 8px 8px 0 var(--color-paper-deep);
+  /* Night falls below it: stars behind everything, standing still while the
+     page moves. The bright ones keep to the margins, away from the text. */
+  .stars,
+  .stars::after {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("/images/dusk/stars.png") 50% 0 / 800px;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  /* Faint behind the text, where a star could pass for a comma. */
+  .stars::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent calc(50% - 600px),
+      color-mix(in srgb, var(--color-paper) 60%, transparent) calc(50% - 560px)
+        calc(50% + 560px),
+      transparent calc(50% + 600px)
+    );
+  }
+  .stars::after {
+    content: "";
+    background: url("/images/dusk/stars-bright.png") 50% 0 / 600px;
+    mask-image: linear-gradient(
+      90deg,
+      #000 calc(50% - 600px),
+      transparent calc(50% - 580px) calc(50% + 580px),
+      #000 calc(50% + 600px)
+    );
+    animation: twinkle 5s steps(3) infinite alternate;
+  }
+  @keyframes twinkle {
+    to {
+      opacity: 0.35;
+    }
+  }
+
+  /* The beach after dark, at the bottom of every page. */
+  .night-beach {
+    height: 248px;
+    background: url("/images/dusk/night-beach.png") 50% 100% / 2560px 248px;
+    image-rendering: pixelated;
+  }
+
+  /* A box drawn in blocks: corners notched, a dark line around it and a
+     shadow. Pick the colour with --frame. */
+  .pixel-frame,
+  .pixel-panel {
+    --f: var(--frame, var(--color-sun));
+    --d: var(--color-paper-deep);
+    margin: 4px;
+    box-shadow:
+      var(--bevel, 0 0),
+      0 -4px 0 var(--f),
+      0 4px 0 var(--f),
+      -4px 0 0 var(--f),
+      4px 0 0 var(--f),
+      0 0 0 4px var(--d),
+      0 -8px 0 var(--d),
+      -8px 0 0 var(--d),
+      8px 12px 0 var(--d),
+      12px 8px 0 var(--d);
+  }
+  .pixel-panel {
+    --bevel: inset 4px 4px 0
+      color-mix(in srgb, var(--f) 28%, var(--color-surface)), inset -4px -4px 0
+      #231c4e;
+    background: var(--color-surface);
+  }
+
+  /* The same four colours in turn. */
+  .hues > :nth-child(4n + 2) {
+    --frame: var(--color-pine);
+  }
+  .hues > :nth-child(4n + 3) {
+    --frame: var(--color-coral);
+  }
+  .hues > :nth-child(4n) {
+    --frame: var(--color-ochre);
+  }
+
+  /* A heading that trails off into pixels. */
+  .trail {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .trail::after {
+    content: "";
+    flex: 1;
+    height: 12px;
+    background: conic-gradient(
+        var(--color-coral) 25%,
+        transparent 0 50%,
+        var(--color-coral) 0 75%,
+        transparent 0
+      )
+      0 0 / 8px 8px;
+    mask-image: linear-gradient(90deg, #000, transparent);
+  }
+
+  /* Edge to edge, with every town I've built things in along the top. */
+  .skyline {
+    position: relative;
+    padding-block: 2.5rem 4.5rem;
+    margin-top: 16rem;
+  }
+  .skyline::before,
+  .skyline::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    width: 100vw;
+    translate: -50% 0;
+    image-rendering: pixelated;
+  }
+  .skyline::before {
+    bottom: 100%;
+    height: 168px;
+    background: url("/images/dusk/skyline.png") 50% 0 / 1280px 168px;
+  }
+  /* On a phone: the towers and the crane. */
+  @media (max-width: 40rem) {
+    .skyline::before {
+      background-position-x: -660px;
+    }
+  }
+  .skyline::after {
+    inset-block: 0 -12px;
+    background: var(--waves-surface) 50% 100% / 48px 12px repeat-x,
+      linear-gradient(var(--color-surface) 0 0) 0 0 / 100% calc(100% - 12px)
+      no-repeat;
   }
 
   .eyebrow {
@@ -240,8 +384,19 @@
   }
 
   .rule-horizontal {
-    height: 1px;
-    background: var(--color-rule);
+    height: 12px;
+    background: var(--waves) 50% 0 / 48px 12px repeat-x;
+  }
+
+  /* Four stripes of the evening, under the menu. */
+  .stripes {
+    height: 8px;
+    background: linear-gradient(
+      var(--color-sun) 25%,
+      #ff8a4a 0 50%,
+      #f0507a 0 75%,
+      #7a2f92 0
+    );
   }
 
   /* ornate drop-cap for long-form prose */
@@ -307,6 +462,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .stars::after {
+      animation: none;
+    }
     .reveal {
       animation: none;
       opacity: 1;
@@ -356,7 +514,10 @@
     --color-rule: #d0d0d0;
     --color-terracotta-strong: #8a3a05;
   }
-  .sunset {
+  .sunset,
+  .stars,
+  .stripes,
+  .night-beach {
     display: none;
   }
 }

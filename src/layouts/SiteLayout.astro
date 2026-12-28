@@ -81,15 +81,16 @@ const year = new Date().getFullYear();
     {jsonLd && <script is:inline type='application/ld+json' set:html={toJsonLd(jsonLd)} />}
   </head>
   <body>
+    <div class='stars' aria-hidden='true'></div>
     <slot name='top' />
     <div class='grid min-h-dvh grid-rows-[auto_1fr_auto]'>
-      <header class='reveal reveal-1 sticky top-0 z-20 border-b border-rule bg-paper'>
+      <header class='reveal reveal-1 sticky top-0 z-20 bg-paper'>
         <div class='mx-auto flex w-[min(100%-2rem,1120px)] items-center justify-between py-3'>
           <a
             href='/'
-            class='no-rule font-title text-[2.1rem] leading-none text-sun transition hover:text-ink'
+            class='no-rule whitespace-nowrap font-title text-[2.1rem] leading-none text-sun transition hover:text-ink'
           >Andras Hejj</a>
-          <nav class='flex items-center gap-6 font-mono text-[1.35rem] text-ink'>
+          <nav class='flex items-center gap-4 sm:gap-6 font-mono text-[1.35rem] text-ink'>
             <a class='no-rule transition hover:text-terracotta' href='/blog'>Blog</a>
             <a class='no-rule transition hover:text-terracotta' href='/#about'>About</a>
             <a
@@ -103,16 +104,19 @@ const year = new Date().getFullYear();
             </a>
           </nav>
         </div>
+        <div class='stripes' aria-hidden='true'></div>
       </header>
 
-      <div>
+      <div class='overflow-x-clip'>
       {!hasTop && <div class:list={['sunset', low && 'sunset-low']} aria-hidden='true'></div>}
       <main class:list={['reveal reveal-2 mx-auto py-10 md:py-14', wide ? 'w-[min(100%-2rem,1200px)] md:w-[min(100%-4rem,1200px)]' : 'w-[min(100%-2rem,1120px)]']}>
         <slot />
       </main>
       </div>
 
-      <footer class='border-t border-rule'>
+      <footer>
+        <div class='night-beach' aria-hidden='true'></div>
+        <div class='bg-paper-deep'>
         <div class='mx-auto w-[min(100%-2rem,1120px)] py-8'>
           <div class='flex flex-col items-start justify-between gap-4 text-ink-soft md:flex-row md:items-center'>
             <div class='flex items-baseline gap-3'>
@@ -138,6 +142,7 @@ const year = new Date().getFullYear();
               </a>
             </div>
           </div>
+        </div>
         </div>
       </footer>
     </div>

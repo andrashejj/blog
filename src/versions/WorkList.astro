@@ -9,7 +9,7 @@ interface Props {
 const { jobs } = Astro.props;
 ---
 
-    <ul class='mt-10 space-y-16'>
+    <ul class='mt-10 space-y-16 hues'>
       {jobs.map((job) => (
           <li class='work grid items-center gap-6 md:grid-cols-2 md:gap-12'>
             <a
@@ -61,10 +61,12 @@ const { jobs } = Astro.props;
 
 <style>
   .shot > * {
+    margin: 0;
     transition: transform 160ms steps(4);
   }
   .shot:hover > * {
     transform: translate(4px, 4px);
+    --frame: var(--color-ink);
   }
   @media (min-width: 48rem) {
     .work:nth-child(even) .shot {

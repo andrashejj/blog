@@ -19,6 +19,7 @@ import {
 
 const posts = await getAllPostMeta();
 const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
+const trail = `trail ${h2}`;
 ---
 
 <SiteLayout
@@ -47,10 +48,10 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
       </div>
     </header>
 
-    <h2 class:list={["mt-20", h2]}>{own.title}</h2>
+    <h2 class:list={["mt-20", trail]}>{own.title}</h2>
     <WorkList jobs={own.jobs} />
 
-    <section class='mt-24 border-4 border-sun bg-surface p-5 md:p-10'>
+    <section class='skyline'>
       <h2 class={h2}>How I build</h2>
       <ul class='mt-8 grid gap-x-12 gap-y-8 md:grid-cols-3'>
         {
@@ -67,13 +68,13 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
     {
       others.map(({ title, jobs }) => (
         <>
-          <h2 class:list={["mt-24", h2]}>{title}</h2>
+          <h2 class:list={["mt-24", trail]}>{title}</h2>
           <WorkList jobs={jobs} />
         </>
       ))
     }
 
-    <h2 class:list={["mt-24", h2]}>More about me</h2>
+    <h2 class:list={["mt-24", trail]}>More about me</h2>
     <div class='mt-8 grid gap-x-14 gap-y-12 md:grid-cols-2'>
       {
         sections.map(({ title, body }) => (
@@ -85,17 +86,17 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
       }
     </div>
 
-    <h2 class:list={["mt-24", h2]}>What I write about</h2>
+    <h2 class:list={["mt-24", trail]}>What I write about</h2>
     <ul class='mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3'>
       {posts.slice(0, 3).map((post) => <li><PostCard post={post} /></li>)}
     </ul>
     <p class='mt-10 text-xl'><a href='/blog'>All {posts.length} posts</a></p>
 
-    <h2 class:list={["mt-24", h2]}>How I can help</h2>
-    <ul class='mt-8 grid gap-5 sm:grid-cols-2'>
+    <h2 class:list={["mt-24", trail]}>How I can help</h2>
+    <ul class='mt-8 grid gap-7 sm:grid-cols-2 hues'>
       {
         roles.map((role) => (
-          <li class='border-4 border-rule bg-surface p-5 md:p-6'>
+          <li class='pixel-panel p-6 md:p-7'>
             <h3 class='text-[2rem] leading-none text-pine'>{role.title}</h3>
             <p class='mt-2'>{role.body}</p>
           </li>
@@ -103,7 +104,7 @@ const h2 = "text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-sun";
       }
     </ul>
 
-    <h2 class:list={["mt-24", h2]}>Let's talk</h2>
+    <h2 class:list={["mt-24", trail]}>Let's talk</h2>
     <p class='mt-6 max-w-[60ch] text-xl leading-relaxed'>
       Tell me what you're building and what's stuck. Two sentences are enough. I'm at{" "}
       <a href={`mailto:${site.email}`}>{site.email}</a> and on{" "}

@@ -12,7 +12,7 @@ const series = post.series ? seriesRegistry[post.series] : undefined;
 ---
 
 <article class='group relative flex h-full flex-col'>
-  <a href={post.routePath} class='no-rule block overflow-hidden border-4 border-rule bg-surface transition-colors group-hover:border-sun'>
+  <a href={post.routePath} class='no-rule block pixel-frame bg-surface [--frame:var(--color-rule)] group-hover:[--frame:var(--color-sun)]'>
     <div class='aspect-[5/4] overflow-hidden'>
       <img
         src={post.coverImage}
