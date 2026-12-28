@@ -1,0 +1,74 @@
+---
+import PixelIcon from "./PixelIcon.astro";
+import type { work } from "./content";
+
+// Companies and projects, each with its picture, on alternating sides.
+interface Props {
+  jobs: (typeof work)[number][];
+}
+const { jobs } = Astro.props;
+---
+
+    <ul class='mt-10 space-y-16'>
+      {jobs.map((job) => (
+          <li class='work grid items-center gap-6 md:grid-cols-2 md:gap-12'>
+            <a
+              href={job.href}
+              target='_blank'
+              rel='noopener'
+              class='no-rule shot block'
+              aria-label={job.name}
+            >
+              {job.image ? (
+                <img
+                  src={job.image}
+                  alt={job.alt}
+                  width='1280'
+                  height='720'
+                  loading='lazy'
+                  class='pixel-frame block h-auto w-full'
+                />
+              ) : (
+                <span class='pixel-frame grid aspect-video place-items-center bg-paper-deep'>
+                  <PixelIcon href={job.href} class='h-3/5 w-auto' />
+                </span>
+              )}
+            </a>
+            <div>
+              <h3 class='flex items-center gap-3 text-[2.4rem] leading-none'>
+                {"logo" in job ? (
+                  <img src={job.logo} alt='' width='144' height='144' loading='lazy' class='size-14 rounded-full' />
+                ) : (
+                  <PixelIcon href={job.href} />
+                )}
+                <a
+                  href={job.href}
+                  target='_blank'
+                  rel='noopener'
+                  class='no-rule text-ink hover:text-sun'
+                >
+                  {job.name}
+                </a>
+              </h3>
+              <p class='mt-3'>
+                {job.body}
+                {"post" in job && <a class='whitespace-nowrap' href={job.post}>Read more</a>}
+              </p>
+            </div>
+          </li>
+        ))}
+    </ul>
+
+<style>
+  .shot > * {
+    transition: transform 160ms steps(4);
+  }
+  .shot:hover > * {
+    transform: translate(4px, 4px);
+  }
+  @media (min-width: 48rem) {
+    .work:nth-child(even) .shot {
+      order: 1;
+    }
+  }
+</style>

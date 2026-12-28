@@ -5,63 +5,37 @@ import { work } from "./content";
 
 export const headline = "Founder, CTO, CPO, advisor and investor";
 
+type Kind = (typeof work)[number]["kind"];
+const group = (title: string, kind: Kind) => ({
+  title,
+  jobs: work.filter((job) => job.kind === kind),
+});
+
 /** Everything on the homepage with a picture next to it. */
-export const groups = [
-  {
-    title: "Who I work with",
-    jobs: work.filter((job) => job.kind === "engagement"),
-  },
-  { title: "What I build", jobs: work.filter((job) => job.kind === "own") },
-  {
-    title: "What I do by the sea",
-    jobs: work.filter((job) => job.kind === "hobby"),
-  },
+export const own = group("What I build", "own");
+export const others = [
+  group("Who I work with", "engagement"),
+  group("What I do by the sea", "hobby"),
 ];
 
 export const intro = [
   "For about 20 years I've worked mostly in finance: banking first, then crypto, now AI. I've also built for construction, HR and compliance.",
-  "I'm most useful at the start, when nobody has agreed what the product should be, and later, when a product has slowed down and needs shaking up. Either way, I stay until clients are using it.",
+  "I'm most useful at the start, when nobody has agreed what the product should be, and later, when a product has slowed down and needs shaking up. Either way, I stay until clients are genuinely happy.",
 ];
 
+/** The way a forward deployed engineer works: at the client, not from afar. */
 export const how = [
   {
+    title: "With clients",
+    body: "I work as a forward deployed engineer. I go to the client, sit with the people who'll use the product, and build it around how they really work.",
+  },
+  {
     title: "With agents",
-    body: "AI agents do much of the building with me now. I read what they produce, keep what's good and throw the rest away.",
+    body: "AI agents do much of the building with me, so a client can try an idea soon after we've talked about it. I check the work before they see it.",
   },
   {
     title: "With teams",
-    body: "People in America, Europe, India and APAC work as one team with one backlog. I say what I think and expect the same.",
-  },
-  {
-    title: "With clients",
-    body: "I talk to them a lot, often in sales meetings. When something's stuck, I go there and sit with the people using it.",
-  },
-] as const;
-
-/** The proof behind the intro. Pier is described on pierwallet.com and the AI
- *  and 3D work in the posts. */
-export const firsts = [
-  {
-    field: "AI in finance",
-    title: "An investment team made of AI",
-    body: "At Motif, AI desks from macro to risk read the news every hour. When something happens, each client hears what it means for the investments they hold, with the sources.",
-    href: "/blog/puzzle-pieces-falling-into-place",
-  },
-  {
-    field: "3D in construction",
-    title: "Walk around a kitchen in another country",
-    body: "In Baubiber you scan a room with your phone, and a contractor abroad can walk around it in a browser before quoting.",
-    href: "/blog/gaussian-splatting-in-baubiber",
-  },
-  {
-    field: "Crypto",
-    title: "A wallet with no secret phrase to lose",
-    body: "At NBK Labs we built Pier, a crypto wallet other companies could put inside their own apps. People kept full control of what they owned, and could still get back in after losing their phone.",
-  },
-  {
-    field: "Banking",
-    title: "Inside Credit Suisse and Avaloq",
-    body: "At Credit Suisse I built a portfolio management system and mySolutions, the bank's platform for structured products. At Avaloq I built a product and service configurator and was part of the deal team.",
+    body: "What I learn at one client goes back into the product, so the next one gets it too. The teams are in America, Europe, India and APAC, and share one backlog.",
   },
 ] as const;
 
@@ -98,7 +72,7 @@ export const roles = [
 export const sections = [
   {
     title: "Background",
-    body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I started my own companies. With Mario Leoni I co-founded NBK Labs, where we built Pier and now Flipp, and Motif.",
+    body: "I studied robotics at ETH Zurich. At Credit Suisse I built a portfolio management system and mySolutions, the bank's platform for structured products. At Avaloq I built a product and service configurator and was part of the deal team. Then I started my own companies. With Mario Leoni I co-founded NBK Labs, where we built Pier, a crypto wallet with no secret phrase to lose, and now Flipp. We co-founded Motif too.",
   },
   {
     title: "How the companies fit together",
@@ -141,7 +115,7 @@ const person = {
   email: `mailto:${site.email}`,
   jobTitle: ["Founder", "CTO", "CPO", "Advisor", "Investor"],
   description: summary,
-  affiliation: groups.flatMap((group) => group.jobs.map(organization)),
+  affiliation: work.map(organization),
   alumniOf: {
     "@type": "CollegeOrUniversity",
     name: "ETH Zurich",

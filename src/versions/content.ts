@@ -18,7 +18,8 @@ export const work = [
     image: "/images/work/motif.webp",
     alt: "Three Motif cards: a morning market brief, a share price with its thesis, and a client's portfolio",
     href: "https://motifwealth.ai/",
-    body: "I co-founded it with Mario Leoni in December 2024, and I'm the CTO. Banks, brokers and wealth managers can put it in their own app, so each client hears what changed in their portfolio and why, with the sources. It covers around 100,000 securities.",
+    body: "I co-founded it with Mario Leoni in December 2024, and I'm the CTO. Banks, brokers and wealth managers can put it in their own app, so each client hears what changed in their portfolio and why, with the sources. AI desks from macro to risk read the news every hour, across around 100,000 securities.",
+    post: "/blog/puzzle-pieces-falling-into-place",
   },
   {
     name: "Wondr Wealth",
@@ -34,7 +35,8 @@ export const work = [
     image: "/images/work/baubiber.webp",
     alt: "The Baubiber website, with Bobo the beaver next to a chat about a dripping tap",
     href: "https://baubiber.com/",
-    body: "I started it after weeks of unanswered messages to architects about our cottage at Lake Balaton. You describe the repair, add a few photos, and compare quotes from verified contractors. It's live in Mönchengladbach, Germany, and more cities will follow.",
+    body: "I started it after weeks of unanswered messages to architects about our cottage at Lake Balaton. You describe the repair, add a few photos, and compare quotes from verified contractors. You can also scan a room with your phone, and a contractor abroad can walk around it in 3D before quoting. It's live in Mönchengladbach, Germany, and more cities will follow.",
+    post: "/blog/gaussian-splatting-in-baubiber",
   },
   {
     name: "Flipp",

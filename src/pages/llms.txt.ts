@@ -1,13 +1,20 @@
 import { getAllPostMeta } from "../lib/content";
 import { site } from "../lib/site";
 import {
-  firsts,
-  groups,
   how,
+  others,
+  own,
   roles,
   sections,
   summary,
 } from "../versions/profile";
+
+const list = ({ title, jobs }: typeof own) => [
+  `## ${title}`,
+  "",
+  ...jobs.map((job) => `- [${job.name}](${job.href}): ${job.body}`),
+  "",
+];
 
 // A plain-text brief for AI assistants, in the llms.txt format.
 export async function GET() {
@@ -19,24 +26,12 @@ export async function GET() {
     "",
     `Contact: ${site.email}, ${site.social.linkedin}`,
     "",
+    ...list(own),
     "## How I build",
     "",
     ...how.map((item) => `- ${item.title}: ${item.body}`),
     "",
-    "## What I built while it was new",
-    "",
-    ...firsts.map((item) => `- ${item.field}: ${item.title}. ${item.body}`),
-    "",
-    ...groups.flatMap(({ title, jobs }) => [
-      `## ${title}`,
-      "",
-      ...jobs.map((job) => `- [${job.name}](${job.href}): ${job.body}`),
-      "",
-    ]),
-    "## How I can help",
-    "",
-    ...roles.map((role) => `- ${role.title}: ${role.body}`),
-    "",
+    ...others.flatMap(list),
     "## More about me",
     "",
     ...sections.flatMap(({ title, body }) => [`### ${title}`, "", body, ""]),
@@ -46,6 +41,10 @@ export async function GET() {
       (post) =>
         `- [${post.title}](${site.url}${post.routePath}): ${post.summary}`,
     ),
+    "",
+    "## How I can help",
+    "",
+    ...roles.map((role) => `- ${role.title}: ${role.body}`),
     "",
   ];
   return new Response(lines.join("\n"), {
