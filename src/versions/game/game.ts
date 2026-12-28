@@ -23,6 +23,23 @@ import {
   themeAt,
   tileAt,
 } from "./level";
+import {
+  BALL,
+  CLINKED,
+  CLINKS,
+  FIVES,
+  FRIENDS,
+  type Five,
+  GOAL,
+  OTHERS,
+  PILED,
+  ROBOT,
+  SEAT,
+  SPOTS,
+  type SpotId,
+  TOUCH,
+  WOKEN,
+} from "./meets";
 import { type Ctx, limb, rect, sign } from "./pixels";
 import * as props from "./props";
 import { createSurf } from "./surf";
@@ -36,9 +53,12 @@ type Mode =
   | "climb"
   | "drink"
   | "strike"
+  | "sit"
   | "hurt"
   | "land"
   | "won";
+/** Anything with an action to it. */
+type Doable = Five | SpotId | "ball" | "cheer";
 type Debris = {
   x: number;
   y: number;
@@ -109,12 +129,15 @@ export function createGame({
   canvas,
   say,
   synth,
+  button,
   onRoom,
   onWin,
 }: {
   canvas: HTMLCanvasElement;
   say: (text: string, link?: Link) => void;
   synth: Synth;
+  /** What the player presses to do something, in capitals. */
+  button: () => string;
   onRoom: (title: string) => void;
   onWin: (result: Result) => void;
 }) {
@@ -181,11 +204,29 @@ export function createGame({
   /** When the client signed. */
   let signed = 0;
   const caught = new Set<(typeof COINS)[number]>();
+  /** When each high five landed. */
+  const fived = new Map<Five, number>();
+  /** How often each thing in a room has been done, and when last. */
+  const done: Partial<Record<SpotId, { times: number; at: number }>> = {};
+  const ball = { x: BALL, y: FLOOR[1], vx: 0, vy: 0, turn: 0, lost: 0 };
+  /** What's within reach right now. */
+  let spot: Doable | null = null;
+  let gesture: { kind: "five" | "hug" | "kick" | "cheer"; until: number } = {
+    kind: "five",
+    until: 0,
+  };
+  /** Somebody you touched: he walks over and says hello. */
+  let errand: { what: Doable; x: number } | null = null;
+  /** People who were waved at from too far away. */
+  const waved = new Map<Five, number>();
+  const hearts: { x: number; y: number; t: number }[] = [];
   let clock = 0;
   let elapsed = 0;
   let entered = 0;
   let room = -1;
   let near: Thing | null = null;
+  /** A sign that had to wait its turn behind something to do. */
+  let unread: Thing | null = null;
   let checkpoint = { ...start };
   let flash = 0;
   let flashColour = "#ffffff";
@@ -328,7 +369,20 @@ export function createGame({
   }
 
   function ground() {
-    const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    let way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (way || pressed.up || pressed.act) errand = null;
+    if (errand) {
+      const to = errand.what === "ball" ? room * ROOM + ball.x - 12 : errand.x;
+      if (Math.abs(to - p.x) < 5) {
+        const { what } = errand;
+        errand = null;
+        p.vx = 0;
+        if (what !== "ball" || Math.abs(ball.x - (p.x - room * ROOM)) < 17)
+          meet(what);
+        return;
+      }
+      way = Math.sign(to - p.x);
+    }
     const goal = way * RUN * (1 + rpm * 0.5);
     p.vx += Math.max(-10, Math.min(10, goal - p.vx));
     if (way) p.dir = way as 1 | -1;
@@ -389,7 +443,286 @@ export function createGame({
       }
       return;
     }
-    if (pressed.act) act();
+    if (pressed.act) {
+      if (spot) meet(spot);
+      else act();
+    }
+  }
+
+  const times = (id: SpotId) => done[id]?.times ?? 0;
+  const since = (id: SpotId) => clock - (done[id]?.at ?? -99);
+
+  function love(x: number, y: number, count: number) {
+    for (let i = 0; i < count; i++)
+      hearts.push({
+        x: x + (Math.random() - 0.5) * count * 5,
+        y: y + (Math.random() - 0.5) * count * 2,
+        t: -i * 0.07,
+      });
+  }
+
+  /** Does whatever there is to do here. He keeps running unless it takes two
+   *  to sit down. */
+  function meet(what: Doable) {
+    const show = (kind: typeof gesture.kind, length: number) => {
+      gesture = { kind, until: clock + length };
+    };
+    if (typeof what === "object") {
+      fived.set(what, clock);
+      show("five", 0.3);
+      const x = what.x + roomAt(what.room) * ROOM;
+      // Standing still, face each other. Mid-run, just slap it.
+      if (Math.abs(p.vx) < 30) {
+        const side = p.x > x + 6 ? -1 : 1;
+        p.x = x - 14 * side;
+        p.dir = side;
+      }
+      burst((p.x + x) / 2, p.y - 40, ["#ffffff", "#ffd23f"], 12);
+      synth.hiss(0.05, 0.3, 1800);
+      const met = [...fived.keys()].filter(({ room }) => room === what.room);
+      synth.jingle([74 + met.length, 81 + met.length], 0.05);
+      if (what.room === "people" && met.length === FRIENDS) {
+        for (const five of met)
+          burst(
+            five.x + roomAt("people") * ROOM,
+            p.y - 50,
+            ["#ffd23f", "#e0457b", "#19b5a5", "#ffffff"],
+            22,
+          );
+        synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.07);
+        say(`All ${FRIENDS}. They're like family.`);
+      } else if (what.room === "people")
+        say(`High five, ${what.name}. ${met.length} of ${FRIENDS}.`);
+      else say(what.name ? `High five, ${what.name}.` : "High five.");
+      return;
+    }
+    if (what === "ball") {
+      show("kick", 0.22);
+      const way = ball.x < p.x - 5 ? -1 : 1;
+      p.dir = way;
+      // Two reach the goal: a high one to the gap, then a low one across it.
+      const shot = way > 0 && ball.x > 205;
+      ball.vx = way * (shot ? 205 : 135);
+      ball.vy = shot ? -150 : -215;
+      synth.sweep(190, 70, 0.1, 0.3);
+      return;
+    }
+    if (what === "cheer") {
+      show("cheer", 0.7);
+      if (horse.up === 0) horse.vy = 112;
+      love(horse.x, FLOOR[1] - 62, 3);
+      synth.jingle([74, 78, 81], 0.06);
+      say("She heard me.");
+      return;
+    }
+    const n = times(what);
+    done[what] = { times: n + 1, at: clock };
+    if (what === "hug") {
+      show("hug", 0.8);
+      p.vx = 0;
+      p.x = roomAt("zug") * ROOM + 46;
+      p.dir = 1;
+      love(roomAt("zug") * ROOM + 81, FLOOR[1] - 48, 7);
+      synth.jingle([69, 74, 78], 0.1);
+      say("Szia, Apuja. Szia, Édesanya.");
+    } else if (what === "robot") {
+      synth.jingle([93, 86, 98], 0.05);
+      say(ROBOT[n % ROBOT.length]);
+    } else if (what === "wake") {
+      synth.sweep(90, 45, 0.5, 0.3);
+      shake = 0.12;
+      say(WOKEN[Math.min(n, WOKEN.length - 1)]);
+    } else if (what === "pile") {
+      const x = BEACH * ROOM + 176;
+      if (n < PILED.length) {
+        synth.jingle([69 + n * 4, 74 + n * 4], 0.05);
+        say(PILED[n]);
+      } else {
+        done.pile = { times: 0, at: clock };
+        shake = 0.4;
+        for (let i = 0; i < 5; i++)
+          burst(
+            x + (Math.random() - 0.5) * 30,
+            FLOOR[1] - 20 - i * 16,
+            ["#ff7a2b", "#19b5a5", "#e0457b", "#ffd23f", "#fff6e0"],
+            24,
+          );
+        synth.hiss(0.4, 0.3, 700);
+        say("It didn't hold. We start again.");
+      }
+    } else {
+      // The table: the first press sits down, the rest clink.
+      done.table = { times: n, at: -99 };
+      p.x = roomAt("hungary") * ROOM + SEAT;
+      p.vx = 0;
+      p.dir = -1;
+      enter("sit");
+      say("Space to clink glasses.");
+    }
+  }
+
+  /** Level ground all the way there. */
+  function clear(x: number) {
+    const [from, to] = [colOf(p.x), colOf(x)].sort((a, b) => a - b);
+    for (let col = from; col <= to; col++)
+      if (!solid(1, col) || wall(1, col) || "sf".includes(tileAt(1, col)))
+        return false;
+    return rowOf(p.y) === 1;
+  }
+
+  type Touched = Doable | { hello: number };
+  /** Who or what is at this point in the room. */
+  function under(x: number, y: number): Touched | null {
+    const id = ROOMS[room]?.id;
+    const up = FLOOR[1] - y;
+    if (id === "eth") {
+      const dog = 150 + Math.sin(clock * 0.35) * 70;
+      if (Math.abs(x - dog) < 24 && Math.abs(y - FLOOR[2] + 14) < 18)
+        return "robot";
+    }
+    if (up < -4 || up > 110) return null;
+    if (id === "budapest" && ball.lost <= 0)
+      if (Math.abs(x - ball.x) < 10 && Math.abs(y - ball.y + 4) < 12)
+        return "ball";
+    if (id === "paddock")
+      if (Math.abs(x - horse.x + room * ROOM) < 26 && up < horse.up + 62)
+        return "cheer";
+    const at = SPOTS.find((s) => {
+      const [from, to, high] = TOUCH[s.id];
+      return s.room === id && x > from && x < to && up < high;
+    });
+    if (at && !(at.id === "wake" && extinct)) return at.id;
+    if (up > 54) return null;
+    const by = <T extends { room: RoomId; x: number }>(list: T[]) =>
+      list
+        .filter((one) => one.room === id && Math.abs(one.x - x) < 14)
+        .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    const five = by(FIVES);
+    if (five && (id !== "wondr" || (signed && clock - signed > 1.75)))
+      return five;
+    const other = by(OTHERS);
+    return other ? { hello: other.x } : null;
+  }
+
+  /** A finger on somebody. True if there was somebody there. */
+  function touch(x: number, y: number) {
+    const what = under(x, y);
+    if (!what) return false;
+    if (typeof what === "object" && "hello" in what) {
+      love(room * ROOM + what.hello, FLOOR[1] - 46, 3);
+      synth.jingle([74, 81], 0.06);
+      return true;
+    }
+    if (p.mode === "sit") {
+      if (what === "table") pressed.act = true;
+      return true;
+    }
+    if (p.mode !== "ground") return true;
+    if (what === "robot" || what === "wake" || what === "pile") {
+      if (since(what) > 0.5) meet(what);
+      return true;
+    }
+    if (what === "cheer" || what === spot) {
+      meet(what);
+      return true;
+    }
+    const left = room * ROOM;
+    const goal =
+      typeof what === "object"
+        ? what.x + (p.x - left > what.x + 8 ? 14 : -14)
+        : what === "ball"
+          ? ball.x - 12
+          : what === "table"
+            ? SEAT
+            : (SPOTS.find(({ id }) => id === what)?.x ?? p.x - left);
+    if (!keys.left && !keys.right && clear(left + goal)) {
+      errand = { what, x: left + goal };
+      return true;
+    }
+    // Too far to walk over, so it's a wave.
+    if (typeof what === "object") {
+      waved.set(what, clock);
+      love(left + what.x, FLOOR[1] - 50, 3);
+    } else if (what !== "ball") love(left + x, FLOOR[1] - 46, 3);
+    synth.jingle([74, 81], 0.06);
+    return true;
+  }
+
+  function sitting() {
+    if (keys.left || keys.right || pressed.up) {
+      enter("ground");
+      return;
+    }
+    if (!pressed.act || since("table") < 0.45) return;
+    const n = times("table");
+    done.table = { times: n + 1, at: clock };
+    const x = roomAt("hungary") * ROOM + 177;
+    burst(x, p.y - 32, ["#ffffff", "#ffd23f"], 6);
+    synth.jingle([98, 103], 0.04);
+    love(x, p.y - 48, n + 1 >= CLINKS ? 16 : 2 + n * 2);
+    if (n + 1 === CLINKS) synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
+    if (n < CLINKS) say(CLINKED[n]);
+  }
+
+  function roll() {
+    if (ball.lost > 0) {
+      ball.lost -= STEP;
+      if (ball.lost <= 0)
+        Object.assign(ball, { x: BALL, y: FLOOR[1] - 60, vx: 0, vy: 0 });
+      return;
+    }
+    const before = ball.y;
+    ball.vy += GRAVITY * STEP;
+    ball.x += ball.vx * STEP;
+    ball.y += ball.vy * STEP;
+    ball.turn += (ball.vx * STEP) / 5;
+    if (ball.x < 8) {
+      ball.x = 8;
+      ball.vx = Math.abs(ball.vx) * 0.6;
+    }
+    const floor = FLOOR[1];
+    if (before <= floor && ball.y >= floor && solid(1, colOf(ball.x))) {
+      ball.y = floor;
+      ball.vy = ball.vy > 60 ? -ball.vy * 0.5 : 0;
+      ball.vx *= ball.vy ? 0.45 : 0.9;
+    }
+    if (ball.x > GOAL + 6) {
+      const scored = ball.y > floor - 32;
+      ball.lost = 1.2;
+      if (!scored) return;
+      burst(ball.x, floor - 20, ["#ffffff", "#ffd23f", "#7bd13c"], 60);
+      shake = 0.2;
+      synth.jingle([74, 78, 81, 86], 0.07);
+      say("Goal!");
+    } else if (ball.y > FLOOR[2]) {
+      // Down the hole. Somebody throws it back up.
+      ball.lost = 0.8;
+    }
+  }
+
+  /** The nearest thing to do from here. */
+  function seek(): Doable | null {
+    if (rowOf(p.y) !== 1 || near?.kind === "potion") return null;
+    const rival = foes.find((f) => f.thing === near);
+    if (rival && rival.x - p.x < 60) return null;
+    const id = ROOMS[room]?.id;
+    const x = p.x - room * ROOM;
+    if (id === "budapest" && !ball.lost && ball.y > FLOOR[1] - 14)
+      if (Math.abs(ball.x - x) < 17) return "ball";
+    if (id === "paddock" && !(near && opens(near))) {
+      // Leave the button alone in front of a fence: on a phone it's the jump.
+      const col = colOf(p.x);
+      if (![0, 1, 2].some((i) => tileAt(1, col + i) === "f")) return "cheer";
+    }
+    const five = FIVES.filter(
+      (f) => f.room === id && !fived.has(f) && Math.abs(f.x - x) < 15,
+    ).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    if (five && (id !== "wondr" || (signed && clock - signed > 1.75)))
+      return five;
+    const at = SPOTS.find((s) => s.room === id && Math.abs(s.x - x) < s.reach);
+    if (!at || (at.id === "wake" && extinct)) return null;
+    if (since(at.id) < 0.5) return null;
+    return at.id;
   }
 
   function act() {
@@ -649,9 +982,25 @@ export function createGame({
     // Anything you can touch comes before something to read.
     // Running in, let the room's own line stand for a moment first.
     if (clock - entered > 1.4 || Math.abs(p.vx) < 30) found ??= board;
-    if (found === near) return;
+    const was = spot;
+    if (found === near) {
+      spot = seek();
+      if (spot && spot !== was) invite();
+      if (unread && !spot && clock > gesture.until + 1.2) {
+        say(unread.text, linkOf(unread));
+        unread = null;
+      }
+      return;
+    }
+    unread = null;
     near = found;
+    spot = seek();
+    if (spot && spot !== was) invite();
     if (!found) return;
+    if (spot && opens(found)) {
+      unread = found;
+      return;
+    }
     if (found.kind === "end") {
       p.vx = 0;
       enter("won");
@@ -661,6 +1010,21 @@ export function createGame({
       return;
     }
     say(found.text, opens(found) ? linkOf(found) : undefined);
+  }
+
+  /** Says what the button does here, once the room's own line has had its
+   *  moment. High fives explain themselves after the first. */
+  function invite() {
+    if (clock - entered < 1.4 && Math.abs(p.vx) > 30) return;
+    if (typeof spot === "object") {
+      if (!fived.size) say("Space to high-five.");
+    } else if (spot === "ball") say("Space to kick it.");
+    else if (spot === "cheer") {
+      if (gesture.kind !== "cheer") say("Space to cheer her on.");
+    } else {
+      const at = SPOTS.find(({ id }) => id === spot);
+      if (at && !times(at.id)) say(at.text);
+    }
   }
 
   function enterRoom(next: number) {
@@ -726,6 +1090,7 @@ export function createGame({
     else if (p.mode === "climb") climb();
     else if (p.mode === "drink" && p.t > 0.7) finishDrink();
     else if (p.mode === "strike") strike();
+    else if (p.mode === "sit") sitting();
     else if (p.mode === "land" && p.t > 0.2) enter("ground");
     else if (p.mode === "hurt") {
       p.vx *= 0.92;
@@ -770,6 +1135,9 @@ export function createGame({
     }
     updateFoes();
     if (room === PADDOCK) canter();
+    if (room === 0) roll();
+    for (const heart of hearts) heart.t += STEP;
+    while (hearts.length && hearts[0].t > 1.6) hearts.shift();
 
     if (redline() && Math.abs(p.vx) > 60 && Math.floor(clock * 60) % 4 === 0) {
       ghosts.push({
@@ -819,6 +1187,13 @@ export function createGame({
   }
 
   function pickPose(t: number): pose.Pose {
+    if (p.mode === "sit") return pose.seated(t, since("table") < 0.3);
+    if (clock < gesture.until && p.mode === "ground") {
+      if (gesture.kind === "hug") return pose.hug;
+      if (gesture.kind === "kick") return pose.kick;
+      if (gesture.kind === "cheer") return pose.cheer(t);
+      return pose.five(Math.abs(p.vx) > 18 ? pose.run(p.phase) : pose.idle(t));
+    }
     if (p.mode === "air")
       return p.vy < 90 && Math.abs(p.vx) > 40 ? pose.leap : pose.fall;
     if (p.mode === "climb") return p.t < 0.4 ? pose.hang : pose.crouch;
@@ -904,26 +1279,36 @@ export function createGame({
     tiles(here, beat);
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
-    if (id === "eth") robots(left, t);
+    if (id === "budapest") {
+      props.goal(ctx, left + GOAL);
+      if (ball.lost <= 0) props.ball(ctx, left + ball.x, ball.y, ball.turn);
+    }
+    if (id === "eth") {
+      props.console(ctx, left + 114, since("robot") < 0.25);
+      robots(left, t);
+    }
     if (id === "creditsuisse") {
       ticker(left, t);
       if (extinct) props.fossil(ctx, left + 160);
-      else props.dinosaur(ctx, left + 160, t);
+      else props.dinosaur(ctx, left + 160, t, since("wake") < 1.3);
     }
     if (id === "hungary") terrace(left, t);
-    if (id === "tamarin") props.pile(ctx, left + 176, t);
+    if (id === "tamarin") props.pile(ctx, left + 176, t, times("pile"));
     if (id === "avaloq") {
       rail(left, t);
       for (const coin of COINS)
         if (!caught.has(coin)) props.coin(ctx, coin.x, coin.y, t + coin.x);
     }
-    if (mario && id === "nbk") named(mario, left + 282, pose.wave(t));
-    if (mario && id === "motif") named(mario, left + 214, pose.wave(t));
+    if (mario && id === "nbk")
+      named(mario, left + 304, greet("nbk", 0, pose.wave(t)));
+    if (mario && id === "motif")
+      named(mario, left + 214, greet("motif", 0, pose.wave(t)));
     if (id === "people")
       pose.people.forEach((person, i) => {
         const x = left + 30 + i * 36;
         const greets = Math.abs(p.x - x) < 80;
-        named(person, x, greets ? pose.wave(t + i) : pose.idle(t + i * 1.3));
+        const stance = greets ? pose.wave(t + i) : pose.idle(t + i * 1.3);
+        named(person, x, greet("people", i, stance));
       });
     if (id === "mco") crew(left, t);
     if (id === "zug") zug(left, t);
@@ -958,7 +1343,14 @@ export function createGame({
       const x = left + 236;
       props.camp(ctx, x, since, t);
       if (since > 1.75)
-        pose.figure(ctx, pose.prospect, pose.cheer(t), x + 6, FLOOR[1], -1);
+        pose.figure(
+          ctx,
+          pose.prospect,
+          greet("wondr", 0, pose.cheer(t)),
+          x + 6,
+          FLOOR[1],
+          -1,
+        );
     }
 
     for (const ghost of ghosts) {
@@ -992,6 +1384,7 @@ export function createGame({
         // A red pen for the code, a contract for the prospect.
         armed ? (id === "wondr" ? "#ffd23f" : "#ff3b3b") : undefined,
       );
+      if (p.mode === "sit") glass(hand[0] - 2, hand[1] - 6);
       if (armed && id === "wondr") {
         rect(ctx, "#ffffff", hand[0] + p.dir * 5 - 4, hand[1] - 6, 8, 10);
         for (let i = 0; i < 3; i++)
@@ -1006,6 +1399,15 @@ export function createGame({
       }
     }
     for (const bit of debris) rect(ctx, bit.colour, bit.x, bit.y, 2, 2);
+    for (const { x, y, t: age } of hearts)
+      if (age > 0)
+        props.heart(
+          ctx,
+          x + Math.sin(age * 5 + x) * 4,
+          y - age * 32,
+          Math.floor(x) % 2 ? "#ffd1dc" : "#ff4f7b",
+        );
+    prompt(id);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     hud();
@@ -1016,6 +1418,31 @@ export function createGame({
       ctx.globalAlpha = 1;
     }
     iris();
+  }
+
+  /** The button to press, over his head. */
+  function prompt(id: RoomId) {
+    const seated = p.mode === "sit" && times("table") < CLINKS;
+    if (!seated && !(spot && p.mode === "ground")) return;
+    if (clock < gesture.until) return;
+    const label = button();
+    const w = label.length * 4 + 5;
+    const x = Math.round(p.x - w / 2);
+    // Clear of the name tags.
+    const y = p.y - (["people", "nbk", "motif"].includes(id) ? 74 : 62);
+    rect(ctx, "#1a0d14", x - 1, y - 1, w + 2, 13);
+    rect(ctx, "#ffffff", x, y, w, 9);
+    rect(ctx, "#b9b3d0", x, y + 9, w, 2);
+    sign(ctx, "#1a0d14", label, x + 3, y + 2);
+  }
+
+  /** What somebody does right after a high five. */
+  function greet(where: RoomId, i: number, otherwise: pose.Pose) {
+    const five = FIVES.filter(({ room }) => room === where)[i];
+    const ago = clock - (fived.get(five) ?? -99);
+    if (ago < 0.3) return pose.five(pose.idle(clock));
+    const seen = clock - (waved.get(five) ?? -99);
+    return Math.min(ago, seen) < 1.6 ? pose.cheer(clock + i) : otherwise;
   }
 
   function hud() {
@@ -1270,11 +1697,31 @@ export function createGame({
   function terrace(left: number, t: number) {
     const y = FLOOR[1];
     rect(ctx, "#6b4a2f", left + 151, y - 11, 12, 2);
-    pose.figure(ctx, pose.wife, pose.sit(t), left + 156, y, 1);
+    rect(ctx, "#6b4a2f", left + 191, y - 11, 12, 2);
+    const together = p.mode === "sit";
+    const close = Math.abs(p.x - left - 177) < 90;
+    const [gx, gy] = pose.figure(
+      ctx,
+      pose.wife,
+      together
+        ? pose.seated(t, since("table") < 0.3)
+        : close
+          ? {
+              ...pose.sit(t),
+              arms: pose.wave(t).arms,
+              hands: pose.wave(t).hands,
+            }
+          : pose.sit(t),
+      left + 156,
+      y,
+      1,
+    );
+    if (together) glass(gx - 2, gy - 6);
     rect(ctx, "#fff6e0", left + 166, y - 18, 22, 3);
     rect(ctx, "#4a2438", left + 176, y - 15, 2, 15);
-    for (const x of [169, 180]) rect(ctx, "#e0457b", left + x, y - 22, 4, 4);
-    for (let i = 0; i < 3; i++) {
+    if (!together) for (const x of [167, 182]) glass(left + x, y - 27);
+    // Nothing yet. It takes two.
+    for (let i = 0; i < Math.min(CLINKS, times("table")); i++) {
       const up = (t * 0.35 + i / 3) % 1;
       props.heart(
         ctx,
@@ -1297,10 +1744,25 @@ export function createGame({
 
   /** What we built at ETH, more or less: one that walks, two that lift. */
   function robots(left: number, t: number) {
-    const g = FLOOR[2];
+    const ago = since("robot");
+    const busy = ago < 1.6;
+    // Odd runs flip, even ones dance.
+    const flips = times("robot") % 3 !== 2;
+    const k = busy && flips ? Math.min(1, ago / 0.8) : 0;
+    const dance = busy && !flips;
+    const hop = dance ? Math.abs(Math.sin(ago * 14)) * 5 : 0;
+    const g = FLOOR[2] - Math.round(Math.sin(k * Math.PI) * 22 + hop);
     const way = Math.sin(t * 0.35) * 70;
     const x = left + 150 + way;
-    const dir = Math.cos(t * 0.35) > 0 ? 1 : -1;
+    const dir =
+      Math.cos(t * 0.35) > 0 !== (dance && Math.floor(ago * 5) % 2 > 0)
+        ? 1
+        : -1;
+    ctx.save();
+    // In quarter turns, which keeps the pixels square.
+    ctx.translate(Math.round(x), g - 14);
+    ctx.rotate((Math.floor(k * 4) % 4) * (Math.PI / 2));
+    ctx.translate(-Math.round(x), 14 - g);
     for (const [i, at] of [-10, 9, -7, 12].entries()) {
       const a = Math.sin(t * 7 + (i % 2 ? Math.PI : 0) + i) * 0.5;
       const kx = x + at + Math.sin(a) * 6;
@@ -1318,17 +1780,20 @@ export function createGame({
     rect(ctx, "#dfe4ff", x - 13, g - 21, 27, 8);
     rect(ctx, "#ffd23f", x - 13, g - 15, 27, 1);
     rect(ctx, "#dfe4ff", x + dir * 15 - 4, g - 27, 9, 8);
-    rect(ctx, "#ff3b3b", x + dir * 18 - 1, g - 24, 3, 2);
+    rect(ctx, busy ? "#7bd13c" : "#ff3b3b", x + dir * 18 - 1, g - 24, 3, 2);
+    ctx.restore();
+    const ground = FLOOR[2];
+    const quick = busy ? 4 : 1;
     for (const [bx, lag] of [
       [236, 0],
       [276, 2],
     ]) {
-      const a = -1.9 + Math.sin(t * 1.3 + lag) * 0.6;
-      const b = a + 1.5 + Math.cos(t * 1.7 + lag) * 0.5;
-      const [sx, sy] = [left + bx, g - 10];
+      const a = -1.9 + Math.sin(t * 1.3 * quick + lag) * 0.6;
+      const b = a + 1.5 + Math.cos(t * 1.7 * quick + lag) * 0.5;
+      const [sx, sy] = [left + bx, ground - 10];
       const [ex, ey] = [sx + Math.cos(a) * 18, sy + Math.sin(a) * 18];
       const [hx, hy] = [ex + Math.cos(b) * 15, ey + Math.sin(b) * 15];
-      rect(ctx, "#5b6685", sx - 7, g - 8, 14, 8);
+      rect(ctx, "#5b6685", sx - 7, ground - 8, 14, 8);
       limb(ctx, "#ff7a2b", sx, sy, ex, ey, 4);
       limb(ctx, "#ffb03a", ex, ey, hx, hy, 3);
       rect(ctx, "#dfe4ff", hx - 3, hy, 2, 4);
@@ -1371,7 +1836,7 @@ export function createGame({
       pose.figure(
         ctx,
         mate,
-        wave ? pose.wave(t) : pose.idle(t + i * 1.3),
+        greet("mco", i, wave ? pose.wave(t) : pose.idle(t + i * 1.3)),
         x,
         y,
         -1,
@@ -1398,8 +1863,15 @@ export function createGame({
     const [mother, father] = pose.parents;
     const [nikos, tamas] = pose.friends;
     lunch(left + 58, father, mother, t);
-    pose.figure(ctx, nikos, pose.wave(t), left + 278, FLOOR[1], -1);
-    pose.figure(ctx, tamas, pose.wave(t + 0.5), left + 297, FLOOR[1], -1);
+    for (const [i, friend] of [nikos, tamas].entries())
+      pose.figure(
+        ctx,
+        friend,
+        greet("zug", i, pose.wave(t + i * 0.5)),
+        left + 278 + i * 19,
+        FLOOR[1],
+        -1,
+      );
   }
 
   /** Friends and family at the table, and the man with the wine. */
@@ -1407,7 +1879,7 @@ export function createGame({
     const y = FLOOR[1];
     const [, , a, b, c] = pose.friends;
     lunch(left + 170, a, b, t);
-    pose.figure(ctx, c, pose.wave(t), left + 247, y, -1);
+    pose.figure(ctx, c, greet("baubiber", 0, pose.wave(t)), left + 247, y, -1);
     const [hx, hy] = pose.figure(
       ctx,
       pose.arpi,
@@ -1616,7 +2088,9 @@ export function createGame({
     },
     /** The link of the door or sign he's standing at. */
     get link() {
-      return phase === "run" && near && opens(near) ? near.href : undefined;
+      return phase === "run" && near && opens(near) && !spot
+        ? near.href
+        : undefined;
     },
     /** The link of a door or sign at a point in the picture, 0 to 1. */
     linkAt(across: number, down: number) {
@@ -1634,6 +2108,16 @@ export function createGame({
         );
       })?.href;
     },
+    /** Says hello to whoever is at a point in the picture, 0 to 1. */
+    touch(across: number, down: number) {
+      if (phase !== "run") return false;
+      return touch(camera + across * view - room * ROOM, down * VIEW_H);
+    },
+    /** Whether there's somebody there to touch. */
+    touches(across: number, down: number) {
+      if (phase !== "run") return false;
+      return !!under(camera + across * view - room * ROOM, down * VIEW_H);
+    },
     /** For the automated play-through. */
     get state() {
       return {
@@ -1648,7 +2132,8 @@ export function createGame({
         gate,
         elapsed,
         foes: foes.map(({ hp, mode, x }) => ({ hp, mode, x })),
-        near: near?.kind,
+        ball: { ...ball },
+        near: spot || p.mode === "sit" ? "meet" : near?.kind,
         surf: { ...surf.state },
       };
     },
@@ -1690,6 +2175,14 @@ export function createGame({
       extinct = false;
       signed = 0;
       caught.clear();
+      fived.clear();
+      waved.clear();
+      errand = null;
+      for (const id of Object.keys(done) as SpotId[]) delete done[id];
+      Object.assign(ball, { x: BALL, y: FLOOR[1], vx: 0, vy: 0, lost: 0 });
+      spot = null;
+      hearts.length = 0;
+      gesture.until = 0;
       elapsed = 0;
       room = -1;
       rpm = 0;

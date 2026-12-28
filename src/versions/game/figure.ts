@@ -422,6 +422,37 @@ export const carry = (t: number): Pose => ({
   hands: [1.75, 1.6],
 });
 
+/** One arm up, palm out, mid-stride or standing. */
+export const five = (from: Pose): Pose => ({
+  ...from,
+  arms: [2.2, from.arms[1]],
+  hands: [2.5, from.hands[1]],
+});
+
+export const hug: Pose = {
+  lean: 0.3,
+  thighs: [0.2, -0.2],
+  shins: [0.05, -0.25],
+  arms: [1.5, 1.2],
+  hands: [1.7, 1.5],
+};
+
+export const kick: Pose = {
+  lean: -0.2,
+  thighs: [1.3, -0.1],
+  shins: [1.1, -0.2],
+  arms: [-0.8, 1.1],
+  hands: [-0.5, 1.4],
+};
+
+/** Across a table with a glass. `clink` reaches for the other one. */
+export const seated = (t: number, clink: boolean): Pose => ({
+  ...sit(t),
+  lean: clink ? 0.22 : 0.02,
+  arms: [clink ? 1.6 : 0.9, 0.6],
+  hands: [clink ? 1.75 : 2.1, 1.4],
+});
+
 export const toast = (t: number): Pose => ({
   ...idle(t),
   arms: [1.5 + Math.sin(t * 3) * 0.08, 0.1],

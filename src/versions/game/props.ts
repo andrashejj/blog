@@ -19,7 +19,7 @@ export function coin(ctx: Ctx, x: number, y: number, t: number) {
 }
 
 /** Asleep on the money, in a tie. */
-export function dinosaur(ctx: Ctx, x: number, t: number) {
+export function dinosaur(ctx: Ctx, x: number, t: number, awake = false) {
   const skin = "#5fae6a";
   const belly = "#a4d48a";
   const dark = "#3f7f52";
@@ -51,12 +51,15 @@ export function dinosaur(ctx: Ctx, x: number, t: number) {
   limb(ctx, skin, x - 36, back - 2, x - 46, Y - 9, 8);
   rect(ctx, skin, x - 62, Y - 11, 20, 10);
   rect(ctx, belly, x - 62, Y - 4, 18, 3);
-  rect(ctx, dark, x - 55, Y - 8, 5, 1);
+  if (awake) {
+    rect(ctx, "#ffffff", x - 56, Y - 11, 6, 5);
+    rect(ctx, "#14131c", x - 56, Y - 10, 3, 3);
+  } else rect(ctx, dark, x - 55, Y - 8, 5, 1);
   rect(ctx, dark, x - 61, Y - 8, 1, 1);
   // Boardroom dress code.
   limb(ctx, "#ffffff", x - 41, back + 5, x - 33, back + 6, 3);
   limb(ctx, "#e02f3c", x - 36, back + 7, x - 34, Y - 6, 4);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3 && !awake; i++) {
     const up = (t * 0.45 + i / 3) % 1;
     sign(
       ctx,
@@ -182,15 +185,18 @@ export function camp(ctx: Ctx, x: number, since: number, t: number) {
   }
 }
 
-/** Everything we've started here, one on top of the other. */
-export function pile(ctx: Ctx, x: number, t: number) {
-  const sway = (level: number) => Math.round(Math.sin(t * 1.8) * level * 0.7);
+/** Everything we've started here, one on top of the other, and whatever you
+ *  add. The higher it gets, the more it leans. */
+export function pile(ctx: Ctx, x: number, t: number, extra = 0) {
+  const lean = 0.7 + extra * 0.35;
+  const sway = (level: number) => Math.round(Math.sin(t * 1.8) * level * lean);
   rect(ctx, "#8a5638", x - 15, Y - 15, 30, 15);
   for (const j of [0, 5, 10]) rect(ctx, "#6b4030", x - 15, Y - 11 + j, 30, 1);
   rect(ctx, "#b57440", x - 15, Y - 15, 30, 1);
   sign(ctx, "#ffd23f", "CLUB", x - 7, Y - 9);
-  // Two bags of granola.
-  for (const [i, colour] of ["#ff7a2b", "#19b5a5"].entries()) {
+  // Two bags of granola, to begin with.
+  const bags = ["#ff7a2b", "#19b5a5", "#e0457b", "#5b8cff", "#7a2a86"];
+  for (const [i, colour] of bags.slice(0, 2 + extra).entries()) {
     const bx = x + sway(i + 1);
     const by = Y - 15 - i * 13;
     rect(ctx, colour, bx - 16, by - 12, 32, 12);
@@ -199,8 +205,8 @@ export function pile(ctx: Ctx, x: number, t: number) {
     sign(ctx, "#ffffff", "GRANOLA", bx - 13, by - 8);
   }
   // A board across the top, and the duck across the board.
-  const bx = x + sway(3);
-  const by = Y - 44;
+  const bx = x + sway(3 + extra);
+  const by = Y - 44 - extra * 13;
   for (let i = 0; i < 58; i++) {
     const half = 3 * Math.sin(((i + 2) / 62) * Math.PI) ** 0.5;
     rect(
@@ -212,12 +218,37 @@ export function pile(ctx: Ctx, x: number, t: number) {
       half * 2,
     );
   }
-  const dx = x + sway(4.5);
+  const dx = x + sway(4.5 + extra);
   rect(ctx, "#ffd23f", dx - 7, by - 11, 14, 8);
   rect(ctx, "#ffd23f", dx - 9, by - 13, 3, 4);
   rect(ctx, "#ffd23f", dx + 1, by - 19, 9, 9);
   rect(ctx, "#ff7a2b", dx + 10, by - 15, 5, 3);
   rect(ctx, "#14131c", dx + 2, by - 17, 9, 3);
+}
+
+export function ball(ctx: Ctx, x: number, y: number, turn: number) {
+  disc(ctx, "#1a0d14", x, y - 4, 5);
+  disc(ctx, "#ffffff", x, y - 4, 4);
+  const a = Math.round(turn * 2) * (Math.PI / 4);
+  rect(ctx, "#1a0d14", x - 1, y - 5, 2, 2);
+  for (const at of [a, a + Math.PI])
+    rect(ctx, "#1a0d14", x + Math.cos(at) * 3, y - 5 + Math.sin(at) * 3, 1, 1);
+}
+
+/** Two posts, a bar and a net. */
+export function goal(ctx: Ctx, x: number) {
+  for (let i = 4; i < 30; i += 4) rect(ctx, "#b9a6cc", x + i, Y - 32, 1, 32);
+  for (let j = 4; j < 32; j += 4) rect(ctx, "#b9a6cc", x, Y - j, 30, 1);
+  rect(ctx, "#ffffff", x - 1, Y - 35, 3, 35);
+  rect(ctx, "#ffffff", x - 1, Y - 35, 33, 3);
+}
+
+/** The controls for the robot downstairs. */
+export function console(ctx: Ctx, x: number, on: boolean) {
+  rect(ctx, "#1a0d14", x - 6, Y - 17, 13, 17);
+  rect(ctx, "#5b6685", x - 5, Y - 16, 11, 16);
+  rect(ctx, "#a9b4d4", x - 7, Y - 19, 15, 4);
+  rect(ctx, on ? "#7bd13c" : "#ff3b3b", x - 3, Y - (on ? 20 : 22), 7, 3);
 }
 
 /** Over the table in Hungary. */

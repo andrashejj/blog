@@ -242,7 +242,7 @@ export const ROOMS: Room[] = [
     id: "hungary",
     title: "Hungary",
     text: "I wrote my master's thesis here, and met my wife.",
-    map: ["............", "======.=====", "============"],
+    map: ["............", "========.===", "============"],
     theme: {
       face: "#8a6a58",
       top: "#f0d2a0",

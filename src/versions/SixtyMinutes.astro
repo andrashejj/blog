@@ -76,12 +76,12 @@ for (const { title, things } of ROOMS)
         <h2 id='intro-h'>My life so far, in {ROOMS.length} chapters</h2>
         <p class='run'>
           You play me, starting as a kid in Budapest. Reach the end of each
-          chapter to start the next. It takes a couple of minutes.
+          chapter to start the next. Touch the people you meet on the way.
         </p>
         <dl>
           <div><dt data-how='run'>← →</dt><dd>Run</dd></div>
           <div><dt data-how='jump'>↑</dt><dd>Jump and climb</dd></div>
-          <div><dt data-how='act'>Space</dt><dd>Strike, or use what's nearby</dd></div>
+          <div><dt data-how='act'>Space</dt><dd>Say hello, use things, strike</dd></div>
         </dl>
         <p class='run'>
           Some chapters have an opponent. Strike as it swings to parry, then hit
@@ -696,6 +696,7 @@ for (const { title, things } of ROOMS)
   const game = createGame({
     canvas,
     synth,
+    button: () => (!coarse ? "SPACE" : tilting ? "TAP" : "USE"),
     say(line, link) {
       text.textContent = !coarse
         ? line
@@ -882,7 +883,7 @@ for (const { title, things } of ROOMS)
   /** What a click on the picture would open. On a phone only while standing
    *  still, since a tap on the run is a jump. */
   function target({ clientX, clientY }: MouseEvent) {
-    if (coarse && tilting && tilt.way) return;
+    if (coarse && tilting && (tilt.way || game.state.near === "meet")) return;
     const at = canvas.getBoundingClientRect();
     return (
       game.linkAt(
@@ -891,6 +892,13 @@ for (const { title, things } of ROOMS)
       ) ?? (coarse && tilting ? game.link : undefined)
     );
   }
+  const within = ({ clientX, clientY }: MouseEvent) => {
+    const at = canvas.getBoundingClientRect();
+    return [
+      (clientX - at.left) / at.width,
+      (clientY - at.top) / at.height,
+    ] as const;
+  };
   let jumped = false;
   $("[data-screen]").addEventListener("click", (event) => {
     const href = jumped ? undefined : target(event);
@@ -898,18 +906,25 @@ for (const { title, things } of ROOMS)
   });
   if (!coarse)
     $("[data-screen]").addEventListener("pointermove", (event) => {
-      canvas.style.cursor = target(event) ? "pointer" : "";
+      canvas.style.cursor =
+        game.touches(...within(event)) || target(event) ? "pointer" : "";
     });
 
   // A tap on the picture does whatever makes sense there.
   let held: Key | undefined;
   $("[data-screen]").addEventListener("pointerdown", (event) => {
     jumped = false;
+    // People come first: touch somebody and he goes over to say hello.
+    if (game.playing && game.touch(...within(event))) {
+      event.preventDefault();
+      jumped = true;
+      return;
+    }
     if (!tilting || !game.playing || !coarse) return;
     event.preventDefault();
     if (target(event)) return;
     const { near, phase } = game.state;
-    const useful = near === "potion" || near === "foe";
+    const useful = near === "potion" || near === "foe" || near === "meet";
     held = phase === "run" && useful ? "act" : "up";
     jumped = true;
     game.press(held, true);
