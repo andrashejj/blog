@@ -29,7 +29,7 @@ import { mailFor, roles } from "./profile";
       <div class='title' data-title>
         <div>
           <h1>Andras Hejj</h1>
-          <p class='tag'>I build products, stay close to the clients who use them, and live by the sea with my family.</p>
+          <p class='tag line'>I build products, stay close to the clients who use them, and live by the sea with my family.</p>
           <p class='tag roles'>CTO, CPO, board member, advisor</p>
         </div>
         <p class='menu'>
@@ -355,6 +355,14 @@ import { mailFor, roles } from "./profile";
     padding: 1.2rem clamp(1rem, 5vw, 5rem);
     overflow: auto;
     background: rgb(12 6 40 / 0.86);
+    /* So a last tap on the controls doesn't press something here. */
+    animation: settle 0.8s;
+  }
+  @keyframes settle {
+    from,
+    to {
+      pointer-events: none;
+    }
   }
   .offer canvas {
     width: clamp(10rem, 27vw, 26rem);
@@ -455,36 +463,119 @@ import { mailFor, roles } from "./profile";
       color: #1a0d14;
     }
   }
-  @media (pointer: coarse) and (orientation: landscape) {
-    .panel {
-      grid-template-columns: minmax(0, 1fr) auto;
-      padding-block: 0.3rem;
-    }
-    .say {
-      min-height: 1.2em;
-      font-size: 1.2rem;
-    }
-    .playing .pad {
-      position: absolute;
-      inset: auto 0 0.8rem;
-      display: flex;
-      gap: 6px;
-      padding: 0 6px;
-      pointer-events: none;
-    }
-    .pad button {
-      width: 50px;
-      height: 6rem;
-      pointer-events: auto;
-    }
-    .pad button:nth-child(3) {
-      margin-left: auto;
-    }
-    .offer {
-      align-items: flex-start;
+  /* A phone held sideways: the film and the title fill the screen, and while
+     playing the buttons and links sit either side of the picture. */
+  .short .screen > canvas {
+    display: block;
+    object-fit: cover;
+  }
+  .short .title {
+    padding: 0.7rem 1rem 2.4rem;
+  }
+  .short h1 {
+    font-size: min(30svh, 19vw);
+    white-space: nowrap;
+  }
+  .short .tag {
+    margin-top: 0.6rem;
+    font-size: 1.25rem;
+  }
+  .short .tag.roles {
+    margin-top: 0;
+  }
+  @media (max-width: 800px) {
+    .short .tag.line {
+      max-width: 27rem;
     }
   }
-  .playing.tilting .pad {
+  .short .menu {
+    font-size: 1.5rem;
+  }
+  .short .reel {
+    background: rgb(0 0 0 / 0.6);
+  }
+  .short .panel {
+    display: block;
+    width: 100%;
+    padding: 0 0.9rem;
+    text-align: center;
+  }
+  .short:not(.playing) .panel {
+    position: absolute;
+    inset: auto 0 0.5rem;
+  }
+  .short .say {
+    min-height: 0;
+    font-size: 1.2rem;
+    line-height: 28px;
+  }
+  .short:not(.playing) .say {
+    width: fit-content;
+    margin: auto;
+    padding: 0 0.6em;
+    background: #1c0f5a;
+    line-height: 1.3;
+  }
+  .short .bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+    width: var(--side);
+    font-size: 1.2rem;
+    line-height: 1;
+    white-space: normal;
+  }
+  .short .bar > * {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    text-align: center;
+  }
+  .short .bar > [hidden] {
+    display: none;
+  }
+  .short.playing .pad {
+    position: absolute;
+    inset: auto 0 2.2rem;
+    display: flex;
+    gap: 6px;
+    padding: 0 6px;
+    pointer-events: none;
+  }
+  .short .pad button {
+    width: 50px;
+    height: 6rem;
+    pointer-events: auto;
+  }
+  .short .pad button:nth-child(3) {
+    margin-left: auto;
+  }
+  .short .offer {
+    flex-direction: row;
+    align-items: safe center;
+    gap: 2rem;
+    padding: 0.8rem 1.5rem;
+  }
+  .short .offer canvas {
+    width: min(24vw, 50svh);
+  }
+  .short .offer h2 {
+    font-size: min(15svh, 8vw);
+  }
+  .short .run {
+    margin-top: 0.4rem;
+    font-size: 1.25rem;
+  }
+  .short :is(.classes, .after) {
+    margin-top: 0.7rem;
+  }
+  .short .classes a {
+    font-size: 1.4rem;
+  }
+  .game.playing.tilting .pad {
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -577,25 +668,34 @@ import { mailFor, roles } from "./profile";
   function fit() {
     // Not innerWidth: a phone overstates that while the page is loading.
     const { clientWidth: wide, clientHeight: high } = document.documentElement;
-    const short = coarse && wide > high;
+    const short = coarse && wide > high && high < 560;
     const portrait = wide < high * 0.8;
     const closest = portrait ? 170 : 384;
-    // What the text and the buttons need: on a phone held sideways the
-    // buttons sit beside the picture instead of under it.
-    const below = portrait ? (tilting ? 130 : 215) : 64;
-    const spare = high - (short ? 50 : below);
-    const width = wide - (short && !tilting ? 232 : 0);
-    const scale = Math.max(1, Math.min(width / closest, spare / 200));
+    const pad = coarse && !tilting;
+    // What the text and the buttons need. On a phone held sideways that's a
+    // line of text below, and the buttons and links at the sides.
+    const below = short ? 28 : portrait ? (pad ? 215 : 130) : pad ? 164 : 64;
+    const sides = short ? (pad ? 232 : 136) : 0;
+    const scale = Math.max(
+      1,
+      Math.min((wide - sides) / closest, (high - below) / 200),
+    );
     const view = portrait
       ? Math.min(384, Math.ceil(wide / scale))
       : closest;
-    canvas.style.width = `${view * scale}px`;
-    canvas.style.height = `${200 * scale}px`;
+    const full = short && !box.classList.contains("playing");
+    box.classList.toggle("short", short);
+    canvas.style.width = full ? `${wide}px` : `${view * scale}px`;
+    canvas.style.height = full ? `${high}px` : `${200 * scale}px`;
     box.style.setProperty("--width", `${view * scale}px`);
+    box.style.setProperty("--side", `${(wide - view * scale) / 2}px`);
     game.resize(view);
   }
   fit();
-  addEventListener("resize", fit);
+  addEventListener("resize", () => {
+    fit();
+    refilm();
+  });
 
   // The teaser runs first, then hands over to the title at its last hit. The
   // video plays on unseen so its closing chord can ring out.
@@ -640,16 +740,31 @@ import { mailFor, roles } from "./profile";
     unmute.textContent = teaser.muted ? "Sound" : "Mute";
   });
 
+  const film = () =>
+    (canvas.width < 300 ? teaser.dataset.tall : teaser.dataset.wide) ?? "";
+  // Turned halfway through: the other film, from the same moment.
+  function refilm() {
+    if (!teasing() || !teaser.src || teaser.src.endsWith(film())) return;
+    const at = teaser.currentTime;
+    teaser.src = film();
+    teaser.currentTime = at;
+    teaser.play().catch(giveUp);
+  }
+  // Swapping films also cuts off the first one's play(), which is fine.
+  const giveUp = (error: unknown) => {
+    if ((error as Error).name !== "AbortError") reveal(false);
+  };
+
   function tease() {
     const saver = (navigator as { connection?: { saveData?: boolean } })
       .connection?.saveData;
     if (reduced || saver || location.hash) return reveal(false);
-    const tall = canvas.width < 300;
-    teaser.src = (tall ? teaser.dataset.tall : teaser.dataset.wide) ?? "";
+    teaser.src = film();
     // Safari only autoplays when the property is set, not just the attribute.
     teaser.muted = true;
     box.classList.add("teasing");
-    teaser.play().then(watch, () => reveal(false));
+    teaser.play().catch(giveUp);
+    watch();
     // A slow connection gets the title instead of a black box.
     setTimeout(() => {
       if (teasing() && teaser.currentTime === 0) reveal(false);
@@ -707,6 +822,7 @@ import { mailFor, roles } from "./profile";
     box.classList.remove("revealed");
     offer.hidden = true;
     box.classList.add("playing");
+    fit();
     game.begin();
     game.resume();
     synth.start();
@@ -772,7 +888,7 @@ import { mailFor, roles } from "./profile";
   const idleCheck = () => {
     const live = onScreen && !document.hidden;
     if (teasing()) {
-      if (live) teaser.play().catch(() => reveal(false));
+      if (live) teaser.play().catch(giveUp);
       else teaser.pause();
     } else if (!live) teaser.pause();
     if (live && !teasing() && (game.playing || !reduced)) game.resume();

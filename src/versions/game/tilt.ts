@@ -12,6 +12,11 @@ type Permission = { requestPermission?: () => Promise<string> };
 export const canTilt = () =>
   typeof DeviceMotionEvent !== "undefined" && window.isSecureContext;
 
+/** How far the phone is turned: 0, 90, 180 or 270. Older iPhones only have
+ *  window.orientation, which says -90 for 270. */
+const angle = () =>
+  screen.orientation?.angle ?? ((window.orientation ?? 0) + 360) % 360;
+
 /** Plays the game by moving the phone: lean it to run, bump it up to jump.
  *  Works from gravity, so it doesn't matter how upright it's held. */
 export function createTilt(press: (key: Key, down: boolean) => void) {
@@ -23,6 +28,7 @@ export function createTilt(press: (key: Key, down: boolean) => void) {
   let side = 0;
   let calm: [number, number, number] | undefined;
   let bumped = 0;
+  let held = angle();
   let heard: (() => void) | undefined;
 
   function lean(next: number) {
@@ -50,7 +56,16 @@ export function createTilt(press: (key: Key, down: boolean) => void) {
     }
 
     // The screen's right-hand side, whichever way round the phone is.
-    const turn = screen.orientation?.angle ?? 0;
+    const turn = angle();
+    if (turn !== held) {
+      // Turning the phone round isn't a bump or a lean.
+      held = turn;
+      calm = undefined;
+      side = 0;
+      bumped = event.timeStamp;
+      lean(0);
+      return;
+    }
     const right =
       turn === 90
         ? -now[1]
@@ -60,10 +75,10 @@ export function createTilt(press: (key: Key, down: boolean) => void) {
             ? -now[0]
             : now[0];
     side += (right - side) * 0.3;
-    const angle =
+    const tipped =
       (-Math.asin(Math.max(-1, Math.min(1, side / 9.81))) * 180) / Math.PI;
-    if (Math.abs(angle) < LEVEL) lean(0);
-    else if (Math.abs(angle) > LEAN) lean(Math.sign(angle));
+    if (Math.abs(tipped) < LEVEL) lean(0);
+    else if (Math.abs(tipped) > LEAN) lean(Math.sign(tipped));
   }
 
   return {
