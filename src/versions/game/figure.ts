@@ -99,8 +99,53 @@ export const parents: [Look, Look] = [
   },
 ];
 
+/** Nikos and Tamas in Switzerland, then the ones at lunch in Hungary. */
+export const friends: Look[] = [
+  {
+    ...andras,
+    shirt: "#ff7a2b",
+    shirtFar: "#b8501a",
+    shorts: "#2f3f8f",
+    shortsFar: "#1d2860",
+  },
+  {
+    ...andras,
+    hair: "#5a3a28",
+    shirt: "#7bd13c",
+    shirtFar: "#549428",
+    shorts: "#4a4058",
+    shortsFar: "#342c40",
+    beard: false,
+  },
+  {
+    ...andras,
+    hair: "#8a5a34",
+    shirt: "#ffd23f",
+    shirtFar: "#c99a1e",
+    shorts: "#4a5388",
+    shortsFar: "#363d68",
+    beard: false,
+  },
+  {
+    ...wife,
+    hair: "#a8713c",
+    shirt: "#5b8cff",
+    shirtFar: "#3c62bd",
+    shorts: "#5b8cff",
+    skirt: "#5b8cff",
+  },
+  {
+    ...wife,
+    hair: "#2b1a1f",
+    shirt: "#c79bff",
+    shirtFar: "#8f68c4",
+    shorts: "#c79bff",
+    skirt: "#c79bff",
+  },
+];
+
 /** Makes the wine. */
-export const arpad: Look = {
+export const arpi: Look = {
   skin: "#e0a27a",
   skinFar: "#ad754f",
   hair: "#4a2f24",

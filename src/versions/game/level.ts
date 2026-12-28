@@ -313,7 +313,7 @@ export const ROOMS: Room[] = [
   {
     id: "switzerland",
     title: "Switzerland",
-    text: "Zug. The trains here don't wait for me.",
+    text: "My parents are here, and so are Nikos and Tamas.",
     map: ["....==......", "====..=.====", "............"],
     theme: {
       face: "#7f8aa3",
@@ -351,7 +351,7 @@ export const ROOMS: Room[] = [
   {
     id: "aszofo",
     title: "Aszófő",
-    text: "Hungary. My parents got here first.",
+    text: "Hungary. Friends and family got here first.",
     map: ["............", "===..=======", "============"],
     theme: {
       face: "#6b4a2f",
@@ -365,7 +365,7 @@ export const ROOMS: Room[] = [
         kind: "potion",
         col: 10,
         row: 1,
-        text: "My friend Árpád's natural wine. Space to drink.",
+        text: "My friend Arpi's natural wine. Space to drink.",
         after: "We're doing up this old press house above Lake Balaton.",
         href: "/blog/balaton-cottage-renovation",
         link: "Read",
@@ -1105,9 +1105,8 @@ function aszofoNear(ctx: Ctx, rand: Rand) {
   }
 }
 /** In front of whoever's sitting at it. */
-export function aszofoTable(ctx: Ctx, left: number) {
+export function lunchTable(ctx: Ctx, x: number) {
   const y = FLOOR[1];
-  const x = left + 178;
   rect(ctx, "#fff6e0", x, y - 17, 30, 3);
   rect(ctx, "#e0457b", x, y - 14, 30, 1);
   for (const leg of [4, 24]) rect(ctx, "#6b4a2f", x + leg, y - 13, 2, 13);

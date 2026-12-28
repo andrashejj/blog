@@ -227,12 +227,12 @@ pub fn main() -> u8 {
             let c4b = bloodshot.DisplayLine.shape("around the globe.", words)?
             let c5a = bloodshot.DisplayLine.shape("I join the sales calls.", words)?
             let c6a = bloodshot.DisplayLine.shape("Signed.", words)?
-            let c7a = bloodshot.DisplayLine.shape("I studied robotics", words)?
-            let c7b = bloodshot.DisplayLine.shape("in Switzerland.", words)?
+            let c7a = bloodshot.DisplayLine.shape("My parents, Nikos and Tamas", words)?
+            let c7b = bloodshot.DisplayLine.shape("are in Switzerland.", words)?
             let c8a = bloodshot.DisplayLine.shape("My daughter rides.", words)?
             let c8b = bloodshot.DisplayLine.shape("I keep up on foot.", words)?
-            let c9a = bloodshot.DisplayLine.shape("Hungary, my parents", words)?
-            let c9b = bloodshot.DisplayLine.shape("and Árpád’s natural wine.", words)?
+            let c9a = bloodshot.DisplayLine.shape("Friends, family and Arpi’s", words)?
+            let c9b = bloodshot.DisplayLine.shape("natural wine, in Hungary.", words)?
             let c10a = bloodshot.DisplayLine.shape("My wife and our three kids,", words)?
             let c10b = bloodshot.DisplayLine.shape("at home in Mauritius.", words)?
             let c11a = bloodshot.DisplayLine.shape("The wave I was late for.", words)?

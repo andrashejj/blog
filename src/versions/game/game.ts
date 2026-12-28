@@ -21,8 +21,8 @@ import {
   VIEW_H,
   WIDE,
   WORLD_W,
-  aszofoTable,
   isFloor,
+  lunchTable,
   paintRooms,
   roomAt,
   slab,
@@ -760,6 +760,7 @@ export function createGame({
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
     if (id === "india") crew(left, t);
+    if (id === "switzerland") zug(left, t);
     if (id === "aszofo") hosts(left, t);
     if (id === "paddock")
       pose.pony(
@@ -1098,18 +1099,34 @@ export function createGame({
     if (Math.floor(t * 4) % 3) rect(ctx, "#7bd13c", left + 21, y - 34, 1, 4);
   }
 
-  /** My parents at the table, and the man with the wine. */
+  /** Two people having lunch. */
+  function lunch(x: number, a: pose.Look, b: pose.Look, t: number) {
+    const y = FLOOR[1];
+    rect(ctx, "#6b4a2f", x - 5, y - 11, 12, 2);
+    rect(ctx, "#6b4a2f", x + 39, y - 11, 12, 2);
+    pose.figure(ctx, a, pose.sit(t), x, y, 1);
+    pose.figure(ctx, b, pose.sit(t + 1), x + 46, y, -1);
+    lunchTable(ctx, x + 8);
+  }
+
+  /** My parents by the lake, Nikos and Tamas at the tower. */
+  function zug(left: number, t: number) {
+    const [mother, father] = pose.parents;
+    const [nikos, tamas] = pose.friends;
+    lunch(left + 58, father, mother, t);
+    pose.figure(ctx, nikos, pose.wave(t), left + 278, FLOOR[1], -1);
+    pose.figure(ctx, tamas, pose.wave(t + 0.5), left + 297, FLOOR[1], -1);
+  }
+
+  /** Friends and family at the table, and the man with the wine. */
   function hosts(left: number, t: number) {
     const y = FLOOR[1];
-    const [mother, father] = pose.parents;
-    rect(ctx, "#6b4a2f", left + 165, y - 11, 12, 2);
-    rect(ctx, "#6b4a2f", left + 209, y - 11, 12, 2);
-    pose.figure(ctx, father, pose.sit(t), left + 170, y, 1);
-    pose.figure(ctx, mother, pose.sit(t + 1), left + 216, y, -1);
-    aszofoTable(ctx, left);
+    const [, , a, b, c] = pose.friends;
+    lunch(left + 170, a, b, t);
+    pose.figure(ctx, c, pose.wave(t), left + 247, y, -1);
     const [hx, hy] = pose.figure(
       ctx,
-      pose.arpad,
+      pose.arpi,
       pose.toast(t),
       left + 366,
       y,

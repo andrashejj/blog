@@ -98,7 +98,7 @@ export const sections = [
   },
   {
     title: "The people in the game",
-    body: "My wife, our son and two daughters, my parents, and my friend Árpád, who makes natural wine. I shape surfboards with my son and hold my daughter's horse. The baby mostly holds me.",
+    body: "My wife, our son and two daughters. My parents, Nikos and Tamas, who are in Switzerland. Arpi in Hungary, who makes natural wine. There are more friends and family in both places than I could draw. I shape surfboards with my son and hold my daughter's horse. The baby mostly holds me.",
   },
 ] as const;
 
