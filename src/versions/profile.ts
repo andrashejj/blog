@@ -85,7 +85,7 @@ export const firsts = [
 ] as const;
 
 export const summary =
-  "I'm Andras Hejj, a founder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as CTO, CPO, advisor or investor when they want to build something new or get a slow product moving again. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
+  "I'm Andras Hejj, a founder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as CTO, CPO, advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
@@ -110,7 +110,7 @@ export const roles = [
   {
     id: "investor",
     title: "Investor",
-    body: "When you're building something new for a client with a pressing problem. I can assess the product and the technology myself, and I'd help with both afterwards.",
+    body: "When you're building something new for a client with a pressing problem. I was an early investor in Muuvr, a Zurich app that rewards people for exercising, and in Bitwala, a Berlin company that put bitcoin next to an everyday bank account. I can assess the product and the technology myself, and I'd help with both afterwards.",
   },
 ] as const;
 
