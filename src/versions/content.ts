@@ -49,6 +49,7 @@ export const work = [
     kind: "hobby",
     image: "/images/work/duckies.webp",
     alt: "The first Sunset Duckies board, front and back, with the duck logo",
+    logo: "/images/work/duckies-logo.webp",
     href: "https://sunsetduckies.com",
     body: "It started with a surfboard my son shaped with the crew at Santosha, and a duck he drew for it at the kitchen table. The duck became a brand, then a volunteer-run surf club for kids in Mauritius with its own cup. Now we're working on a Sunset Duckies granola.",
   },

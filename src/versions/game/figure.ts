@@ -144,6 +144,95 @@ export const friends: Look[] = [
   },
 ];
 
+export type Person = { name: string; look: Look };
+/** Who I've built things and spent these years with. */
+export const people: Person[] = [
+  {
+    name: "STEFAN",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#c9a05a",
+      shirt: "#5b8cff",
+      shirtFar: "#3c62bd",
+      shorts: "#4a4058",
+      shortsFar: "#342c40",
+    },
+  },
+  {
+    name: "MICHAEL",
+    look: {
+      skin: "#e8a678",
+      skinFar: "#b5744f",
+      hair: "#5a3a28",
+      shirt: "#ff7a2b",
+      shirtFar: "#b8501a",
+      shorts: "#2f3f8f",
+      shortsFar: "#1d2860",
+    },
+  },
+  {
+    name: "FABIAN",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#8a5a34",
+      shirt: "#7bd13c",
+      shirtFar: "#549428",
+      shorts: "#6b5a4a",
+      shortsFar: "#4d4036",
+    },
+  },
+  {
+    name: "MARIO",
+    look: {
+      skin: "#e0a27a",
+      skinFar: "#ad754f",
+      hair: "#2b1a1f",
+      shirt: "#e0457b",
+      shirtFar: "#a32a5b",
+      shorts: "#2a2d52",
+      shortsFar: "#1b1d3a",
+    },
+  },
+  {
+    name: "PASCAL",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#a8713c",
+      shirt: "#ffd23f",
+      shirtFar: "#c99a1e",
+      shorts: "#4a5388",
+      shortsFar: "#363d68",
+    },
+  },
+  {
+    name: "LOUIS",
+    look: {
+      skin: "#e8a678",
+      skinFar: "#b5744f",
+      hair: "#4a2f24",
+      shirt: "#6fe3d0",
+      shirtFar: "#3fa598",
+      shorts: "#5a3a5c",
+      shortsFar: "#3c263e",
+    },
+  },
+  {
+    name: "DORI",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#6a4228",
+      shirt: "#c79bff",
+      shirtFar: "#8f68c4",
+      shorts: "#3f5a48",
+      shortsFar: "#2c4033",
+    },
+  },
+];
+
 /** Makes the wine. */
 export const arpi: Look = {
   skin: "#e0a27a",
@@ -314,6 +403,14 @@ export const wave = (t: number): Pose => ({
   ...idle(t),
   arms: [2.6, 0.1],
   hands: [2.9 + Math.sin(t * 7) * 0.5, 0.2],
+});
+
+/** Both arms up, and off the ground. */
+export const cheer = (t: number): Pose => ({
+  ...idle(t),
+  arms: [2.5, -2.5],
+  hands: [2.9 + Math.sin(t * 8) * 0.3, -2.9],
+  lift: Math.abs(Math.sin(t * 6)) * 5,
 });
 
 /** Holding something, or somebody. */

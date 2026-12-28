@@ -5,21 +5,14 @@ import {
   cellar,
   surf as surfTune,
 } from "../synth";
+import { ROOMS, type RoomId, type Thing } from "./chapters";
 import * as pose from "./figure";
+import { FINALE, createFinale } from "./finale";
+import { DRIFT, FLOOR, ROOM, TILE, VIEW_H, WIDE } from "./grid";
 import {
   COLS,
-  DRIFT,
-  FLOOR,
   LEDS,
-  ROOM,
-  ROOMS,
-  type RoomId,
   THINGS,
-  TILE,
-  TORCHES,
-  type Thing,
-  VIEW_H,
-  WIDE,
   WORLD_W,
   areaOf,
   isFloor,
@@ -65,17 +58,37 @@ const STEP = 1 / 60;
 const TITLE_RUNS = 40;
 /** How long everyone gets to wave before the cut to the water. */
 const WON = 3;
+/** Seconds of fireworks behind the offer before the picture holds still. */
+const PARTY = 30;
 const BEACH = ROOMS.length - 1;
 const PADDOCK = roomAt("paddock");
 
 const TUNES: Partial<Record<RoomId, Tune>> = {
-  review: arcade,
-  boardroom: arcade,
-  switzerland: surfTune,
+  germany: surfTune,
+  zug: surfTune,
+  avaloq: arcade,
+  nbk: surfTune,
+  mco: arcade,
+  motif: arcade,
+  wondr: arcade,
+  baubiber: surfTune,
+  people: surfTune,
   paddock: surfTune,
-  aszofo: surfTune,
   tamarin: surfTune,
 };
+
+/** How I look on the way: a kid in Budapest, a beard by the first job, and a
+ *  jacket for the bank and for clients. */
+const LOOKS: Partial<Record<RoomId, pose.Look>> = {
+  budapest: { ...pose.andras, beard: false, scale: 0.68 },
+  germany: { ...pose.andras, beard: false, scale: 0.78 },
+  zug: { ...pose.andras, beard: false, scale: 0.88 },
+  eth: { ...pose.andras, beard: false },
+  creditsuisse: pose.suited,
+  wondr: pose.suited,
+};
+/** How far a fighter comes out to meet you. */
+const CHARGE = 40;
 
 export type Result = { seconds: number; surf: number };
 
@@ -95,6 +108,7 @@ export function createGame({
   const ctx = canvas.getContext("2d", { alpha: false }) as Ctx;
   const scenery = paintRooms();
   const surf = createSurf(synth, say);
+  const finale = createFinale(synth, scenery[BEACH]);
   const keys: Record<Key, boolean> = {
     left: false,
     right: false,
@@ -120,9 +134,19 @@ export function createGame({
   const foes = THINGS.filter((thing) => thing.foe).map((thing) => ({
     thing,
     foe: thing.foe as NonNullable<Thing["foe"]>,
+    x: thing.x,
+    blocks: 0,
     hp: thing.foe?.hits.length ?? 0,
     t: 0,
-    mode: "wait" as "wait" | "wind" | "hit" | "hurt" | "gone",
+    /** It blocks while it's on guard, and is wide open once you parry. */
+    mode: "wait" as
+      | "wait"
+      | "wind"
+      | "hit"
+      | "hurt"
+      | "guard"
+      | "open"
+      | "gone",
   }));
   const drunk = new Set<Thing>();
   const gone = new Set<number>();
@@ -154,11 +178,16 @@ export function createGame({
   let rpm = 0;
   let view = ROOM;
   let camera = 0;
-  let phase: "title" | "run" | "surf" | "done" = "title";
+  let phase: "title" | "run" | "surf" | "finale" | "done" = "title";
   let running = false;
   let last = 0;
   let spare = 0;
   let lastFoot = 0;
+  let struck = 0;
+  /** This strike was one on purpose, not the tenth in a row. */
+  let fresh = false;
+  /** Thrown back off a block, and open to the answer. */
+  let exposed = false;
 
   const solid = (row: number, col: number) =>
     isFloor(tileAt(row, col)) && !(tileAt(row, col) === "l" && gone.has(col));
@@ -183,6 +212,7 @@ export function createGame({
 
   function hurt(text: string, push: number) {
     p.hp--;
+    exposed = false;
     rpm *= 0.4;
     flash = 0.16;
     shake = 0.3;
@@ -242,14 +272,9 @@ export function createGame({
       next = p.x;
       p.vx = 0;
     }
-    for (const { mode, thing } of foes) {
-      const stop = thing.x - 24;
-      if (
-        mode !== "gone" &&
-        row === thing.row &&
-        p.x < thing.x &&
-        next > stop
-      ) {
+    for (const { mode, thing, x } of foes) {
+      const stop = x - 24;
+      if (mode !== "gone" && row === thing.row && p.x < x && next > stop) {
         next = Math.min(p.x, stop);
       }
     }
@@ -357,6 +382,8 @@ export function createGame({
       return;
     }
     p.vx = 0;
+    fresh = clock - struck > 0.55;
+    struck = clock;
     enter("strike");
     synth.hiss(0.09, 0.14, 4200);
   }
@@ -394,7 +421,7 @@ export function createGame({
       }
     }
     if (p.y > VIEW_H + 40) {
-      if (ROOMS[room]?.id === "switzerland") {
+      if (["zug", "nbk"].includes(ROOMS[room]?.id)) {
         synth.hiss(0.4, 0.25, 900);
         say("Lake Zug. It's cold. Again.");
       }
@@ -446,13 +473,34 @@ export function createGame({
   }
 
   function strike() {
+    // A step into it, unless the swing has already landed.
+    if (p.t < 0.12 && near?.kind === "foe") {
+      p.vx = p.dir * 75;
+      moveX();
+      p.vx = 0;
+    }
     if (p.t > 0.1 && p.t - STEP <= 0.1) {
       for (const f of foes) {
-        const reach = f.thing.x - p.x;
+        const reach = f.x - p.x;
         if (f.mode === "gone" || f.mode === "hurt") continue;
         if (reach <= 0 || reach > 46 || p.dir < 0) continue;
+        // Swinging at someone who's ready for it gets you nowhere.
+        if (f.mode === "wind") continue;
+        // A third knock gets through, so stubbornness works too.
+        if (f.mode === "guard" && f.blocks < 2) {
+          f.blocks++;
+          burst(f.x - 14, FLOOR[1] - 26, ["#ffffff", "#ffd23f"], 8);
+          synth.jingle([98, 91], 0.03);
+          say("Blocked. Wait for the swing.");
+          shake = 0.1;
+          p.vx = -70;
+          exposed = true;
+          enter("hurt");
+          return;
+        }
         const line = f.foe.hits[f.foe.hits.length - f.hp];
         f.hp--;
+        f.blocks = 0;
         f.mode = "hurt";
         f.t = 0;
         shake = 0.16;
@@ -461,7 +509,7 @@ export function createGame({
         synth.jingle([86, 91], 0.03);
         const paper = f.foe.look === "prospect";
         burst(
-          f.thing.x,
+          f.x,
           FLOOR[1] - 24,
           paper ? ["#ffffff", "#ffd23f"] : ["#5b6bc0", "#8f9cf0"],
           14,
@@ -476,7 +524,7 @@ export function createGame({
         flash = 0.14;
         flashColour = "#ffffff";
         burst(
-          f.thing.x,
+          f.x,
           FLOOR[1] - 20,
           paper
             ? ["#ffffff", "#ffffff", "#ffd23f", "#7bd13c"]
@@ -490,36 +538,53 @@ export function createGame({
     if (p.t > 0.26) enter("ground");
   }
 
+  /** They come at you, block after every hit they take, then swing back.
+   *  Strike as they swing and they're wide open. */
   function updateFoes() {
     for (const f of foes) {
       if (f.mode === "gone") continue;
       f.t += STEP;
-      const gap = f.thing.x - p.x;
-      const close = gap > 0 && gap < 50 && rowOf(p.y) === f.thing.row;
+      const gap = f.x - p.x;
+      const level = rowOf(p.y) === f.thing.row;
+      const close = gap > 0 && gap < 48 && level;
       const next = (mode: typeof f.mode) => {
         f.mode = mode;
         f.t = 0;
       };
-      if (f.mode === "hurt" && f.t > 0.5) next("wait");
-      else if (f.mode === "wait") {
-        if (!close) f.t = 0;
-        else if (f.t > 1.0) next("wind");
-      } else if (f.mode === "wind" && f.t > 0.45) {
+      if (f.mode === "wait") {
+        const goal =
+          level && gap > 0 && gap < 150
+            ? Math.max(f.thing.x - CHARGE, p.x + 32)
+            : f.thing.x;
+        const step = Math.max(-1, Math.min(0.7, goal - f.x));
+        f.x += step;
+        if (!close) f.t = Math.min(f.t, 0.25);
+        else if (f.t > 0.65) next("wind");
+      } else if (f.mode === "wind" && f.t > 0.42) {
         next("hit");
         synth.hiss(0.09, 0.14, 2600);
-        if (close) {
-          if (p.mode === "strike") say("Parried.");
-          else hurt(f.foe.taunt, -1);
-        }
+        // A jump clears it too.
+        if (!close || p.y < FLOOR[f.thing.row] - 14) continue;
+        if (p.mode === "strike" && p.t < 0.24 && fresh) {
+          next("open");
+          freeze = 0.08;
+          shake = 0.12;
+          burst(f.x - 16, p.y - 28, ["#ffffff", "#ffd23f"], 14);
+          synth.jingle([91, 98, 103], 0.03);
+          say("Parried. Now.");
+        } else if (p.mode !== "hurt" || exposed) hurt(f.foe.taunt, -1);
       } else if (f.mode === "hit" && f.t > 0.3) next("wait");
+      else if (f.mode === "hurt" && f.t > 0.3) next("guard");
+      else if (f.mode === "guard" && f.t > 0.4) next(close ? "wind" : "wait");
+      else if (f.mode === "open" && f.t > 0.9) next("wait");
     }
   }
 
   /** She stays a length ahead and takes the fences as they come. */
   function canter() {
     const left = PADDOCK * ROOM;
-    const goal = Math.min(left + ROOM - 34, Math.max(left + 84, p.x + 62));
-    const speed = Math.max(0, Math.min(170, (goal - horse.x) * 3));
+    const goal = Math.min(left + ROOM - 34, Math.max(left + 84, p.x + 80));
+    const speed = Math.max(0, Math.min(240, (goal - horse.x) * 7));
     horse.speed += (speed - horse.speed) * Math.min(1, STEP * 8);
     horse.x += horse.speed * STEP;
     horse.phase += (horse.speed / 70) * STEP;
@@ -555,8 +620,9 @@ export function createGame({
       ];
       if (thing.kind === "potion" && drunk.has(thing)) continue;
       if (foes.some((f) => f.thing === thing && f.mode === "gone")) continue;
-      if (Math.abs(thing.x - p.x) >= reach) continue;
-      if (thing.kind === "foe" && p.x > thing.x) continue;
+      const at = foes.find((f) => f.thing === thing)?.x ?? thing.x;
+      if (Math.abs(at - p.x) >= reach) continue;
+      if (thing.kind === "foe" && p.x > at) continue;
       if (thing.kind === "sign") board = thing;
       else found = thing;
     }
@@ -604,12 +670,29 @@ export function createGame({
       elapsed += STEP;
       wipe = Math.max(0, wipe - STEP);
       if (surf.step(STEP, keys)) {
+        phase = "finale";
+        wipe = 0.5;
+        finale.begin();
+        synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
+        onRoom("Not the end");
+        say("Just a chapter. Next, we're going back to Europe.");
+      }
+      return;
+    }
+    if (phase === "finale" || phase === "done") {
+      wipe = Math.max(0, wipe - STEP);
+      finale.step(STEP);
+      // Seen it before? Any key moves on.
+      const over =
+        finale.t > FINALE || (finale.t > 2 && (pressed.up || pressed.act));
+      pressed.up = false;
+      pressed.act = false;
+      if (phase === "finale" && over) {
         phase = "done";
         onWin({ seconds: elapsed, surf: Math.floor(surf.state.score) });
       }
       return;
     }
-    if (phase === "done") return;
 
     p.t += STEP;
     flash = Math.max(0, flash - STEP);
@@ -627,7 +710,10 @@ export function createGame({
     else if (p.mode === "hurt") {
       p.vx *= 0.92;
       moveX();
-      if (p.t > 0.4) enter("ground");
+      if (p.t > 0.4) {
+        exposed = false;
+        enter("ground");
+      }
     } else if (p.mode === "won" && p.t > WON) {
       phase = "surf";
       synth.tempo = 1.1;
@@ -713,6 +799,18 @@ export function createGame({
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, view, VIEW_H);
 
+    if (phase === "finale" || phase === "done") {
+      // Not everyone fits on a phone, so the camera walks along the line.
+      const spare = ROOM - view;
+      camera =
+        spare *
+        (0.5 - 0.5 * Math.sin(Math.min(1, finale.t / 7) * Math.PI * 2) * 0.7);
+      ctx.setTransform(1, 0, 0, 1, -Math.round(camera), 0);
+      finale.draw(ctx, clock, camera + view / 2);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      iris();
+      return;
+    }
     if (phase !== "run") {
       const focus = phase === "title" ? 150 : surf.state.x;
       ctx.setTransform(
@@ -757,8 +855,6 @@ export function createGame({
     behind(id, left - Math.round(across * DRIFT), t);
     ctx.drawImage(scenery[here].near, left, 0);
 
-    for (const torch of TORCHES)
-      if (torch.room === id) flame(left + torch.x, torch.y, beat);
     for (const led of LEDS) {
       if (led.room === id && Math.sin(t * led.rate * 4 + led.x * 3) > -0.2) {
         rect(ctx, led.colour, left + led.x, led.y, 2, 1);
@@ -767,9 +863,22 @@ export function createGame({
     tiles(here, beat);
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
-    if (id === "india") crew(left, t);
-    if (id === "switzerland") zug(left, t);
-    if (id === "aszofo") hosts(left, t);
+    if (id === "eth") robots(left, t);
+    if (id === "creditsuisse") ticker(left, t);
+    if (id === "avaloq") rail(left, t);
+    if (id === "nbk") {
+      const mario = pose.people.find(({ name }) => name === "MARIO");
+      if (mario) named(mario, left + 282, pose.wave(t));
+    }
+    if (id === "people")
+      pose.people.forEach((person, i) => {
+        const x = left + 44 + i * 45;
+        const greets = Math.abs(p.x - x) < 60;
+        named(person, x, greets ? pose.wave(t + i) : pose.idle(t + i * 1.3));
+      });
+    if (id === "mco") crew(left, t);
+    if (id === "zug") zug(left, t);
+    if (id === "baubiber") hosts(left, t);
     if (id === "paddock")
       pose.pony(
         ctx,
@@ -808,6 +917,7 @@ export function createGame({
         shorts: c,
         shortsFar: c,
       };
+      Object.assign(flat, { scale: LOOKS[id]?.scale });
       pose.figure(ctx, flat, ghost.stance, ghost.x, ghost.y, ghost.dir);
     }
     ctx.globalAlpha = 1;
@@ -815,7 +925,7 @@ export function createGame({
     const armed =
       p.mode === "strike" || (near?.kind === "foe" && p.mode === "ground");
     if (!(p.mode === "hurt" && beat % 2)) {
-      const outfit = id === "boardroom" ? pose.suited : pose.andras;
+      const outfit = LOOKS[id] ?? pose.andras;
       const hand = pose.figure(
         ctx,
         outfit,
@@ -824,9 +934,9 @@ export function createGame({
         p.y,
         p.dir,
         // A red pen for the code, a contract for the prospect.
-        armed ? (id === "boardroom" ? "#ffd23f" : "#ff3b3b") : undefined,
+        armed ? (id === "wondr" ? "#ffd23f" : "#ff3b3b") : undefined,
       );
-      if (armed && id === "boardroom") {
+      if (armed && id === "wondr") {
         rect(ctx, "#ffffff", hand[0] + p.dir * 5 - 4, hand[1] - 6, 8, 10);
         for (let i = 0; i < 3; i++)
           rect(
@@ -878,7 +988,11 @@ export function createGame({
       );
     }
     const rival = foes.find((f) => f.thing === near);
-    if (rival)
+    if (!rival) {
+      // How far through my life you are.
+      const at = `CHAPTER ${room + 1}`;
+      sign(ctx, "#ffd23f", at, view - at.length * 4 - 4, 193);
+    } else
       for (let i = 0; i < rival.hp; i++)
         triangle("#5b8cff", view - 11 - i * (narrow ? 8 : 9), 191);
   }
@@ -887,12 +1001,12 @@ export function createGame({
   function iris() {
     if (wipe <= 0) return;
     const open =
-      phase === "surf"
+      phase !== "run"
         ? 1 - wipe / 0.5
         : 1 - Math.max(0, (p.t - WON + 0.7) / 0.7);
     const r = Math.max(0, open) * 230;
-    const cx = phase === "surf" ? view / 2 : p.x - camera;
-    const cy = phase === "surf" ? 100 : p.y - 22;
+    const cx = phase !== "run" ? view / 2 : p.x - camera;
+    const cy = phase !== "run" ? 100 : p.y - 22;
     ctx.fillStyle = "#000";
     for (let y = 0; y < VIEW_H; y += 2) {
       const d = Math.abs(y - cy);
@@ -909,14 +1023,7 @@ export function createGame({
 
   /** Things that move in the distance, behind the windows and railings. */
   function behind(id: RoomId, x: number, t: number) {
-    if (id === "departures") {
-      const taxi = x + ((t * 26) % 560) - 90;
-      plane(taxi, 104, 1);
-      const k = (t % 7) / 7;
-      if (k < 0.8) plane(x + 60 + k * 430, 92 - k * k * 120, 1);
-      if (Math.floor(t * 2) % 2) rect(ctx, "#ff3b3b", x + 308, 35, 3, 2);
-    }
-    if (id === "india") {
+    if (id === "mco") {
       for (const [i, colour] of ["#e0457b", "#19b5a5", "#5a2286"].entries()) {
         const kx = x + 150 + i * 52 + Math.sin(t * 0.9 + i * 2) * 15;
         const ky = 26 + i * 9 + Math.cos(t * 1.3 + i) * 8;
@@ -948,7 +1055,7 @@ export function createGame({
         rect(ctx, "#7a3350", bx + 1, by - up, 2, 1);
       }
     }
-    if (id === "switzerland") {
+    if (id === "zug" || id === "nbk") {
       // The red train, along the far shore and on time.
       const tx = x + 430 - ((t * 46) % 620);
       for (let i = 0; i < 4; i++) {
@@ -964,7 +1071,7 @@ export function createGame({
       rect(ctx, "#4a5388", boat + 8, 130, 16, 2);
       rect(ctx, "#e02f3c", boat + 14, 124, 4, 5);
     }
-    if (id === "aszofo") {
+    if (id === "baubiber") {
       // Sails on the lake.
       for (let i = 0; i < 3; i++) {
         const sx = x + ((40 + i * 120 + t * (3 + i)) % 420);
@@ -980,12 +1087,23 @@ export function createGame({
         rect(ctx, "#6a3a5c", sx - 2, 101 + i * 5, 9, 1);
       }
     }
-    if (id === "boardroom") {
+    if (id === "wondr") {
       const hx = x + 400 - ((t * 24) % 520);
       rect(ctx, "#8f86a8", hx, 40, 9, 3);
       rect(ctx, "#8f86a8", hx + 9, 40, 7, 1);
       rect(ctx, "#cfc6ff", hx - 3 + (Math.floor(t * 15) % 2) * 2, 38, 12, 1);
       if (Math.floor(t * 3) % 2) rect(ctx, "#ff3b3b", hx + 4, 43, 1, 1);
+    }
+    if (id === "creditsuisse" || id === "brandis") {
+      // A blue and white tram, past the windows.
+      const tx = x + 440 - ((t * 38) % 640);
+      for (let i = 0; i < 3; i++) {
+        rect(ctx, "#ffffff", tx + i * 42, 78, 40, 8);
+        rect(ctx, "#2f5fc8", tx + i * 42, 85, 40, 7);
+        for (let j = 0; j < 5; j++)
+          rect(ctx, "#1d2860", tx + i * 42 + 3 + j * 7, 80, 5, 4);
+      }
+      rect(ctx, "#1d2860", x, 92, ROOM + DRIFT, 1);
     }
     if (id === "tamarin") {
       for (let j = 0; j < 7; j++) {
@@ -1008,18 +1126,6 @@ export function createGame({
         if (i < 30) rect(ctx, "#ffffff", head + i, 111 - h, 1, 1);
       }
     }
-  }
-
-  function plane(x: number, y: number, dir: number) {
-    rect(ctx, "#f0f0ff", x, y - 9, 46, 6);
-    rect(ctx, "#f0f0ff", x + 46 * (dir > 0 ? 1 : 0), y - 8, 4, 4);
-    rect(ctx, "#b9b6dc", x, y - 5, 46, 2);
-    rect(ctx, "#e0457b", x, y - 17, 6, 9);
-    rect(ctx, "#e0457b", x + 6, y - 13, 3, 4);
-    for (let i = 0; i < 9; i++)
-      rect(ctx, "#3b2a8c", x + 9 + i * 4, y - 8, 2, 1);
-    limb(ctx, "#8f86b8", x + 24, y - 4, x + 13, y + 1, 2);
-    rect(ctx, "#5a5478", x + 17, y - 2, 6, 2);
   }
 
   function tiles(here: number, beat: number) {
@@ -1088,6 +1194,84 @@ export function createGame({
         for (let j = 5; j < h; j += 11)
           rect(ctx, "#5d5478", x + 3, FLOOR[1] - 57 + j, 26, 2);
       }
+    }
+  }
+
+  /** Somebody with their name over their head. */
+  function named({ name, look }: pose.Person, x: number, stance: pose.Pose) {
+    const y = FLOOR[1];
+    pose.figure(ctx, look, stance, x, y, p.x < x ? -1 : 1);
+    const w = name.length * 4 + 3;
+    rect(ctx, "#1d1236", x - w / 2, y - 59, w, 9);
+    rect(ctx, look.shirt, x - w / 2, y - 50, w, 1);
+    sign(ctx, "#ffffff", name, x - w / 2 + 2, y - 57);
+  }
+
+  /** What we built at ETH, more or less: one that walks, two that lift. */
+  function robots(left: number, t: number) {
+    const g = FLOOR[2];
+    const way = Math.sin(t * 0.35) * 70;
+    const x = left + 150 + way;
+    const dir = Math.cos(t * 0.35) > 0 ? 1 : -1;
+    for (const [i, at] of [-10, 9, -7, 12].entries()) {
+      const a = Math.sin(t * 7 + (i % 2 ? Math.PI : 0) + i) * 0.5;
+      const kx = x + at + Math.sin(a) * 6;
+      limb(ctx, i < 2 ? "#5b6685" : "#a9b4d4", x + at, g - 15, kx, g - 8, 2);
+      limb(
+        ctx,
+        i < 2 ? "#5b6685" : "#a9b4d4",
+        kx,
+        g - 8,
+        kx - dir * 2,
+        g - 1,
+        2,
+      );
+    }
+    rect(ctx, "#dfe4ff", x - 13, g - 21, 27, 8);
+    rect(ctx, "#ffd23f", x - 13, g - 15, 27, 1);
+    rect(ctx, "#dfe4ff", x + dir * 15 - 4, g - 27, 9, 8);
+    rect(ctx, "#ff3b3b", x + dir * 18 - 1, g - 24, 3, 2);
+    for (const [bx, lag] of [
+      [236, 0],
+      [276, 2],
+    ]) {
+      const a = -1.9 + Math.sin(t * 1.3 + lag) * 0.6;
+      const b = a + 1.5 + Math.cos(t * 1.7 + lag) * 0.5;
+      const [sx, sy] = [left + bx, g - 10];
+      const [ex, ey] = [sx + Math.cos(a) * 18, sy + Math.sin(a) * 18];
+      const [hx, hy] = [ex + Math.cos(b) * 15, ey + Math.sin(b) * 15];
+      rect(ctx, "#5b6685", sx - 7, g - 8, 14, 8);
+      limb(ctx, "#ff7a2b", sx, sy, ex, ey, 4);
+      limb(ctx, "#ffb03a", ex, ey, hx, hy, 3);
+      rect(ctx, "#dfe4ff", hx - 3, hy, 2, 4);
+      rect(ctx, "#dfe4ff", hx + 2, hy, 2, 4);
+    }
+  }
+
+  /** Prices along the top of the banking hall. */
+  function ticker(left: number, t: number) {
+    const text = "SMI +0.4   CHF 1.00   GOLD -0.2   MYSOLUTIONS +1.8   ";
+    const long = text.length * 4;
+    const y = 6;
+    rect(ctx, "#0a1430", left, y - 2, ROOM, 9);
+    for (let i = 0; i < 3; i++)
+      sign(
+        ctx,
+        i % 2 ? "#ffd23f" : "#7bd13c",
+        text,
+        left + i * long - (Math.floor(t * 30) % long),
+        y,
+      );
+  }
+
+  /** Building blocks on their way to the next configuration. */
+  function rail(left: number, t: number) {
+    const colours = ["#ffd23f", "#ff7a2b", "#19b5a5", "#c79bff", "#e0457b"];
+    for (let i = 0; i < 9; i++) {
+      const x = left + ((i * 46 + t * 24) % (ROOM + 30)) - 24;
+      rect(ctx, "#8f9cc0", x + 7, 26, 2, 6);
+      rect(ctx, colours[i % 5], x, 32, 16, 9);
+      rect(ctx, "#ffffff", x, 32, 16, 1);
     }
   }
 
@@ -1164,7 +1348,7 @@ export function createGame({
               arms: [2.6, -0.7] as [number, number],
               hands: [2.9, -0.2] as [number, number],
             }
-          : f.mode === "hurt"
+          : f.mode === "hurt" || f.mode === "open"
             ? { ...pose.fall, lean: -0.4 }
             : f.foe.look === "prospect"
               ? pose.idle(t)
@@ -1175,19 +1359,19 @@ export function createGame({
       ctx,
       paper ? pose.prospect : pose.shade,
       stance,
-      f.thing.x,
+      f.x,
       y,
       -1,
       paper ? undefined : "#dfe4ff",
     );
     if (paper) {
-      rect(ctx, "#e0457b", f.thing.x - 3, y - 32, 2, 8);
+      rect(ctx, "#e0457b", f.x - 3, y - 32, 2, 8);
       if (near === f.thing && f.mode !== "hurt") {
         const text = f.mode === "wind" ? "NEXT QUARTER" : "VERY INTERESTING";
         const w = text.length * 4 + 7;
-        const bubble = Math.min(f.thing.x + 8, camera + view - w - 2);
+        const bubble = Math.min(f.x + 8, camera + view - w - 2);
         rect(ctx, "#ffffff", bubble, y - 66, w, 12);
-        rect(ctx, "#ffffff", f.thing.x + 11, y - 54, 4, 4);
+        rect(ctx, "#ffffff", f.x + 11, y - 54, 4, 4);
         sign(
           ctx,
           f.mode === "wind" ? "#c41e3c" : "#14131c",
@@ -1203,35 +1387,23 @@ export function createGame({
         rect(
           ctx,
           i % 3 ? "#3fae5a" : "#ff5a5a",
-          f.thing.x + 12 + ((i * 13) % 40),
+          f.x + 12 + ((i * 13) % 40),
           y - up,
           3 + (i % 4) * 2,
           1,
         );
       }
     }
-  }
-
-  function flame(x: number, y: number, beat: number) {
-    rect(ctx, "#4d5575", x - 1, y, 4, 9);
-    rect(ctx, "#8f86a8", x - 2, y, 6, 2);
-    const sway = [0, 1, 0, -1][(beat + x) % 4];
-    const tall = [9, 11, 8, 10, 12][(beat + x * 3) % 5];
-    rect(ctx, "#e4560c", x - 2, y - 5, 6, 5);
-    rect(ctx, "#e4560c", x - 1 + sway, y - tall, 3, tall - 4);
-    rect(ctx, "#ffb03a", x - 1, y - 5, 4, 4);
-    rect(ctx, "#fff0a8", x, y - 4, 2, 3);
-    for (let i = 0; i < 3; i++) {
-      const up = (beat * 2 + i * 11 + x) % 30;
-      rect(
+    // Here it comes, or here's your chance.
+    if (f.mode === "wind" || f.mode === "open")
+      sign(
         ctx,
-        up > 18 ? "#a83a1c" : "#ffb03a",
-        x + Math.sin(up * 0.4 + i) * 4,
-        y - 9 - up,
-        1,
-        1,
+        f.mode === "wind" ? "#ff3b3b" : "#7bd13c",
+        "!",
+        f.x - 5,
+        y - (paper ? 84 : 58),
+        3,
       );
-    }
   }
 
   function bottle(thing: Thing, beat: number) {
@@ -1340,7 +1512,10 @@ export function createGame({
     }
     draw();
     // Nobody's playing: hold the picture and let the machine cool down.
-    if (phase === "done" || (phase === "title" && clock > TITLE_RUNS)) {
+    if (
+      (phase === "done" && finale.t > PARTY) ||
+      (phase === "title" && clock > TITLE_RUNS)
+    ) {
       running = false;
       return;
     }
@@ -1349,7 +1524,7 @@ export function createGame({
 
   return {
     get playing() {
-      return phase === "run" || phase === "surf";
+      return phase === "run" || phase === "surf" || phase === "finale";
     },
     /** The link of the door or sign he's standing at. */
     get link() {
@@ -1384,7 +1559,7 @@ export function createGame({
         rpm,
         gate,
         elapsed,
-        foes: foes.map((f) => f.hp),
+        foes: foes.map(({ hp, mode, x }) => ({ hp, mode, x })),
         near: near?.kind,
         surf: { ...surf.state },
       };
@@ -1408,7 +1583,13 @@ export function createGame({
       Object.assign(p, start, { vx: 0, vy: 0, dir: 1, hp: 3, phase: 0 });
       enter("ground");
       for (const f of foes)
-        Object.assign(f, { hp: f.foe.hits.length, mode: "wait", t: 0 });
+        Object.assign(f, {
+          x: f.thing.x,
+          blocks: 0,
+          hp: f.foe.hits.length,
+          mode: "wait",
+          t: 0,
+        });
       drunk.clear();
       gone.clear();
       shaking.clear();

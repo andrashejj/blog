@@ -1,7 +1,7 @@
 ---
 import { getAllPosts } from "../lib/content";
 import { captions } from "./captions";
-import { ROOMS } from "./game/level";
+import { ROOMS } from "./game/chapters";
 import { mailFor, roles } from "./profile";
 
 // The signs in the game link to posts. Fail the build if one goes missing.
@@ -26,7 +26,7 @@ for (const { title, things } of ROOMS)
         muted
         playsinline
         preload='none'
-        aria-label='Teaser: I run from a cellar through a server hall, an airport, India, a boardroom, Switzerland, a riding lesson and Hungary to my family on the beach in Mauritius, then surf'
+        aria-label='Teaser: I run through my life, from Budapest, Germany, Zug and ETH through the companies I worked at and built, to my family on the beach in Mauritius, then surf'
       ></video>
       <div class='captions' data-captions>
         {
@@ -69,6 +69,28 @@ for (const { title, things } of ROOMS)
       <button type='button' data-key='right' aria-label='Run right'>►</button>
       <button type='button' data-key='act' aria-label='Use'>Use</button>
       <button type='button' data-key='up' aria-label='Jump or climb'>▲</button>
+    </div>
+
+    <div class='offer intro' data-intro hidden role='dialog' aria-labelledby='intro-h'>
+      <div>
+        <h2 id='intro-h'>Play through my life</h2>
+        <p class='run'>
+          Start as a kid in Budapest and run through my life, one chapter at a
+          time. In the latest one there's a wave to ride. Then see what's next.
+        </p>
+        <dl>
+          <div><dt data-how='run'>← →</dt><dd>Run</dd></div>
+          <div><dt data-how='jump'>↑</dt><dd>Jump and climb</dd></div>
+          <div><dt data-how='act'>Space</dt><dd>Strike, taste things, open signs and doors</dd></div>
+        </dl>
+        <p class='run'>
+          Fighters hit back. Strike just as they swing and they're wide open.
+          You have three hearts, and as many tries as you like.
+        </p>
+        <p class='menu'>
+          <button type='button' data-start>Start</button>
+        </p>
+      </div>
     </div>
 
     <div class='offer' data-offer hidden role='region' aria-labelledby='offer-h'>
@@ -388,6 +410,32 @@ for (const { title, things } of ROOMS)
     text-wrap: balance;
     outline: none;
   }
+  .intro {
+    background: rgb(12 6 40 / 0.96);
+  }
+  .intro dl {
+    margin: 1rem 0;
+    font-size: clamp(1.4rem, 2.1vw, 1.8rem);
+    line-height: 1.15;
+    color: #fff;
+  }
+  .intro dl div {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    padding: 0.3rem 0;
+  }
+  .intro dt {
+    padding: 0.15em 0.3em;
+    background: #ffd23f;
+    text-align: center;
+    color: #1a0d14;
+  }
+  .intro .menu {
+    justify-content: flex-start;
+    margin-top: 1.2rem;
+  }
   .run {
     margin-top: 0.7rem;
     font-size: clamp(1.35rem, 2vw, 1.7rem);
@@ -576,6 +624,22 @@ for (const { title, things } of ROOMS)
   .short .offer h2 {
     font-size: min(15svh, 8vw);
   }
+  .short .intro {
+    padding-block: 0.5rem;
+  }
+  .short .intro > div {
+    max-width: 40rem;
+  }
+  .short .intro dl {
+    margin: 0.4rem 0;
+    font-size: 1.2rem;
+  }
+  .short .intro dl div {
+    padding: 0.12rem 0;
+  }
+  .short .intro .menu {
+    margin-top: 0.5rem;
+  }
   .short .run {
     margin-top: 0.4rem;
     font-size: 1.25rem;
@@ -610,6 +674,7 @@ for (const { title, things } of ROOMS)
   const sound = $<HTMLButtonElement>("[data-sound]");
   const card = $("[data-card]");
   const offer = $("[data-offer]");
+  const intro = $("[data-intro]");
   const synth = new Synth(cellar);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -661,7 +726,7 @@ for (const { title, things } of ROOMS)
 
   function finish({ seconds }: Result) {
     $("[data-run]").textContent =
-      `You got me to the wave in ${Math.round(seconds)} seconds. Pick a role and it opens an email.`;
+      `You got me from Budapest to the wave in ${Math.round(seconds)} seconds. The next chapter could be with you: pick a role and it opens an email.`;
     const portrait = $<HTMLCanvasElement>("[data-portrait]").getContext("2d");
     if (portrait) {
       portrait.clearRect(0, 0, 56, 60);
@@ -861,6 +926,7 @@ for (const { title, things } of ROOMS)
     release();
     box.classList.remove("revealed");
     offer.hidden = true;
+    intro.hidden = true;
     box.classList.add("playing");
     fit();
     game.begin();
@@ -869,7 +935,21 @@ for (const { title, things } of ROOMS)
     scrollTo({ top: 0 });
     (document.activeElement as HTMLElement | null)?.blur();
   }
-  $("[data-play]").addEventListener("click", play);
+  /** The goal and the controls, before the first run. */
+  function explain() {
+    release();
+    const [run, jump, act] = !coarse
+      ? ["← →", "↑", "Space"]
+      : tilting
+        ? ["Tilt", "Bump up", "Tap"]
+        : ["◄ ►", "▲", "Use"];
+    for (const [key, name] of Object.entries({ run, jump, act }))
+      $(`[data-how=${key}]`).textContent = name;
+    intro.hidden = false;
+    $("[data-start]").focus({ preventScroll: true });
+  }
+  $("[data-play]").addEventListener("click", explain);
+  $("[data-start]").addEventListener("click", play);
   $("[data-again]").addEventListener("click", play);
   sound.addEventListener("click", () => {
     synth.toggle();

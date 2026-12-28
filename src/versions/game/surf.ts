@@ -1,6 +1,7 @@
 import type { Synth } from "../synth";
 import * as pose from "./figure";
-import { ROOM, VIEW_H, mountain, sunset } from "./level";
+import { ROOM, VIEW_H } from "./grid";
+import { mountain, sunset } from "./level";
 import { type Ctx, limb, pixelLayer, rect, sign } from "./pixels";
 
 const HORIZON = 62;

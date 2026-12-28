@@ -1,629 +1,24 @@
-import { type Board, boardArea, paintBoard } from "./billboards";
-import { BAYER, type Ctx, dither, limb, rect, seeded, sign } from "./pixels";
-
-export const TILE = 32;
-export const WIDE = 12;
-export const ROOM = TILE * WIDE;
-export const STOREY = 63;
-export const VIEW_H = 200;
-export const FLOOR = [58, 121, 184];
-export const SLAB = 6;
-/** How far the distance slides behind you as you cross a room. */
-export const DRIFT = 34;
-
-export type Thing = {
-  kind: "door" | "potion" | "foe" | "sign" | "end";
-  x: number;
-  row: number;
-  text: string;
-  /** Potions: what you learn by drinking. */
-  after?: string;
-  lie?: boolean;
-  href?: string;
-  link?: string;
-  icon?: string[];
-  colour?: string;
-  board?: Board;
-  /** What a potion comes in. A bottle, unless it says otherwise. */
-  shape?: "coffee" | "cheese" | "wine";
-  foe?: Foe;
-};
-
-export type Foe = {
-  look: "shade" | "prospect";
-  /** One line per hit. The last one finishes it. */
-  hits: string[];
-  taunt: string;
-  link: { href: string; label: string };
-};
-
-type Theme = {
-  face: string;
-  top: string;
-  wall: string;
-  dark: string;
-  light: string;
-};
-
-export type RoomId =
-  | "cellar"
-  | "agents"
-  | "review"
-  | "departures"
-  | "india"
-  | "boardroom"
-  | "switzerland"
-  | "paddock"
-  | "aszofo"
-  | "tamarin";
-
-type Room = {
-  id: RoomId;
-  title: string;
-  text: string;
-  /** Three storeys of twelve tiles.
-   *  = floor   l loose   s spikes   b plate   g gate   m moving walkway
-   *  f fence   # solid   . nothing */
-  map: [string, string, string];
-  things: (Omit<Thing, "x"> & { col: number })[];
-  theme: Theme;
-};
-
-const stone: Theme = {
-  face: "#6d4a78",
-  top: "#d99a6c",
-  wall: "#3a2450",
-  dark: "#291838",
-  light: "#4d3266",
-};
-const steel: Theme = {
-  face: "#1d5c66",
-  top: "#8fe3cf",
-  wall: "#0f3440",
-  dark: "#0a2430",
-  light: "#16495a",
-};
-
-export const ROOMS: Room[] = [
-  {
-    id: "cellar",
-    title: "The cellar",
-    text: "It gets intense. I like it that way. Run.",
-    map: ["=====.......", "=====l==..==", "============"],
-    theme: stone,
-    things: [
-      {
-        kind: "sign",
-        col: 7,
-        row: 1,
-        text: "Boring work or fancy work? I like both. Space to read.",
-        href: "/blog/boring-or-fancy",
-        link: "Read",
-        board: {
-          look: "paper",
-          y: 38,
-          lines: [
-            ["BORING", 1],
-            ["OR", 1],
-            ["FANCY?", 1],
-          ],
-        },
-      },
-      {
-        kind: "potion",
-        col: 2,
-        row: 2,
-        text: "Space to drink.",
-        after: "I fixed my pitch with a 1948 paper about telegraphs.",
-        href: "/blog/shannon-for-founders",
-        link: "Read",
-        colour: "#19b5a5",
-      },
-    ],
-  },
-  {
-    id: "agents",
-    title: "What I build",
-    text: "My companies are behind these doors. Mind the spikes.",
-    map: ["............", "=======s====", "############"],
-    theme: steel,
-    things: [
-      {
-        kind: "sign",
-        col: 3.5,
-        row: 1,
-        text: "How our AI connects the news to a client's portfolio.",
-        href: "/blog/puzzle-pieces-falling-into-place",
-        link: "Read",
-        board: {
-          look: "screen",
-          y: 24,
-          lines: [
-            ["KNOWLEDGE", 1],
-            ["GRAPH", 1],
-          ],
-        },
-      },
-      {
-        kind: "door",
-        col: 2,
-        row: 1,
-        text: "Motif Wealth.",
-        href: "https://motifwealth.ai/",
-        link: "Visit",
-        colour: "#ffd23f",
-        icon: [
-          "......#",
-          ".....##",
-          "#...##.",
-          "##.##..",
-          ".###...",
-          "..#....",
-        ],
-      },
-      {
-        kind: "door",
-        col: 5,
-        row: 1,
-        text: "Baubiber.",
-        href: "https://baubiber.com/",
-        link: "Visit",
-        colour: "#ff7a2b",
-        icon: [
-          "...#...",
-          "..###..",
-          ".#####.",
-          "#######",
-          ".#.#.#.",
-          ".#####.",
-        ],
-      },
-      {
-        kind: "door",
-        col: 8,
-        row: 1,
-        text: "Wondr Wealth.",
-        href: "https://wondrwealth.com/",
-        link: "Visit",
-        colour: "#c79bff",
-        icon: [
-          "#.....#",
-          "#.....#",
-          "#..#..#",
-          "#.###.#",
-          "###.###",
-          ".#...#.",
-        ],
-      },
-      {
-        kind: "door",
-        col: 10,
-        row: 1,
-        text: "Flipp.",
-        href: "https://flippapp.ai/",
-        link: "Visit",
-        colour: "#e0457b",
-        icon: [
-          ".#####.",
-          "#...###",
-          "#...###",
-          "#...###",
-          ".#####.",
-          ".......",
-        ],
-      },
-    ],
-  },
-  {
-    id: "review",
-    title: "Release day",
-    text: "A bug is on its way to a client.",
-    map: ["............", "========..==", "#####======="],
-    theme: steel,
-    things: [
-      {
-        kind: "sign",
-        col: 10.3,
-        row: 1,
-        text: "How we keep releases steady when code arrives this fast.",
-        href: "/blog/trunk-and-trains",
-        link: "Read",
-        board: {
-          look: "screen",
-          y: 34,
-          lines: [
-            ["TRUNK", 2],
-            ["AND TRAINS", 1],
-          ],
-        },
-      },
-      {
-        kind: "door",
-        col: 2,
-        row: 1,
-        text: "MyComplianceOffice.",
-        href: "https://mycomplianceoffice.com/",
-        link: "Visit",
-        colour: "#5b8cff",
-        icon: [
-          "#######",
-          "#.....#",
-          "#.#.#.#",
-          ".#...#.",
-          "..#.#..",
-          "...#...",
-        ],
-      },
-      {
-        kind: "foe",
-        col: 6,
-        row: 1,
-        text: "Not on my watch. Space to fight it.",
-        foe: {
-          look: "shade",
-          hits: ["Found it.", "Fixed it.", "Gone before the client saw it."],
-          taunt: "“It works on my machine.”",
-          link: {
-            href: "/blog/red-teaming-the-agent",
-            label: "How I test",
-          },
-        },
-      },
-    ],
-  },
-  {
-    id: "departures",
-    title: "Departures",
-    text: "A client needs me. I get on a plane.",
-    map: ["............", "===mmmmmmm==", "############"],
-    theme: {
-      face: "#4a4f7a",
-      top: "#cfd6ff",
-      wall: "#2a2d52",
-      dark: "#1b1d3a",
-      light: "#3a3e6b",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 1.45,
-        row: 1,
-        text: "Visiting us in Mauritius? These are my favourite day trips.",
-        href: "/blog/day-trips-from-tamarin",
-        link: "Read",
-        board: {
-          look: "lightbox",
-          y: 25,
-          lines: [
-            ["TAMARIN", 2],
-            ["DAY TRIPS", 1],
-          ],
-        },
-      },
-      {
-        kind: "potion",
-        col: 10,
-        row: 1,
-        text: "Espresso. Space to drink.",
-        after: "I have ADHD. My brain needs a certain RPM.",
-        href: "/blog/the-duck-is-charging",
-        link: "Read",
-        colour: "#8a4a2c",
-        shape: "coffee",
-      },
-    ],
-  },
-  {
-    id: "india",
-    title: "India",
-    text: "I work with awesome people here. Take the rooftops.",
-    map: ["......==....", "===..===.===", "============"],
-    theme: {
-      face: "#a8485a",
-      top: "#ffc07a",
-      wall: "#7a2f4b",
-      dark: "#571f3a",
-      light: "#98405c",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 10,
-        row: 1,
-        text: "What I ask in a frontend interview.",
-        href: "/blog/frontend-interview",
-        link: "Read",
-        board: {
-          look: "painted",
-          y: 30,
-          lines: [
-            ["TELL ME", 2],
-            ["ABOUT A BUG", 1],
-          ],
-        },
-      },
-      {
-        kind: "potion",
-        col: 6,
-        row: 0,
-        text: "Well climbed. Space to drink.",
-        after: "When I interview engineers, I change the brief halfway.",
-        href: "/blog/interview-project-update",
-        link: "Read",
-        colour: "#ffd23f",
-      },
-    ],
-  },
-  {
-    id: "boardroom",
-    title: "The boardroom",
-    text: "Client meeting. I put a jacket on.",
-    map: ["............", "============", "############"],
-    theme: {
-      face: "#5a3a2c",
-      top: "#e0a05a",
-      wall: "#2f1f2c",
-      dark: "#20141f",
-      light: "#432c3a",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 8.5,
-        row: 1,
-        text: "Motif Wealth. Banks and brokers can put it in their own app.",
-        href: "https://motifwealth.ai/",
-        link: "Visit",
-        board: {
-          look: "neon",
-          y: 22,
-          lines: [
-            ["MOTIF", 2],
-            ["WEALTH", 2],
-          ],
-        },
-      },
-      {
-        kind: "sign",
-        col: 10.5,
-        row: 1,
-        text: "Good notes need a date. I learned that the hard way.",
-        href: "/blog/knowledge-is-power-or",
-        link: "Read",
-        board: {
-          look: "neon",
-          y: 22,
-          lines: [
-            ["STILL", 2],
-            ["TRUE?", 2],
-          ],
-        },
-      },
-      {
-        kind: "foe",
-        col: 7,
-        row: 1,
-        text: "“Very interesting.” Space to close.",
-        foe: {
-          look: "prospect",
-          hits: [
-            "I asked what's really stuck.",
-            "I showed them the product.",
-            "Price and rollout date agreed.",
-            "Signed.",
-          ],
-          taunt: "“Let's touch base next quarter.”",
-          link: {
-            href: "/blog/go-to-market-struggles",
-            label: "How I sell",
-          },
-        },
-      },
-    ],
-  },
-  {
-    id: "switzerland",
-    title: "Switzerland",
-    text: "Apuja and Édesanya are here, and so are Nikos and Tamas.",
-    map: ["....==......", "====..=.====", "............"],
-    theme: {
-      face: "#7f8aa3",
-      top: "#f4f7ff",
-      wall: "#5b6685",
-      dark: "#3c4563",
-      light: "#93a0bd",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 6,
-        row: 1,
-        text: "Flipp. Hiring, reviews and projects for Swiss companies.",
-        href: "https://flippapp.ai/",
-        link: "Visit",
-        board: { look: "trail", y: 52, lines: [["FLIPP", 2]] },
-      },
-      {
-        kind: "sign",
-        col: 10.65,
-        row: 1,
-        text: "The regulator told us to change our name.",
-        href: "/blog/full-on-business",
-        link: "Read",
-        board: {
-          look: "roof",
-          y: 32,
-          lines: [
-            ["THE LETTER", 1],
-            ["FROM FINMA", 1],
-          ],
-        },
-      },
-      {
-        kind: "potion",
-        col: 4,
-        row: 0,
-        text: "Cheese. Space to eat.",
-        after: "I studied robotics at ETH, then went to work for a bank.",
-        colour: "#ffd23f",
-        shape: "cheese",
-      },
-    ],
-  },
-  {
-    id: "paddock",
-    title: "Riding lesson",
-    text: "My daughter rides. I'm her biggest fan. Jump the fences.",
-    map: ["............", "====f===f===", "############"],
-    theme: {
-      face: "#b98a52",
-      top: "#f0cf94",
-      wall: "#8a5f38",
-      dark: "#5f3f2a",
-      light: "#a87848",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 6.5,
-        row: 1,
-        text: "Wondr Wealth. An adviser's whole day in one place.",
-        href: "https://wondrwealth.com/",
-        link: "Visit",
-        board: { look: "banner", y: 52, lines: [["WONDR WEALTH", 2]] },
-      },
-      {
-        kind: "sign",
-        col: 10.3,
-        row: 1,
-        text: "My son gets a fresh worksheet every morning.",
-        href: "/blog/noahs-daily-exercises",
-        link: "Read",
-        board: {
-          look: "banner",
-          y: 50,
-          lines: [
-            ["BEFORE", 1],
-            ["COFFEE", 1],
-          ],
-        },
-      },
-    ],
-  },
-  {
-    id: "aszofo",
-    title: "Aszófő",
-    text: "Hungary. Friends and family got here first.",
-    map: ["............", "===..=======", "============"],
-    theme: {
-      face: "#6b4a2f",
-      top: "#a9c25a",
-      wall: "#5a3b34",
-      dark: "#3b2526",
-      light: "#765044",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 1.4,
-        row: 1,
-        text: "Baubiber started here, after weeks of messages nobody answered.",
-        href: "/blog/baubiber-uber-for-construction",
-        link: "Read",
-        board: {
-          look: "site",
-          y: 44,
-          lines: [
-            ["BAUBIBER", 2],
-            ["FINDS THE BUILDER", 1],
-          ],
-        },
-      },
-      {
-        kind: "sign",
-        col: 4,
-        row: 2,
-        text: "You found the plans our first architect drew.",
-        href: "/blog/cottage-architect-round-one",
-        link: "Read",
-        board: {
-          look: "paper",
-          y: 130,
-          lines: [
-            ["EVERY PROJECT", 1],
-            ["IS THE SAME", 1],
-            ["PROJECT", 1],
-          ],
-        },
-      },
-      {
-        kind: "potion",
-        col: 10,
-        row: 1,
-        text: "My friend Arpi's natural wine. Space to drink.",
-        after: "We're doing up this old press house above Lake Balaton.",
-        href: "/blog/balaton-cottage-renovation",
-        link: "Read",
-        colour: "#ff9a4a",
-        shape: "wine",
-      },
-    ],
-  },
-  {
-    id: "tamarin",
-    title: "Tamarin",
-    text: "Mauritius. Everyone's on the beach.",
-    map: ["............", "============", "############"],
-    theme: {
-      face: "#e8a95a",
-      top: "#ffe0a0",
-      wall: "#b57440",
-      dark: "#94582f",
-      light: "#d69c5c",
-    },
-    things: [
-      {
-        kind: "sign",
-        col: 1.4,
-        row: 1,
-        text: "My son's first surf competition, on a board he helped shape.",
-        href: "/blog/sunset-duckies-competition",
-        link: "Read",
-        board: {
-          look: "driftwood",
-          y: 46,
-          lines: [
-            ["THE", 1],
-            ["FIRST HEAT", 1],
-          ],
-        },
-      },
-      {
-        kind: "door",
-        col: 3,
-        row: 1,
-        text: "Sunset Duckies. The surf club, the boards and the granola.",
-        href: "https://sunsetduckies.com",
-        link: "Visit",
-        colour: "#ffd23f",
-        icon: [
-          "...##..",
-          "...####",
-          "#..##..",
-          "######.",
-          ".####..",
-          "..#.#..",
-        ],
-      },
-      {
-        kind: "end",
-        col: 6,
-        row: 1,
-        text: "My wife, our three kids and a board. Time for a wave.",
-      },
-    ],
-  },
-];
+import { boardArea, paintBoard } from "./billboards";
+import { ROOMS, type RoomId, type Thing } from "./chapters";
+import { BADGE_H, duckBadge } from "./duck";
+import {
+  FAR_W,
+  FLOOR,
+  ROOM,
+  type Rand,
+  SLAB,
+  STOREY,
+  TILE,
+  type Theme,
+  VIEW_H,
+  WIDE,
+  arch,
+  barrel,
+  bricks,
+  hills,
+} from "./grid";
+import { type Ctx, dither, limb, rect, seeded, sign } from "./pixels";
+import * as places from "./places";
 
 export const roomAt = (id: RoomId) => ROOMS.findIndex((room) => room.id === id);
 
@@ -641,7 +36,8 @@ export const THINGS: Thing[] = ROOMS.flatMap((room, r) =>
 export function areaOf(thing: Thing) {
   if (thing.board) return boardArea(thing.board, thing.x);
   const w = Math.max(28, plate(thing.text).length * 4 + 5);
-  return { x: thing.x - w / 2, y: FLOOR[thing.row] - 64, w, h: 64 };
+  const h = 64 + (thing.badge ? BADGE_H : 0);
+  return { x: thing.x - w / 2, y: FLOOR[thing.row] - h, w, h };
 }
 /** What it says over a door: the name, up to the first full stop. */
 const plate = (text: string) => text.split(".")[0].toUpperCase();
@@ -653,14 +49,6 @@ export const tileAt = (row: number, col: number) =>
     : ROOMS[Math.floor(col / WIDE)].map[row][col % WIDE];
 export const themeAt = (col: number) =>
   ROOMS[Math.max(0, Math.min(ROOMS.length - 1, Math.floor(col / WIDE)))].theme;
-
-/** Torches, by room, in room coordinates. */
-export const TORCHES: { room: RoomId; x: number; y: number }[] = [
-  { room: "cellar", x: 48, y: FLOOR[1] - 36 },
-  { room: "cellar", x: 214, y: FLOOR[1] - 36 },
-  { room: "cellar", x: 120, y: FLOOR[2] - 36 },
-  { room: "cellar", x: 300, y: FLOOR[2] - 36 },
-];
 
 export type Led = {
   room: RoomId;
@@ -677,100 +65,10 @@ const layer = (width: number) => {
   canvas.height = VIEW_H;
   return [canvas, canvas.getContext("2d") as Ctx] as const;
 };
-const FAR_W = ROOM + DRIFT;
 
-function bricks(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  theme: Pick<Theme, "wall" | "dark" | "light">,
-  rand: () => number,
-) {
-  rect(ctx, theme.dark, x, y, w, h);
-  for (let j = 0; j * 8 < h; j++) {
-    const shift = j % 2 ? -8 : 0;
-    for (let i = 0; i * 16 + shift < w; i++) {
-      const bx = Math.max(x, x + i * 16 + shift);
-      const bw = Math.min(x + w, x + i * 16 + shift + 15) - bx;
-      const bh = Math.min(7, h - j * 8);
-      if (bw <= 0 || bh <= 0) continue;
-      rect(ctx, theme.wall, bx, y + j * 8, bw, bh);
-      if (rand() < 0.22) rect(ctx, theme.light, bx, y + j * 8, bw, 1);
-    }
-  }
-}
-
-function arch(
-  ctx: Ctx,
-  rim: string,
-  inside: string,
-  x: number,
-  base: number,
-  half: number,
-  h: number,
-) {
-  for (let j = 0; j < h; j++) {
-    const at = (r: number) =>
-      j < r ? Math.sqrt(Math.max(0, r * r - (r - j) ** 2)) : r;
-    rect(ctx, rim, x - at(half + 2), base - h + j, at(half + 2) * 2, 1);
-  }
-  for (let j = 2; j < h; j++) {
-    const k = j - 2;
-    const w =
-      k < half ? Math.sqrt(Math.max(0, half * half - (half - k) ** 2)) : half;
-    rect(ctx, inside, x - w, base - h + j, w * 2, 1);
-  }
-}
-
-function barrel(ctx: Ctx, x: number, y: number) {
-  rect(ctx, "#3b1a1f", x - 1, y - 21, 20, 21);
-  rect(ctx, "#8a4a2c", x, y - 20, 18, 19);
-  rect(ctx, "#b06a3c", x + 3, y - 20, 4, 19);
-  for (const band of [17, 5]) rect(ctx, "#4d5575", x, y - band, 18, 2);
-  rect(ctx, "#1a0d14", x + 11, y - 12, 3, 3);
-}
-
-/** Torchlight on the wall: a round glow, thinned out by dithering. */
-function glow(ctx: Ctx, x: number, y: number, r = 46) {
-  for (let j = -r; j < r; j++) {
-    for (let i = -r; i < r; i++) {
-      const near = 1 - Math.hypot(i, j) / r;
-      if (near <= 0) continue;
-      const px = x + i;
-      const py = y + j;
-      const cell = BAYER[(((py % 4) + 4) % 4) * 4 + (((px % 4) + 4) % 4)] / 16;
-      if (near * 0.95 > cell) rect(ctx, "rgb(255 138 42 / 0.2)", px, py, 1, 1);
-      if (near * 1.3 - 0.75 > cell)
-        rect(ctx, "rgb(255 190 80 / 0.2)", px, py, 1, 1);
-    }
-  }
-}
-
-type Rand = () => number;
 type Painter = {
   far: (ctx: Ctx, rand: Rand) => void;
   near: (ctx: Ctx, rand: Rand) => void;
-};
-
-const cellarFar = (ctx: Ctx, rand: Rand) =>
-  bricks(
-    ctx,
-    0,
-    0,
-    FAR_W,
-    VIEW_H,
-    { wall: "#1f1230", dark: "#150b22", light: "#2b1a40" },
-    rand,
-  );
-const cellarNear = (spots: [number, number][]) => (ctx: Ctx) => {
-  for (const [x, row] of spots) {
-    arch(ctx, "#4d3266", "#0c0616", x, FLOOR[row], 19, 46);
-    barrel(ctx, x - 9, FLOOR[row]);
-  }
-  for (const torch of TORCHES)
-    if (torch.room === "cellar") glow(ctx, torch.x, torch.y - 4);
 };
 
 function racksFar(ctx: Ctx, rand: Rand) {
@@ -818,18 +116,17 @@ function racksNear(ctx: Ctx, rand: Rand) {
 function placeLeds(rand: Rand) {
   if (LEDS.length) return;
   const colours = ["#8fe3cf", "#8fe3cf", "#ffd23f", "#e0457b"];
-  // Exactly a hundred, one for each agent.
   while (LEDS.length < 100) {
     const x = 6 + Math.floor(rand() * 7) * 54 + Math.floor(rand() * 7) * 3;
     const y = FLOOR[1] - 72 + Math.floor(rand() * 10) * 7 + 2;
-    const nearDoor = ROOMS[roomAt("agents")].things.some(
+    const nearDoor = ROOMS[roomAt("motif")].things.some(
       (thing) =>
         thing.kind === "door" &&
         ((y > FLOOR[1] - 54 && Math.abs((thing.col + 0.5) * TILE - x) < 19) ||
           (Math.abs(y - FLOOR[1] + 59) < 8 &&
             Math.abs((thing.col + 0.5) * TILE - x) < 30)),
     );
-    const behind = ROOMS[roomAt("agents")].things.some((thing) => {
+    const behind = ROOMS[roomAt("motif")].things.some((thing) => {
       if (!thing.board) return false;
       const area = boardArea(thing.board, (thing.col + 0.5) * TILE);
       return (
@@ -839,67 +136,12 @@ function placeLeds(rand: Rand) {
     if (nearDoor || behind || LEDS.some((led) => led.x === x && led.y === y))
       continue;
     LEDS.push({
-      room: "agents",
+      room: "motif",
       x,
       y,
       colour: colours[Math.floor(rand() * 4)],
       rate: 0.6 + rand() * 3,
     });
-  }
-}
-
-function apronFar(ctx: Ctx, rand: Rand) {
-  dither(ctx, 0, 0, FAR_W, 104, [
-    "#1a1450",
-    "#3b2a8c",
-    "#8a4aa8",
-    "#e0708a",
-    "#ffb878",
-  ]);
-  for (let i = 0; i < 30; i++)
-    rect(ctx, "#cfc6ff", rand() * FAR_W, rand() * 34, 1, 1);
-  for (let i = 0; i < FAR_W; i++) {
-    const ridge =
-      84 - Math.abs(((i * 0.8 + 30) % 96) - 48) * 0.5 + Math.sin(i * 0.4) * 1.6;
-    rect(ctx, "#4b3a86", i, ridge, 1, 104 - ridge);
-    if (ridge < 70)
-      rect(ctx, "#ffd9e0", i, ridge, 1, Math.max(0, 70 - ridge - (i % 4)));
-  }
-  dither(ctx, 0, 103, FAR_W, 20, ["#39305f", "#231c44"]);
-  for (let x = 4; x < FAR_W; x += 15) {
-    rect(ctx, x % 2 ? "#ffd23f" : "#8fe3ef", x, 108, 2, 1);
-    rect(ctx, "#ffd23f", x + 6, 115, 3, 1);
-  }
-  rect(ctx, "#2a2352", 306, 48, 7, 56);
-  rect(ctx, "#2a2352", 298, 38, 23, 11);
-  rect(ctx, "#ffe0a0", 300, 41, 19, 4);
-}
-function apronNear(ctx: Ctx) {
-  rect(ctx, "#1b1d3a", 0, 0, ROOM, 13);
-  rect(ctx, "#3a3e6b", 0, 13, ROOM, 2);
-  for (let x = 0; x <= ROOM; x += 96) {
-    rect(ctx, "#1b1d3a", x - 3, 13, 6, FLOOR[1] - 13);
-    rect(ctx, "#4a4f7a", x - 3, 13, 1, FLOOR[1] - 13);
-  }
-  rect(ctx, "#1b1d3a", 0, 66, ROOM, 2);
-  // Departures.
-  rect(ctx, "#07060f", 134, 19, 116, 44);
-  rect(ctx, "#4a4f7a", 134, 19, 116, 1);
-  sign(ctx, "#ffd23f", "DEPARTURES", 138, 23);
-  for (const [i, [to, state]] of [
-    ["DUBLIN", "GONE"],
-    ["INDIA", "NOW"],
-    ["ZURICH", "NEXT"],
-    ["BUDAPEST", "NEXT"],
-    ["MAURITIUS", "LAST"],
-  ].entries()) {
-    sign(ctx, "#ffffff", to, 138, 31 + i * 6);
-    sign(ctx, state === "NOW" ? "#7bd13c" : "#ff9a5a", state, 228, 31 + i * 6);
-  }
-  for (const x of [206, 230]) {
-    rect(ctx, "#2f3f8f", x, FLOOR[1] - 12, 18, 3);
-    rect(ctx, "#2f3f8f", x, FLOOR[1] - 24, 3, 13);
-    rect(ctx, "#7f8bb8", x + 8, FLOOR[1] - 9, 2, 9);
   }
 }
 
@@ -1203,21 +445,6 @@ function switzerlandNear(ctx: Ctx) {
   rect(ctx, "#ffffff", 29, y - 49, 11, 3);
 }
 
-function hills(
-  ctx: Ctx,
-  base: number,
-  high: number,
-  wide: number,
-  colour: string,
-  edge: string,
-) {
-  for (let i = 0; i < FAR_W; i++) {
-    const h = high * (0.6 + 0.4 * Math.sin(i / wide) + 0.12 * Math.sin(i / 11));
-    rect(ctx, colour, i, base - h, 1, VIEW_H - base + h);
-    rect(ctx, edge, i, base - h, 1, 1);
-  }
-}
-
 function paddockFar(ctx: Ctx, rand: Rand) {
   dither(ctx, 0, 0, FAR_W, 124, [
     "#7a5fd0",
@@ -1393,22 +620,20 @@ export function lunchTable(ctx: Ctx, x: number) {
 
 /** `over` goes on top of the floor, for ground that isn't made of slabs. */
 const painters: Record<RoomId, Painter & { over?: boolean }> = {
-  cellar: {
-    far: cellarFar,
-    near: cellarNear([
-      [112, 1],
-      [28, 2],
-      [262, 2],
-    ]),
-  },
-  agents: { far: racksFar, near: racksNear },
-  review: { far: racksFar, near: racksNear },
-  departures: { far: apronFar, near: apronNear },
-  india: { far: indiaFar, near: indiaNear },
-  boardroom: { far: cityFar, near: cityNear },
-  switzerland: { far: switzerlandFar, near: switzerlandNear },
+  budapest: { far: places.budapestFar, near: places.budapestNear },
+  germany: { far: places.germanyFar, near: places.germanyNear },
+  zug: { far: switzerlandFar, near: switzerlandNear },
+  eth: { far: places.zurichFar, near: places.ethNear },
+  brandis: { far: places.zurichFar, near: places.officeNear },
+  creditsuisse: { far: places.zurichFar, near: places.bankNear },
+  avaloq: { far: racksFar, near: places.factoryNear },
+  nbk: { far: switzerlandFar, near: places.pierNear },
+  mco: { far: indiaFar, near: indiaNear },
+  motif: { far: racksFar, near: racksNear },
+  wondr: { far: cityFar, near: cityNear },
+  baubiber: { far: aszofoFar, near: aszofoNear },
+  people: { far: places.eveningFar, near: places.eveningNear },
   paddock: { far: paddockFar, near: paddockNear, over: true },
-  aszofo: { far: aszofoFar, near: aszofoNear },
   tamarin: { far: tamarinFar, near: tamarinNear, over: true },
 };
 
@@ -1425,7 +650,7 @@ export function paintRooms(): Scenery[] {
     const [near, ctx] = layer(ROOM);
     const painter = painters[room.id];
     painter.far(farCtx, rand);
-    if (room.id === "agents") placeLeds(rand);
+    if (room.id === "motif") placeLeds(rand);
     if (!painter.over) painter.near(ctx, rand);
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < WIDE; col++) {
@@ -1447,16 +672,17 @@ export function paintRooms(): Scenery[] {
       }
     }
     if (painter.over) painter.near(ctx, rand);
-    if (room.id === "boardroom") {
+    for (const thing of room.things) {
+      const x = (thing.col + 0.5) * TILE;
+      if (thing.kind === "door") door(ctx, thing, x);
+      if (thing.badge) duckBadge(ctx, x, FLOOR[thing.row] - 63 - BADGE_H);
+      if (thing.board) paintBoard(ctx, thing.board, x, FLOOR[thing.row]);
+    }
+    if (room.id === "wondr") {
       // The table goes in front of the chairs, behind the people.
       rect(ctx, "#8a5638", 108, FLOOR[1] - 19, 250, 3);
       rect(ctx, "#5a3626", 108, FLOOR[1] - 16, 250, 2);
       for (const x of [118, 342]) rect(ctx, "#5a3626", x, FLOOR[1] - 14, 4, 14);
-    }
-    for (const thing of room.things) {
-      const x = (thing.col + 0.5) * TILE;
-      if (thing.kind === "door") door(ctx, thing, x);
-      if (thing.board) paintBoard(ctx, thing.board, x, FLOOR[thing.row]);
     }
     rect(ctx, "#000000", 0, 190, ROOM, 10);
     return { far, near };
