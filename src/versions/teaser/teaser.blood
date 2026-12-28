@@ -1,6 +1,7 @@
 // Source of public/videos/versions/teaser-{wide,tall}.mp4, for github.com/anomalyco/bloodshot at be0aff7.
-// Fill the @…@ slots. wide: W 1920, CARD 120, TITLE 300, NAMEY 310. tall: W 850, CARD 72, TITLE 178, NAMEY 240.
+// Fill the @…@ slots. wide: W 1920, TITLE 300, NAMEY 310. tall: W 850, TITLE 178, NAMEY 240.
 // The footage is the game captured frame by frame at 60 fps and scaled up five times. Render with --no-verify.
+// Captions aren't in the film: the page draws them, from src/versions/captions.ts.
 /// Sixty Minutes teaser. Real gameplay, cut on a 120 bpm grid: every jump, strike and signature lands on a beat.
 /// Stage coordinates equal output pixels. Five of them make one game pixel.
 namespace bloodshot.@NAME@
@@ -8,16 +9,12 @@ namespace bloodshot.@NAME@
 priv const W: f32 = @W@.0
 priv const H: f32 = 1000.0
 priv const BAR: f32 = 80.0
-priv const CARD: f32 = @CARD@.0
 priv const NAME: f32 = @TITLE@.0
-priv const CARD_Y: f32 = 870.0
 priv const NAME_Y: f32 = @NAMEY@.0
 priv const SLOT: u8 = 16u8
-priv const WORDS: u8 = 17u8
 priv const BLACK: ui.Color = ui.Color.srgb(0u8, 0u8, 0u8, 1.0)
 priv const WHITE: ui.Color = ui.Color.srgb(255u8, 244u8, 214u8, 1.0)
 priv const GOLD: ui.Color = ui.Color.srgb(255u8, 210u8, 63u8, 1.0)
-priv const INK: ui.Color = ui.Color.srgb(26u8, 13u8, 20u8, 1.0)
 priv const RUST: ui.Color = ui.Color.srgb(228u8, 86u8, 12u8, 1.0)
 priv const WINE: ui.Color = ui.Color.srgb(106u8, 20u8, 64u8, 1.0)
 priv const NIGHT: ui.Color = ui.Color.srgb(28u8, 15u8, 90u8, 1.0)
@@ -45,25 +42,6 @@ priv fn shot(t: u64) -> Shot {
 
 pub struct Teaser {
     pub plate: bloodshot.VideoPlate
-    pub c0a: bloodshot.DisplayLine
-    pub c1a: bloodshot.DisplayLine
-    pub c1b: bloodshot.DisplayLine
-    pub c2a: bloodshot.DisplayLine
-    pub c3a: bloodshot.DisplayLine
-    pub c3b: bloodshot.DisplayLine
-    pub c4a: bloodshot.DisplayLine
-    pub c4b: bloodshot.DisplayLine
-    pub c5a: bloodshot.DisplayLine
-    pub c6a: bloodshot.DisplayLine
-    pub c7a: bloodshot.DisplayLine
-    pub c7b: bloodshot.DisplayLine
-    pub c8a: bloodshot.DisplayLine
-    pub c8b: bloodshot.DisplayLine
-    pub c9a: bloodshot.DisplayLine
-    pub c9b: bloodshot.DisplayLine
-    pub c10a: bloodshot.DisplayLine
-    pub c10b: bloodshot.DisplayLine
-    pub c11a: bloodshot.DisplayLine
     pub name: bloodshot.DisplayLine
 }
 
@@ -74,17 +52,6 @@ priv fn print(mut stage: bloodshot.Stage, line: bloodshot.DisplayLine, y: f32, s
     line.draw(mut stage, bloodshot.DisplaySpot { x: spot.x + size * 0.045, y: y + size * 0.045, ink: WINE, ..spot })
     line.draw(mut stage, bloodshot.DisplaySpot { x: spot.x + size * 0.02, y: y + size * 0.02, ink: RUST, ..spot })
     line.draw(mut stage, bloodshot.DisplaySpot { ink: GOLD, ..spot })
-}
-
-/// The game's own room card: a gold slab that climbs into its seat in whole game pixels and leaves with the cut.
-priv fn card(mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, key: str, line: bloodshot.DisplayLine, t: u64, from: f64, to: f64, up: f32) {
-    if t < beat(from) || t >= beat(to) { return }
-    let u = 1.0 - bloodshot.ramp(t, beat(from), bloodshot.ms(130))
-    let y = CARD_Y - up * CARD + (u * u * 14.0).round() * 5.0
-    let w = line.width_pt + CARD * 0.6
-    let slab = ui.Rect.new(W * 0.5 - w * 0.5, y - CARD * 0.78, w, CARD * 1.02)
-    let _ = bloodshot.draw_panel_spec(mut v, key, slab, bloodshot.PanelSpec { fill: GOLD })
-    line.draw(mut stage, bloodshot.DisplaySpot { x: W * 0.5, y, ink: INK })
 }
 
 impl bloodshot.Painter for Teaser {
@@ -117,25 +84,6 @@ impl bloodshot.Painter for Teaser {
 
             // Type sits in its own layer, above the footage.
             stage.layer_begin(v, bloodshot.gpu.LayerTransform.identity())
-            card(mut stage, mut v, "c0a", r.c0a, t, 0.75, 4.0, 0.0)
-            card(mut stage, mut v, "c1a", r.c1a, t, 4.25, 7.0, 1.0)
-            card(mut stage, mut v, "c1b", r.c1b, t, 4.25, 7.0, 0.0)
-            card(mut stage, mut v, "c2a", r.c2a, t, 7.25, 10.0, 0.0)
-            card(mut stage, mut v, "c3a", r.c3a, t, 10.0, 12.0, 1.0)
-            card(mut stage, mut v, "c3b", r.c3b, t, 10.0, 12.0, 0.0)
-            card(mut stage, mut v, "c4a", r.c4a, t, 12.25, 16.0, 1.0)
-            card(mut stage, mut v, "c4b", r.c4b, t, 12.25, 16.0, 0.0)
-            card(mut stage, mut v, "c5a", r.c5a, t, 16.0, 17.75, 0.0)
-            card(mut stage, mut v, "c6a", r.c6a, t, 18.0, 19.0, 0.0)
-            card(mut stage, mut v, "c7a", r.c7a, t, 19.25, 22.0, 1.0)
-            card(mut stage, mut v, "c7b", r.c7b, t, 19.25, 22.0, 0.0)
-            card(mut stage, mut v, "c8a", r.c8a, t, 22.25, 25.0, 1.0)
-            card(mut stage, mut v, "c8b", r.c8b, t, 22.25, 25.0, 0.0)
-            card(mut stage, mut v, "c9a", r.c9a, t, 25.25, 29.0, 1.0)
-            card(mut stage, mut v, "c9b", r.c9b, t, 25.25, 29.0, 0.0)
-            card(mut stage, mut v, "c10a", r.c10a, t, 29.25, 33.0, 1.0)
-            card(mut stage, mut v, "c10b", r.c10b, t, 29.25, 33.0, 0.0)
-            card(mut stage, mut v, "c11a", r.c11a, t, 33.25, 36.0, 0.0)
             if title {
                 let grow = 1.0 + 0.12 * bloodshot.flash(t, cut, bloodshot.ms(180))
                 print(mut stage, r.name, NAME_Y, NAME, grow)
@@ -209,33 +157,12 @@ pub fn main() -> u8 {
     provide { bloodshot.FilmHost } {
         try {
             if !bloodshot.register_font_file("@X@/fonts/Jacquard24.ttf", SLOT) { std.sys.Stdio.eprintln("font not loaded") }
-            if !bloodshot.register_font_file("@X@/fonts/VT323-Regular.ttf", WORDS) { std.sys.Stdio.eprintln("font not loaded") }
-            let words = bloodshot.DisplayFace { slot: WORDS, size_pt: CARD }
-            let face = bloodshot.DisplayFace { slot: SLOT, size_pt: CARD }
+            let face = bloodshot.DisplayFace { slot: SLOT, size_pt: NAME }
             let seq = bloodshot.Seq.new()
             let _ = seq.beat("Run")
             seq.seek(beat(36.0))
             let _ = seq.beat("Title")
             seq.seek(beat(42.0))
-            let c0a = bloodshot.DisplayLine.shape("I’m late for a wave.", words)?
-            let c1a = bloodshot.DisplayLine.shape("About a hundred AI agents", words)?
-            let c1b = bloodshot.DisplayLine.shape("write code with me.", words)?
-            let c2a = bloodshot.DisplayLine.shape("I check their work.", words)?
-            let c3a = bloodshot.DisplayLine.shape("A customer’s stuck.", words)?
-            let c3b = bloodshot.DisplayLine.shape("I fly out.", words)?
-            let c4a = bloodshot.DisplayLine.shape("I work with awesome people", words)?
-            let c4b = bloodshot.DisplayLine.shape("around the globe.", words)?
-            let c5a = bloodshot.DisplayLine.shape("I join the sales calls.", words)?
-            let c6a = bloodshot.DisplayLine.shape("Signed.", words)?
-            let c7a = bloodshot.DisplayLine.shape("My parents, Nikos and Tamas", words)?
-            let c7b = bloodshot.DisplayLine.shape("are in Switzerland.", words)?
-            let c8a = bloodshot.DisplayLine.shape("My daughter rides.", words)?
-            let c8b = bloodshot.DisplayLine.shape("I keep up on foot.", words)?
-            let c9a = bloodshot.DisplayLine.shape("Friends, family and Arpi’s", words)?
-            let c9b = bloodshot.DisplayLine.shape("natural wine, in Hungary.", words)?
-            let c10a = bloodshot.DisplayLine.shape("My wife and our three kids,", words)?
-            let c10b = bloodshot.DisplayLine.shape("at home in Mauritius.", words)?
-            let c11a = bloodshot.DisplayLine.shape("The wave I was late for.", words)?
             let name = bloodshot.DisplayLine.shape("Andras Hejj", bloodshot.DisplayFace { size_pt: NAME, ..face })?
             let path = "target/@NAME@.wav"
             bloodshot.write_wav_i16(path, score().bounce(audio.KitBank.empty()))?
@@ -249,25 +176,6 @@ pub fn main() -> u8 {
                 }
                 rig: Teaser {
                     plate: source.plate()
-                    c0a
-                    c1a
-                    c1b
-                    c2a
-                    c3a
-                    c3b
-                    c4a
-                    c4b
-                    c5a
-                    c6a
-                    c7a
-                    c7b
-                    c8a
-                    c8b
-                    c9a
-                    c9b
-                    c10a
-                    c10b
-                    c11a
                     name
                 }
                 audio: [bloodshot.AudioClip.single(path)]

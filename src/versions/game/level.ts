@@ -86,7 +86,7 @@ export const ROOMS: Room[] = [
   {
     id: "cellar",
     title: "The cellar",
-    text: "Surf's up in Mauritius. Run.",
+    text: "It gets intense. I like it that way. Run.",
     map: ["=====.......", "=====l==..==", "============"],
     theme: stone,
     things: [
@@ -104,8 +104,8 @@ export const ROOMS: Room[] = [
   },
   {
     id: "agents",
-    title: "A hundred agents",
-    text: "One light per agent. Mind the spikes.",
+    title: "What I build",
+    text: "My companies are behind these doors. Mind the spikes.",
     map: ["............", "=======s====", "############"],
     theme: steel,
     things: [
@@ -181,8 +181,8 @@ export const ROOMS: Room[] = [
   },
   {
     id: "review",
-    title: "Code review",
-    text: "Something large is coming.",
+    title: "Release day",
+    text: "A bug is on its way to a client.",
     map: ["............", "========..==", "#####======="],
     theme: steel,
     things: [
@@ -207,18 +207,14 @@ export const ROOMS: Room[] = [
         kind: "foe",
         col: 6,
         row: 1,
-        text: "A 200,000-line pull request. Space to review.",
+        text: "Not on my watch. Space to fight it.",
         foe: {
           look: "shade",
-          hits: [
-            "Tests?",
-            "Permissions?",
-            "Can the author explain it? No. Rejected.",
-          ],
-          taunt: "“Looks good to me.”",
+          hits: ["Found it.", "Fixed it.", "Gone before the client saw it."],
+          taunt: "“It works on my machine.”",
           link: {
             href: "/blog/red-teaming-the-agent",
-            label: "How I review",
+            label: "How I test",
           },
         },
       },
@@ -227,7 +223,7 @@ export const ROOMS: Room[] = [
   {
     id: "departures",
     title: "Departures",
-    text: "Something's stuck at a customer. I get on a plane.",
+    text: "A client needs me. I get on a plane.",
     map: ["............", "===mmmmmmm==", "############"],
     theme: {
       face: "#4a4f7a",
@@ -253,7 +249,7 @@ export const ROOMS: Room[] = [
   {
     id: "india",
     title: "India",
-    text: "One of the teams is here. Take the rooftops.",
+    text: "I work with awesome people here. Take the rooftops.",
     map: ["......==....", "===..===.===", "============"],
     theme: {
       face: "#a8485a",
@@ -278,7 +274,7 @@ export const ROOMS: Room[] = [
   {
     id: "boardroom",
     title: "The boardroom",
-    text: "Sales meeting. I put a jacket on.",
+    text: "Client meeting. I put a jacket on.",
     map: ["............", "============", "############"],
     theme: {
       face: "#5a3a2c",
@@ -296,8 +292,8 @@ export const ROOMS: Room[] = [
         foe: {
           look: "prospect",
           hits: [
-            "Security documents sent.",
-            "Procurement introduced.",
+            "I asked what's really stuck.",
+            "I showed them the product.",
             "Price and rollout date agreed.",
             "Signed.",
           ],
@@ -313,7 +309,7 @@ export const ROOMS: Room[] = [
   {
     id: "switzerland",
     title: "Switzerland",
-    text: "My parents are here, and so are Nikos and Tamas.",
+    text: "Apuja and Édesanya are here, and so are Nikos and Tamas.",
     map: ["....==......", "====..=.====", "............"],
     theme: {
       face: "#7f8aa3",
@@ -337,7 +333,7 @@ export const ROOMS: Room[] = [
   {
     id: "paddock",
     title: "Riding lesson",
-    text: "My daughter rides. I keep up on foot. Jump the fences.",
+    text: "My daughter rides. I'm her biggest fan. Jump the fences.",
     map: ["............", "====f===f===", "############"],
     theme: {
       face: "#b98a52",
@@ -387,6 +383,23 @@ export const ROOMS: Room[] = [
       light: "#d69c5c",
     },
     things: [
+      {
+        kind: "door",
+        col: 3,
+        row: 1,
+        text: "Sunset Duckies. The surf club, the boards and the granola.",
+        href: "https://sunsetduckies.com",
+        link: "Visit",
+        colour: "#ffd23f",
+        icon: [
+          "...##..",
+          "...####",
+          "#..##..",
+          "######.",
+          ".####..",
+          "..#.#..",
+        ],
+      },
       {
         kind: "end",
         col: 6,
@@ -811,6 +824,37 @@ export function mountain(ctx: Ctx, x: number, base: number, k: number) {
   }
 }
 function tamarinNear(ctx: Ctx, rand: Rand) {
+  // The Duckies' shack, with two boards against the wall.
+  const shack = FLOOR[1];
+  for (let x = 80; x < 144; x += 8) {
+    rect(ctx, "#8a5638", x, shack - 54, 8, 54);
+    rect(ctx, "#6b4030", x + 7, shack - 54, 1, 54);
+  }
+  for (let j = 0; j < 14; j++)
+    rect(
+      ctx,
+      j % 4 ? "#d69c5c" : "#a86f3c",
+      72 + j * 1.4,
+      shack - 53 - j,
+      80 - j * 2.8,
+      1,
+    );
+  for (const [x, colour, stripe] of [
+    [86, "#ff7f96", "#fff6e0"],
+    [137, "#6fe3d0", "#ffd23f"],
+  ] as const) {
+    for (let j = 0; j < 38; j++) {
+      const half = 4 * Math.sin(((j + 3) / 46) * Math.PI) ** 0.6;
+      rect(
+        ctx,
+        j > 22 && j < 27 ? stripe : colour,
+        x - half,
+        shack - 38 + j,
+        half * 2,
+        1,
+      );
+    }
+  }
   for (const [px0, tall] of [
     [26, 58],
     [356, 44],

@@ -1,4 +1,5 @@
 ---
+import { captions } from "./captions";
 import { mailFor, roles } from "./profile";
 
 // The game that opens the homepage. Everything under it is the page's own.
@@ -16,10 +17,19 @@ import { mailFor, roles } from "./profile";
         preload='none'
         aria-label='Teaser: I run from a cellar through a server hall, an airport, India, a boardroom, Switzerland, a riding lesson and Hungary to my family on the beach in Mauritius, then surf'
       ></video>
+      <div class='captions' data-captions>
+        {
+          captions.map(({ from, to, lines }) => (
+            <p data-from={from} data-to={to} hidden>
+              {lines.map((line) => <span>{line}</span>)}
+            </p>
+          ))
+        }
+      </div>
       <div class='title' data-title>
         <div>
           <h1>Andras Hejj</h1>
-          <p class='tag'>I shape surfboards with my son, hold my daughter's horse and build software with my friends.</p>
+          <p class='tag'>I build products, stay close to the clients who use them, and live by the sea with my family.</p>
           <p class='tag roles'>CTO, CPO, board member, advisor</p>
         </div>
         <p class='menu'>
@@ -39,6 +49,7 @@ import { mailFor, roles } from "./profile";
       </p>
       <p class='bar'>
         <button type='button' data-sound aria-pressed='true'>Sound on</button>
+        <button type='button' data-steer hidden>Use buttons</button>
         <a href='#about'>Skip</a>
       </p>
     </div>
@@ -220,7 +231,34 @@ import { mailFor, roles } from "./profile";
     object-fit: cover;
     background: #000;
   }
-  .game:not(.teasing) :is(video, .reel) {
+  /* Sized off the film, which has its own black bars top and bottom. */
+  .captions {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    pointer-events: none;
+  }
+  .captions p {
+    position: absolute;
+    inset: auto 0 11cqh;
+    display: grid;
+    justify-items: center;
+    font-size: min(11.5cqh, 7.8cqw);
+    line-height: 1;
+    white-space: nowrap;
+    color: #1a0d14;
+    animation: seat 0.13s steps(4) both;
+  }
+  .captions span {
+    padding: 0 0.3em 0.04em;
+    background: #ffd23f;
+  }
+  @keyframes seat {
+    from {
+      transform: translateY(0.8em);
+    }
+  }
+  .game:not(.teasing) :is(video, .reel, .captions) {
     display: none;
   }
   .reel {
@@ -386,6 +424,12 @@ import { mailFor, roles } from "./profile";
       width: 8rem;
     }
   }
+  .playing.tilting .screen {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
   @media (pointer: coarse) {
     .playing .pad {
       display: grid;
@@ -440,6 +484,9 @@ import { mailFor, roles } from "./profile";
       align-items: flex-start;
     }
   }
+  .playing.tilting .pad {
+    display: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     .card.show {
       animation-timing-function: step-end;
@@ -450,6 +497,7 @@ import { mailFor, roles } from "./profile";
 <script>
   import { figure, idle, suited } from "./game/figure";
   import { type Key, type Result, createGame } from "./game/game";
+  import { canTilt, createTilt } from "./game/tilt";
   import { Synth, cellar } from "./synth";
 
   const $ = <T extends HTMLElement>(sel: string) =>
@@ -464,9 +512,13 @@ import { mailFor, roles } from "./profile";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const coarse = matchMedia("(pointer: coarse)").matches;
-  if (coarse) {
-    text.textContent = "► to run, ▲ to jump, Use for the rest.";
-  }
+  /** On a phone: moving it, or the buttons for anyone who'd rather not. */
+  let tilting = coarse && canTilt();
+  const how = () =>
+    tilting
+      ? "Tilt to run, bump the phone up to jump, tap for the rest."
+      : "► to run, ▲ to jump, Use for the rest.";
+  if (coarse) text.textContent = how();
 
   const showSound = () => {
     sound.textContent = synth.on ? "Sound on" : "Sound off";
@@ -478,11 +530,16 @@ import { mailFor, roles } from "./profile";
     canvas,
     synth,
     say(line, link) {
-      text.textContent = coarse
+      text.textContent = !coarse
         ? line
-            .replace("Space to", "Tap Use to")
-            .replace("Hold up", "Hold ▲")
-        : line;
+        : tilting
+          ? line
+              .replace("Space to", "Tap to")
+              .replace("Hold up", "Hold the picture")
+              .replace("Left for", "Tilt left for")
+          : line
+              .replace("Space to", "Tap Use to")
+              .replace("Hold up", "Hold ▲");
       if (!link) return;
       const a = document.createElement("a");
       a.href = link.href;
@@ -518,16 +575,19 @@ import { mailFor, roles } from "./profile";
 
   // As wide as the window allows, and a closer camera on narrow screens.
   function fit() {
-    const short = coarse && innerWidth > innerHeight;
-    const portrait = innerWidth < innerHeight * 0.8;
+    // Not innerWidth: a phone overstates that while the page is loading.
+    const { clientWidth: wide, clientHeight: high } = document.documentElement;
+    const short = coarse && wide > high;
+    const portrait = wide < high * 0.8;
     const closest = portrait ? 170 : 384;
     // What the text and the buttons need: on a phone held sideways the
     // buttons sit beside the picture instead of under it.
-    const spare = innerHeight - (short ? 50 : portrait ? 215 : 64);
-    const width = innerWidth - (short ? 232 : 0);
+    const below = portrait ? (tilting ? 130 : 215) : 64;
+    const spare = high - (short ? 50 : below);
+    const width = wide - (short && !tilting ? 232 : 0);
     const scale = Math.max(1, Math.min(width / closest, spare / 200));
     const view = portrait
-      ? Math.min(384, Math.ceil(innerWidth / scale))
+      ? Math.min(384, Math.ceil(wide / scale))
       : closest;
     canvas.style.width = `${view * scale}px`;
     canvas.style.height = `${200 * scale}px`;
@@ -561,9 +621,14 @@ import { mailFor, roles } from "./profile";
     if (refocus) $("[data-play]").focus({ preventScroll: true });
     idleCheck();
   }
+  const lines = $("[data-captions]").querySelectorAll<HTMLElement>("p");
   const watch = () => {
     if (!teasing()) return;
-    if (teaser.currentTime >= TITLE_AT) reveal(true);
+    const now = teaser.currentTime;
+    for (const line of lines)
+      line.hidden =
+        now < Number(line.dataset.from) || now >= Number(line.dataset.to);
+    if (now >= TITLE_AT) reveal(true);
     else requestAnimationFrame(watch);
   };
   teaser.addEventListener("error", () => reveal(false));
@@ -591,7 +656,53 @@ import { mailFor, roles } from "./profile";
     }, 4000);
   }
 
+  let onScreen = true;
+  const steer = $<HTMLButtonElement>("[data-steer]");
+  const tilt = createTilt((key, down) => {
+    if (game.playing && onScreen) game.press(key, down);
+    else if (!down) game.press(key, false);
+  });
+  function steerBy(moving: boolean) {
+    tilting = moving;
+    if (!moving) tilt.stop();
+    box.classList.toggle("tilting", moving);
+    steer.textContent = moving ? "Use buttons" : "Use tilt";
+    steer.hidden = !coarse || !canTilt();
+    fit();
+  }
+  // Has to run inside the tap itself: that's when an iPhone lets us ask.
+  async function startTilt() {
+    steerBy(true);
+    const works = await tilt.start();
+    if (works || !tilting) return;
+    steerBy(false);
+    text.textContent = how();
+  }
+  steer.addEventListener("click", () => {
+    if (tilting) steerBy(false);
+    else void startTilt();
+    text.textContent = how();
+    steer.blur();
+  });
+  // A tap on the picture does whatever makes sense there.
+  let held: Key | undefined;
+  $("[data-screen]").addEventListener("pointerdown", (event) => {
+    if (!tilting || !game.playing || !coarse) return;
+    event.preventDefault();
+    const { near, phase } = game.state;
+    const useful = near === "potion" || near === "foe" || (near === "door" && !tilt.way);
+    held = phase === "run" && useful ? "act" : "up";
+    game.press(held, true);
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    addEventListener(type, () => {
+      if (held) game.press(held, false);
+      held = undefined;
+    });
+  }
+
   function play() {
+    if (tilting) void startTilt();
     release();
     box.classList.remove("revealed");
     offer.hidden = true;
@@ -623,7 +734,6 @@ import { mailFor, roles } from "./profile";
     " ": "act",
     Enter: "act",
   };
-  let onScreen = true;
   addEventListener("keydown", (event) => {
     if (!game.playing || !onScreen || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "Escape") {

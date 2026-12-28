@@ -5,100 +5,104 @@ import { work } from "./content";
 
 export const headline = "CTO, CPO, board member and advisor";
 
-/** The companies. The surf club is in `work` too, but it's a hobby. */
+/** Everything on the homepage with a picture next to it. */
 export const groups = [
   {
     title: "Who I work with",
     jobs: work.filter((job) => job.kind === "engagement"),
   },
   { title: "What I build", jobs: work.filter((job) => job.kind === "own") },
+  {
+    title: "What I do by the sea",
+    jobs: work.filter((job) => job.kind === "hobby"),
+  },
 ];
 
 export const intro = [
-  "I'm a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as CTO, CPO, board member or advisor.",
-  "I still write code, I join the sales calls, and when a customer's stuck I'll get on a plane. If I'm not the right person for you, I'll say so.",
+  "I'm a founder. I build software companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I'm an advisor to MyComplianceOffice (MCO), and I join other companies as CTO, CPO, board member or advisor.",
+  "I stay close to clients, from the first call to the rollout, and what I hear shapes what we build next. I'm often asked into sales meetings to help close the deal. When something's stuck at a client, I go there. I bring a lot of energy and I'm direct: if I'm not the right person for you, I'll say so.",
 ];
 
 export const summary =
-  "I'm Andras Hejj, a founder and software engineer. I work with MyComplianceOffice (MCO) and build my own companies: Motif Wealth, Wondr Wealth, Baubiber and Flipp. I also help others as a CTO, CPO, board member or advisor. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. I still write code, join the sales calls and work with teams in America, Europe, India and APAC.";
+  "I'm Andras Hejj, a founder. I build software companies (Motif Wealth, Wondr Wealth, Baubiber and Flipp), advise MyComplianceOffice (MCO), and join other companies as CTO, CPO, board member or advisor. I stay close to clients from the first call to the rollout, shape the product around what they tell me, and work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "I'm Andras Hejj, a founder and engineer. I help companies as CTO, CPO, board member or advisor. I write code, join sales calls and fly out when a customer's stuck.";
+  "I'm Andras Hejj, a founder. I build software companies and join others as CTO, CPO, board member or advisor. I stay close to clients from first call to rollout.";
 
 export const roles = [
   {
     id: "cto",
     title: "CTO",
-    body: "I still write and review code. One repo I work in has five engineers and about a hundred AI agents on it, so I care a lot about what gets merged.",
+    body: "I connect what clients need with what the team can build. I'm close enough to the technology to know what's realistic, and I say so early, before it turns into a promise to a client.",
   },
   {
     id: "cpo",
     title: "CPO",
-    body: "I've worked on products for finance, construction and compliance. I build the first version myself because it's the quickest way to find out I'm wrong.",
+    body: "I've worked on products for wealth management, compliance, construction and HR. I start from the client's problem and put a first version in front of them early. Their reaction settles more than an internal debate does.",
   },
   {
     id: "advisor",
     title: "Advisor",
-    body: "I can help with two things: getting AI agents to work in a real codebase, and B2B deals that have gone quiet. I'd rather open the laptop than comment on slides.",
+    body: "I advise MCO today. I'm most useful in two places: closing deals and putting AI to real use. I'd rather join the client meeting than comment on slides.",
   },
   {
     id: "board",
     title: "Board member",
-    body: "I can read the code as well as the contract, which sometimes helps a board.",
+    body: "I'm on the boards of my own companies. I can talk to the clients, read the contract and judge the technology myself, then tell the board plainly what I found.",
   },
 ] as const;
 
 export const strengths = [
   {
-    name: "Forward deployed",
-    body: "If it's stuck at the customer, I fly out, sit with the people using it and fix it there.",
+    name: "On site",
+    body: "When something's stuck at a client, I go there, sit with the people using the product and get it resolved.",
   },
   {
-    name: "Technical sales",
-    body: "I'm the engineer on the sales call. I've learned to send the security documents early, put a price and a rollout date on the table, and ask who signs. I used to count a friendly meeting as progress.",
+    name: "Client conversations",
+    body: "I talk to clients a lot, and I'm often asked into sales meetings to help close the deal. I send the security documents early, put a price and a rollout date on the table, and ask who signs.",
     href: "/blog/go-to-market-struggles",
   },
   {
     name: "Distributed teams",
-    body: "I work with teams in America, Europe, India and APAC. I treat them as one team with one backlog.",
+    body: "I work with teams in America, Europe, India and APAC as one team with one backlog.",
   },
   {
-    name: "Ships with AI agents",
-    body: "About a hundred AI agents on one repo, seven thousand commits in. Most mornings the question is whether it's slop or awesome, and it's usually both.",
+    name: "Building with AI agents",
+    body: "About a hundred AI agents work on one repository, seven thousand commits in. I've learned where they help and where their output has to be thrown away.",
     href: "/blog/puzzle-pieces-falling-into-place",
   },
   {
-    name: "Overdoes hobbies",
-    body: "I took up surfboard shaping with my son. That became a board, a kids' surf club, a duck with its own brand and a granola project.",
+    name: "Outside work",
+    body: "I took up surfboard shaping with my son. It grew into a board, a kids' surf club in Tamarin Bay, a duck with its own brand and a granola project.",
     href: "/blog/sunset-duckies-board",
   },
 ] as const;
 
 export const sections = [
   {
-    title: "What I did before this",
-    body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq. Then I went off to build my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
+    title: "Background",
+    body: "I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq before starting my own companies. I co-founded NBK Labs and Motif with Mario Leoni.",
   },
   {
-    title: "Why I'm not all in on one startup",
-    body: "People say you have to pick one startup and commit completely. I have three kids, and I do it differently. I take on engagements where I can really bring myself in, Pythagoras before and MCO now, and I build my own companies alongside them. I'm super grateful I get to do both. Each company's code and data stay its own.",
+    title: "How the companies fit together",
+    body: "I take on an engagement where I can contribute fully, Pythagoras before and MCO now, and I build my own companies alongside it. Each company's code and data stay its own.",
+  },
+  {
+    title: "How I work with clients",
+    body: "I'm there from the first call to the rollout: the demo, the security questions, procurement, and on site when that helps. I send the security documents early, put a price and a rollout date on the table, and ask who signs.",
   },
   {
     title: "How I work with teams",
-    body: "I work with awesome people in America, Europe, India and APAC. I treat us as one team with one backlog, and I expect people to tell me when I'm wrong.",
+    body: "I work with teams in America, Europe, India and APAC as one team with one backlog. I say what I think, and I expect the same back.",
   },
   {
     title: "What I'm like to work with",
-    body: "Quick, sometimes too quick. I have ADHD and I work best with several things going on. Slowing down and listening is the part I'm working on.",
+    body: "Intense and fully engaged. I move fast and like having several things in motion. I'm direct, and I'd rather hear a hard truth early than a polite one late.",
   },
   {
     title: "Home",
-    body: "Budapest made me. Switzerland sharpened me. Mauritius is where my family lives now. We're in Tamarin, we still have Zug, and we're doing up an old press house in Aszófő, above Lake Balaton.",
-  },
-  {
-    title: "The people in the game",
-    body: "My wife, our son and two daughters. My parents, Nikos and Tamas, who are in Switzerland. Arpi in Hungary, who makes natural wine. There are more friends and family in both places than I could draw. I shape surfboards with my son and hold my daughter's horse. The baby mostly holds me.",
+    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live now: my wife, our son, our two daughters and I, in Tamarin. My parents, Apuja and Édesanya, and my friends Nikos and Tamas are in Switzerland, where we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I shape surfboards with my son and cheer when my daughter rides. You'll meet them all in the game.",
   },
 ] as const;
 

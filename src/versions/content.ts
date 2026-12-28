@@ -10,7 +10,7 @@ export const work = [
     image: undefined,
     alt: undefined,
     href: "https://mycomplianceoffice.com/",
-    body: "Before a banker buys a share or accepts a gift, someone has to check it's allowed. More than 1,500 companies in over 125 countries use MCO for that and the rest of their compliance work. I lead DevOps, platform engineering and the products that check customers and third parties (KYC and KYTP).",
+    body: "Before a banker buys a share or accepts a gift, someone has to check it's allowed. More than 1,500 companies in over 125 countries use MCO for that and the rest of their compliance work. I'm an advisor to MCO and look after platform engineering, DevOps and the products that check customers and third parties (KYC and KYTP).",
   },
   {
     name: "Motif Wealth",
@@ -18,7 +18,7 @@ export const work = [
     image: "/images/work/motif.webp",
     alt: "Three Motif cards: a morning market brief, a share price with its thesis, and a client's portfolio",
     href: "https://motifwealth.ai/",
-    body: "I co-founded it with Mario Leoni in December 2024, and I'm the CTO. Banks, brokers and wealth managers can put it in their own app, so each client hears what changed in their portfolio and why, with the sources. It covers around 100,000 securities. I'm in the code most days.",
+    body: "I co-founded it with Mario Leoni in December 2024, and I'm the CTO. Banks, brokers and wealth managers can put it in their own app, so each client hears what changed in their portfolio and why, with the sources. It covers around 100,000 securities.",
   },
   {
     name: "Wondr Wealth",
@@ -26,7 +26,7 @@ export const work = [
     image: "/images/work/wondr.webp",
     alt: "The Wondr home screen: ten things ready for an adviser, with a drafted reply waiting to be sent",
     href: "https://wondrwealth.com/",
-    body: "This is the same company as Motif, and I'm the CTO here too. An adviser gets clients, portfolios, inbox and markets in one place. The AI drafts the reply, the proposal or the quarterly report. It can't send a message or place a trade until a person says yes.",
+    body: "Wondr comes from the same company as Motif, and I'm the CTO here too. It gives an adviser clients, portfolios, inbox and markets in one place. The AI drafts the reply, the proposal or the quarterly report, and nothing is sent or traded until a person approves it.",
   },
   {
     name: "Baubiber",
@@ -34,7 +34,7 @@ export const work = [
     image: "/images/work/baubiber.webp",
     alt: "The Baubiber website, with Bobo the beaver next to a chat about a dripping tap",
     href: "https://baubiber.com/",
-    body: "I started it after weeks of unanswered messages to architects about our cottage at Lake Balaton. You describe the repair, add a few photos, and compare quotes from verified contractors. It's live in one German city, Mönchengladbach, and we'll add more from there. Most of the commits are mine.",
+    body: "I started it after weeks of unanswered messages to architects about our cottage at Lake Balaton. You describe the repair, add a few photos, and compare quotes from verified contractors. It's live in Mönchengladbach, Germany, and more cities will follow.",
   },
   {
     name: "Flipp",
@@ -42,15 +42,15 @@ export const work = [
     image: "/images/work/flipp.webp",
     alt: "The Flipp app on three phones: a timer, company news and expenses",
     href: "https://flippapp.ai/",
-    body: "Hiring, onboarding, reviews and projects in one app for small and mid-sized Swiss companies, in German, French, Italian and English. It's part of NBK Labs, which I also co-founded with Mario. I'm the CEO and CTO, and most of the commits are mine.",
+    body: "Hiring, onboarding, reviews and projects in one app for small and mid-sized Swiss companies, in German, French, Italian and English. It's part of NBK Labs, which I also co-founded with Mario. I'm the CEO and CTO.",
   },
   {
     name: "Sunset Duckies",
     kind: "hobby",
-    image: undefined,
-    alt: undefined,
+    image: "/images/work/duckies.webp",
+    alt: "The first Sunset Duckies board, front and back, with the duck logo",
     href: "https://sunsetduckies.com",
-    body: "A kids' surf club in Tamarin Bay. The logo is a duck my son drew at the kitchen table.",
+    body: "It started with a surfboard my son shaped with the crew at Santosha, and a duck he drew for it at the kitchen table. The duck became a brand, then a volunteer-run surf club for kids in Mauritius with its own cup. Now we're working on a Sunset Duckies granola.",
   },
 ] as const;
 
