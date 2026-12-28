@@ -56,7 +56,7 @@ for (const { title, things } of ROOMS)
     </div>
     <div class='panel'>
       <p class='say' data-say aria-live='polite'>
-        ← → to run, ↑ to jump, space for the rest.
+        ← → to run, ↑ to jump, space to act.
       </p>
       <p class='bar'>
         <button type='button' data-sound aria-pressed='true'>Sound on</button>
@@ -73,19 +73,19 @@ for (const { title, things } of ROOMS)
 
     <div class='offer intro' data-intro hidden role='dialog' aria-labelledby='intro-h'>
       <div>
-        <h2 id='intro-h'>Play through my life</h2>
+        <h2 id='intro-h'>My life so far, in 15 chapters</h2>
         <p class='run'>
-          Start as a kid in Budapest and run through my life, one chapter at a
-          time. In the latest one there's a wave to ride. Then see what's next.
+          You play me, starting as a kid in Budapest. Reach the end of each
+          chapter to start the next. It takes a couple of minutes.
         </p>
         <dl>
           <div><dt data-how='run'>← →</dt><dd>Run</dd></div>
           <div><dt data-how='jump'>↑</dt><dd>Jump and climb</dd></div>
-          <div><dt data-how='act'>Space</dt><dd>Strike, taste things, open signs and doors</dd></div>
+          <div><dt data-how='act'>Space</dt><dd>Strike, or use what's nearby</dd></div>
         </dl>
         <p class='run'>
-          Fighters hit back. Strike just as they swing and they're wide open.
-          You have three hearts, and as many tries as you like.
+          Some chapters have an opponent. Strike as it swings to parry, then hit
+          back. Lose three hearts and only that chapter restarts.
         </p>
         <p class='menu'>
           <button type='button' data-start>Start</button>
@@ -683,8 +683,8 @@ for (const { title, things } of ROOMS)
   let tilting = coarse && canTilt();
   const how = () =>
     tilting
-      ? "Tilt to run, bump the phone up to jump, tap for the rest."
-      : "► to run, ▲ to jump, Use for the rest.";
+      ? "Tilt to run, bump the phone up to jump, tap to act."
+      : "◄ ► to run, ▲ to jump, Use to act.";
   if (coarse) text.textContent = how();
 
   const showSound = () => {

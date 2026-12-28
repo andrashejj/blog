@@ -446,7 +446,7 @@ export const ROOMS: Room[] = [
         kind: "foe",
         col: 9.6,
         row: 1,
-        text: "It fights back. Space to strike, and again as it swings.",
+        text: "It fights back. Space to parry its swing, then strike.",
         foe: {
           look: "shade",
           hits: ["Found it.", "Fixed it.", "Gone before the client saw it."],
@@ -492,7 +492,7 @@ export const ROOMS: Room[] = [
         kind: "foe",
         col: 7,
         row: 1,
-        text: "“Very interesting.” Space to pitch, and again as they push back.",
+        text: "“Very interesting.” Space to pitch as they push back.",
         foe: {
           look: "prospect",
           hits: [
