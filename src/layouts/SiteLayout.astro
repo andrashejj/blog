@@ -19,6 +19,8 @@ interface Props {
   jsonLd?: object;
   /** Instead of the generated share card. */
   image?: string;
+  /** An mp4 that plays in the preview where that's supported. 1152 by 600. */
+  video?: string;
 }
 
 const {
@@ -34,6 +36,7 @@ const {
   tags = [],
   jsonLd,
   image,
+  video,
 } = Astro.props;
 
 const seo = buildSeo({ title, seoTitle, description, path });
@@ -66,6 +69,17 @@ const year = new Date().getFullYear();
     <meta property='og:image' content={shareImage} />
     <meta property='og:image:width' content='1200' />
     <meta property='og:image:height' content='630' />
+    {
+      video && (
+        <>
+          <meta property='og:video' content={`${site.url}${video}`} />
+          <meta property='og:video:secure_url' content={`${site.url}${video}`} />
+          <meta property='og:video:type' content='video/mp4' />
+          <meta property='og:video:width' content='1152' />
+          <meta property='og:video:height' content='600' />
+        </>
+      )
+    }
     <meta name='twitter:card' content='summary_large_image' />
     <meta name='twitter:title' content={seo.shareTitle} />
     <meta name='twitter:description' content={seo.description} />
