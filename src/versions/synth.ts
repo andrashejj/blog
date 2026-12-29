@@ -12,7 +12,7 @@ type Patch = {
 const patches = {
   lead: { ratio: 2, depth: 2.2, attack: 0.012, decay: 0.42, gain: 0.13 },
   pluck: { ratio: 3, depth: 3.4, attack: 0.002, decay: 0.2, gain: 0.07 },
-  bass: { ratio: 1, depth: 2.8, attack: 0.004, decay: 0.26, gain: 0.2 },
+  bass: { ratio: 1, depth: 2.8, attack: 0.004, decay: 0.26, gain: 0.16 },
   bell: { ratio: 3.5, depth: 4, attack: 0.002, decay: 0.9, gain: 0.1 },
 } satisfies Record<string, Patch>;
 
@@ -22,6 +22,7 @@ export type Tune = {
   lead: (number | null)[];
   arp: (number | null)[];
   bass: (number | null)[];
+  /** k kick, s snare, h hat, and S for a snare on top of a kick. */
   drums: string;
 };
 
@@ -134,7 +135,7 @@ export const cellar: Tune = {
     _,
     44,
   ],
-  drums: "k..hs..hk.khs..h",
+  drums: "k.hhS..hk.khS.hh",
 };
 
 // A minor and quick, for breaking things.
@@ -278,7 +279,7 @@ export const arcade: Tune = {
     28,
     40,
   ],
-  drums: "k.h.s.h.k.k.s.hh",
+  drums: "k.h.S.h.k.hkS.hh",
 };
 
 // G major with a flat seven, for the water.
@@ -422,7 +423,7 @@ export const surf: Tune = {
     40,
     42,
   ],
-  drums: "k.hhs.h.k.hhs.hh",
+  drums: "k.hhS.h.k.hhS.hh",
 };
 
 const KEY = "andras-versions-sound";
@@ -431,6 +432,10 @@ const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 export class Synth {
   private ctx?: AudioContext;
   private out?: GainNode;
+  /** Everything that ducks when the kick comes, which is what makes it pump. */
+  private bed?: GainNode;
+  /** The bass line's last note, for the beats it leaves open. */
+  private root = 38;
   private noise?: AudioBuffer;
   private timer = 0;
   private step = 0;
@@ -454,6 +459,8 @@ export class Synth {
       this.out = this.ctx.createGain();
       this.out.gain.value = 0.5;
       this.out.connect(squash).connect(this.ctx.destination);
+      this.bed = this.ctx.createGain();
+      this.bed.connect(this.out);
       this.noise = this.ctx.createBuffer(1, 8000, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -477,11 +484,16 @@ export class Synth {
     this.step = tune.lead.length;
   }
 
-  toggle() {
-    this.on = !this.on;
+  /** Sound is on until somebody turns it off, and stays the way they left it. */
+  remember(on: boolean) {
+    this.on = on;
     try {
-      localStorage.setItem(KEY, this.on ? "on" : "off");
+      localStorage.setItem(KEY, on ? "on" : "off");
     } catch {}
+  }
+
+  toggle() {
+    this.remember(!this.on);
     if (this.on) this.start();
     else this.stop();
     return this.on;
@@ -503,29 +515,82 @@ export class Synth {
       const b = bass[s % bass.length];
       // The lead waits for the second time round.
       if (l !== null && s % (lead.length * 2) >= lead.length) {
-        this.note("lead", hz(l), at);
+        this.note("lead", hz(l), at, this.bed);
       }
-      if (a !== null) this.note("pluck", hz(a), at);
-      if (b !== null) this.note("bass", hz(b), at);
+      if (a !== null) this.note("pluck", hz(a), at, this.bed);
+      if (b !== null) {
+        this.root = b;
+        this.note("bass", hz(b), at, this.bed);
+      }
+      // It rolls on between the kicks, quieter where the line has a rest.
+      if (b !== null || s % 4) this.low(this.root, at, length, b === null);
       const drum = drums[s % drums.length];
-      if (drum === "k") this.sweep(130, 42, 0.13, 0.3, at);
-      if (drum === "s") this.hiss(0.13, 0.13, 1600, at);
+      if (drum === "k" || drum === "S") this.kick(at);
+      if (drum === "s" || drum === "S") this.hiss(0.13, 0.13, 1600, at);
       if (drum === "h") this.hiss(0.035, 0.05, 7000, at);
       this.step++;
       this.next += length;
     }
   }
 
-  private envelope(peak: number, attack: number, decay: number, at: number) {
+  private kick(at: number) {
+    this.sweep(170, 44, 0.2, 0.62, at);
+    this.hiss(0.012, 0.1, 3000, at);
+    const bed = (this.bed as GainNode).gain;
+    bed.setValueAtTime(0.4, at);
+    bed.linearRampToValueAtTime(1, at + 0.17);
+  }
+
+  /** The bottom end: a sine you feel, and a filtered saw an octave up for
+   *  speakers too small to play it. */
+  private low(note: number, at: number, length: number, soft: boolean) {
+    const ctx = this.ctx as AudioContext;
+    // Below E1 there's nothing left to hear.
+    const freq = hz(note < 28 ? note + 12 : note);
+    const end = at + length * 0.95;
+    const loud = ctx.createGain();
+    const peak = soft ? 0.2 : 0.34;
+    loud.gain.setValueAtTime(0.0001, at);
+    loud.gain.linearRampToValueAtTime(peak, at + 0.006);
+    loud.gain.setValueAtTime(peak, at + length * 0.6);
+    loud.gain.linearRampToValueAtTime(0.0001, end);
+    loud.connect(this.bed as GainNode);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.Q.value = 6;
+    filter.frequency.setValueAtTime(soft ? 520 : 900, at);
+    filter.frequency.exponentialRampToValueAtTime(170, end);
+    filter.connect(loud);
+    for (const [type, pitch] of [
+      ["sine", freq],
+      ["sawtooth", freq * 2],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = pitch;
+      if (type === "sine") osc.connect(loud);
+      else osc.connect(filter);
+      osc.start(at);
+      osc.stop(end + 0.02);
+    }
+  }
+
+  private envelope(
+    peak: number,
+    attack: number,
+    decay: number,
+    at: number,
+    to = this.out,
+  ) {
     const gain = (this.ctx as AudioContext).createGain();
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(peak, at + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
-    gain.connect(this.out as GainNode);
+    gain.connect(to as GainNode);
     return gain;
   }
 
-  note(name: keyof typeof patches, freq: number, when?: number) {
+  note(name: keyof typeof patches, freq: number, when?: number, to = this.out) {
     if (!this.ctx || !this.on) return;
     const at = when ?? this.ctx.currentTime;
     const p = patches[name];
@@ -537,7 +602,7 @@ export class Synth {
     bend.gain.setValueAtTime(freq * p.depth, at);
     bend.gain.exponentialRampToValueAtTime(freq * 0.2, at + p.decay);
     mod.connect(bend).connect(carrier.frequency);
-    carrier.connect(this.envelope(p.gain, p.attack, p.decay, at));
+    carrier.connect(this.envelope(p.gain, p.attack, p.decay, at, to));
     const end = at + p.attack + p.decay + 0.05;
     for (const osc of [carrier, mod]) {
       osc.start(at);

@@ -131,10 +131,12 @@ const pixels = (rows: string[]) =>
       </div>
     </div>
     <div class='panel'>
-      <p class='place' data-place></p>
-      <p class='say' data-say aria-live='polite'>
-        ← → to run, ↑ to jump, space to act.
-      </p>
+      <div class='story' data-story>
+        <p class='place' data-place></p>
+        <p class='say' data-say aria-live='polite'>
+          ← → to run, ↑ to jump, space to act.
+        </p>
+      </div>
       <p class='bar chips'>
         <button type='button' data-sound>
           <svg class='on' viewBox={`0 0 ${icons.sound[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.sound)} /></svg>
@@ -183,7 +185,7 @@ const pixels = (rows: string[]) =>
         </p>
         <p class='menu'>
           <button type='button' data-start>Start</button>
-          <button type='button' class='plain' data-start-hands hidden>Play with your hand</button>
+          <button type='button' class='plain' data-start-hands hidden>Play with your hands</button>
         </p>
         <p class='fine' data-hands-note hidden>
           Experimental, and it needs your camera. The picture stays in your
@@ -192,10 +194,50 @@ const pixels = (rows: string[]) =>
       </div>
     </div>
 
-    <div class='offer' data-offer hidden role='region' aria-labelledby='offer-h'>
-      <canvas data-portrait width='56' height='60' aria-hidden='true'></canvas>
+    <div class='offer intro drill' data-drill hidden role='dialog' aria-labelledby='drill-h'>
+      <div class='views'>
+        <canvas data-drill-cam width='192' height='144' aria-hidden='true'></canvas>
+        <canvas data-drill-me width='96' height='72' aria-hidden='true'></canvas>
+      </div>
       <div>
-        <h2 id='offer-h' tabindex='-1'>Want to work together?</h2>
+        <h2 id='drill-h'>Warm up</h2>
+        <p class='run' data-drill-say aria-live='polite'></p>
+        <ol data-drill-steps>
+          <li>Move your hand to the left</li>
+          <li>And to the right</li>
+          <li>High-five the camera</li>
+          <li>Make a fist and punch</li>
+          <li>Both hands up to jump</li>
+        </ol>
+        <p class='menu'>
+          <button type='button' data-drill-skip>Skip the warm-up</button>
+          <button type='button' class='plain' data-drill-keys>Use the keyboard</button>
+        </p>
+      </div>
+    </div>
+
+    <div class='offer' data-offer hidden role='region' aria-labelledby='offer-h'>
+      <div class='scores' data-scores>
+        <h2 id='scores-h' tabindex='-1'>High scores</h2>
+        <p class='yours'>Your score <strong data-score-points>0</strong></p>
+        <form data-score-form>
+          <label for='score-name'>Your name</label>
+          <input
+            id='score-name'
+            data-score-name
+            maxlength='12'
+            autocomplete='nickname'
+            autocapitalize='characters'
+            spellcheck='false'
+          />
+          <button type='submit'>Save</button>
+        </form>
+        <p class='fine' data-score-note aria-live='polite'></p>
+        <ol data-score-table aria-labelledby='scores-h'></ol>
+        <p class='fine' data-score-empty>Nobody yet. Be the first.</p>
+      </div>
+      <div>
+        <h2 id='offer-h'>Want to work together?</h2>
         <p class='run' data-run></p>
         <ul class='classes'>
           {
@@ -496,6 +538,68 @@ const pixels = (rows: string[]) =>
     }
   }
 
+  /* Anything but a phone held upright: the story is in the picture. */
+  .game:not(.narrow).playing .panel {
+    display: contents;
+  }
+  .game:not(.narrow) .story {
+    position: absolute;
+    top: calc(var(--top) + var(--high) * 0.93);
+    left: 50%;
+    z-index: 2;
+    width: max-content;
+    max-width: min(calc(var(--width) * 0.72), 62rem);
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+  }
+  .game:not(.narrow).below .story {
+    top: calc(var(--top) + var(--high) * 0.03);
+    transform: translateX(-50%);
+  }
+  .game:not(.narrow) .story p {
+    width: fit-content;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 0.08em 0.6em 0.14em;
+  }
+  .game:not(.narrow) .story .place {
+    background: #ffd23f;
+    font-size: clamp(1.15rem, 1.55vw, 1.9rem);
+    color: #1a0d14;
+  }
+  .game:not(.narrow) .story .say {
+    background: #1c0f5a;
+    font-size: clamp(1.35rem, 2.15vw, 2.7rem);
+    line-height: 1.12;
+    pointer-events: auto;
+  }
+  .game:not(.narrow) .story .place:empty,
+  .game:not(.narrow) .story .say:empty,
+  .game:not(.narrow) .story.read .say,
+  .game:not(.narrow).ending .story {
+    display: none;
+  }
+  .wall:not(.playing) .panel {
+    display: none;
+  }
+  .wall {
+    justify-content: center;
+  }
+  .wall .bar {
+    position: absolute;
+    top: calc(var(--top) + 0.6rem);
+    right: calc(var(--side) + 0.7rem);
+    z-index: 2;
+    display: flex;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 1.2rem;
+  }
+  .wall .bar :is(a, button) {
+    min-height: 2.2rem;
+    padding: 0 0.6em;
+  }
+
   /* What the camera sees, in the game's own pixels. */
   .mirror {
     position: absolute;
@@ -516,6 +620,120 @@ const pixels = (rows: string[]) =>
     line-height: 1.05;
     color: #1a0d14;
   }
+  .scores {
+    flex: none;
+    width: clamp(17rem, 30vw, 28rem);
+  }
+  .offer .scores h2 {
+    font-size: clamp(2.6rem, 4.6vw, 4.6rem);
+  }
+  .yours {
+    margin-top: 0.6rem;
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
+    color: #fff;
+  }
+  .yours strong {
+    font-weight: 400;
+    color: #ffd23f;
+  }
+  .scores form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 0.5rem;
+    margin-top: 0.6rem;
+    font-size: 1.4rem;
+  }
+  .scores form[hidden] {
+    display: none;
+  }
+  .scores label {
+    grid-column: 1 / -1;
+    color: #cfc6ff;
+  }
+  .scores input {
+    min-width: 0;
+    padding: 0.2em 0.5em;
+    border: 0;
+    background: #1c0f5a;
+    box-shadow: inset 0 0 0 3px #ffd23f;
+    font: inherit;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .scores input:focus-visible {
+    outline: 3px solid #fff;
+  }
+  .scores form button {
+    padding: 0.25em 0.9em;
+    background: #ffd23f;
+    color: #1a0d14;
+  }
+  .scores form button:disabled {
+    opacity: 0.6;
+  }
+  .scores ol {
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(1.3rem, 1.7vw, 1.6rem);
+    line-height: 1.25;
+    color: #fff;
+  }
+  /* Made by the script, so they don't have this file's marks. */
+  .scores ol :global(li) {
+    display: grid;
+    grid-template-columns: 1.6em minmax(0, 1fr) auto;
+    padding: 0 0.3em;
+  }
+  .scores ol :global(li span:first-child) {
+    color: #a79fd6;
+  }
+  .scores ol :global(li.mine) {
+    background: #ffd23f;
+    color: #1a0d14;
+  }
+  .scores ol :global(li.mine span) {
+    color: inherit;
+  }
+  .drill .views {
+    position: relative;
+    flex: none;
+    width: clamp(12rem, 34vw, 30rem);
+    border: 3px solid #ffd23f;
+  }
+  .offer.drill .views canvas {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+  }
+  .offer.drill .views canvas + canvas {
+    border-top: 3px solid #ffd23f;
+  }
+  .drill ol {
+    margin: 0.8rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(1.4rem, 2.1vw, 1.8rem);
+    line-height: 1.3;
+    color: #a79fd6;
+  }
+  .drill li::before {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    margin-right: 0.6em;
+    box-shadow: 0 0 0 2px currentColor;
+  }
+  .drill li.now {
+    color: #ffd23f;
+  }
+  .drill li.done {
+    color: #6fe3d0;
+  }
+  .drill li.done::before {
+    background: currentColor;
+  }
   .fine {
     margin-top: 0.8rem;
     font-size: 1.25rem;
@@ -524,15 +742,11 @@ const pixels = (rows: string[]) =>
 
   .panel {
     display: grid;
-    /* The story in the middle, under the picture, the buttons at the side. */
-    grid-template-columns: minmax(19rem, 1fr) minmax(0, 52rem) minmax(19rem, 1fr);
-    gap: 0 1rem;
+    grid-template-columns: minmax(0, 1fr);
     width: min(100%, var(--width, 60rem));
     padding: 0.5rem 0.9rem 0.6rem;
   }
-  .place,
-  .say {
-    grid-column: 2;
+  .story {
     text-align: center;
   }
   .place {
@@ -562,10 +776,10 @@ const pixels = (rows: string[]) =>
     justify-content: center;
   }
   .bar {
-    grid-area: 1 / 3 / span 2;
-    justify-self: end;
+    justify-self: center;
     display: flex;
     gap: 0.6rem;
+    margin-top: 0.5rem;
     align-items: flex-start;
     font-size: 1.3rem;
     line-height: 1;
@@ -679,18 +893,6 @@ const pixels = (rows: string[]) =>
     h1 {
       font-size: 21vw;
     }
-    .panel {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .place,
-    .say {
-      grid-column: 1;
-    }
-    .bar {
-      grid-area: auto;
-      justify-self: center;
-      margin-top: 0.5rem;
-    }
     .say {
       min-height: 2.3em;
     }
@@ -794,26 +996,6 @@ const pixels = (rows: string[]) =>
   .short .reel {
     inset: 0.9rem 0.9rem auto auto;
   }
-  .short :is(.place, .say) {
-    display: inline;
-  }
-  .short .place {
-    font-size: 1.15rem;
-    line-height: 20px;
-  }
-  .short .place::before {
-    content: none;
-  }
-  .short.playing .panel {
-    width: var(--width);
-    padding: 3px 0 0;
-    text-wrap: balance;
-  }
-  .short .say {
-    min-height: 0;
-    font-size: 1.15rem;
-    line-height: 20px;
-  }
   .short:not(.playing) .say {
     display: block;
     width: fit-content;
@@ -829,6 +1011,7 @@ const pixels = (rows: string[]) =>
     flex-direction: column;
     gap: 6px;
     align-items: stretch;
+    margin: 0;
     width: var(--side);
     padding: 6px 4px;
     font-size: 1.1rem;
@@ -907,9 +1090,10 @@ const pixels = (rows: string[]) =>
 </style>
 
 <script>
-  import { figure, idle, suited } from "./game/figure";
+  import { createDrill } from "./game/drill";
   import { type Key, type Result, createGame } from "./game/game";
   import { canSeeHands, createHands } from "./game/hands";
+  import { createScoreboard } from "./game/scoreboard";
   import { canTilt, createTilt } from "./game/tilt";
   import { Synth, cellar } from "./synth";
 
@@ -946,25 +1130,39 @@ const pixels = (rows: string[]) =>
   };
   showSound();
 
+  let reading: ReturnType<typeof setTimeout> | undefined;
   const game = createGame({
     canvas,
     synth,
     button: () =>
-      waving ? "FIST" : !coarse ? "SPACE" : tilting ? "TAP" : "USE",
+      waving ? "PUNCH" : !coarse ? "SPACE" : tilting ? "TAP" : "USE",
     say(line, link) {
+      // In the picture it makes room again once you've had time to read it.
+      const story = $("[data-story]");
+      story.classList.remove("read");
+      clearTimeout(reading);
+      reading = setTimeout(
+        () => story.classList.add("read"),
+        link ? 12000 : 3500 + line.length * 60,
+      );
       text.textContent = waving
         ? line
             .replace("Space to high-five.", "High-five the camera.")
-            .replace("Space to", "Make a fist to")
+            .replace("Space to", "Punch to")
+            .replace("Press up", "Both hands up")
+            .replace("Hold up", "Keep both hands up")
         : !coarse
           ? line
         : tilting
           ? line
+              .replace("Space to switch", "Tap the other one to switch")
               .replace("Space to", "Tap to")
+              .replace("Press up", "Tap the picture")
               .replace("Hold up", "Hold the picture")
-              .replace("Left for", "Tilt left for")
+              .replace("Left to", "Tilt left to")
           : line
               .replace("Space to", "Tap Use to")
+              .replace("Press up", "Press ▲")
               .replace("Hold up", "Hold ▲");
       if (!link) return;
       const a = document.createElement("a");
@@ -985,22 +1183,30 @@ const pixels = (rows: string[]) =>
     onWin: finish,
   });
 
-  function finish({ seconds, secrets, of }: Result) {
+  const scoreboard = createScoreboard($("[data-scores]"));
+  function finish({ seconds, surf, points, bonus, secrets, of }: Result) {
     waveBy(false);
+    void scoreboard.open(points + surf + bonus);
     $("[data-run]").textContent =
-      `You got me from Budapest to the wave in ${Math.round(seconds)} seconds and found ${secrets} of ${of} secrets. The next chapter could be with you: pick a role and it opens an email.`;
-    const portrait = $<HTMLCanvasElement>("[data-portrait]").getContext("2d");
-    if (portrait) {
-      portrait.clearRect(0, 0, 56, 60);
-      portrait.fillStyle = "#ffd23f";
-      portrait.fillRect(13, 57, 30, 2);
-      figure(portrait, suited, idle(0), 26, 57, 1);
-    }
+      `You got me from Budapest to the wave in ${Math.round(seconds)} seconds and found ${secrets} of ${of} secrets. That's ${points.toLocaleString("en")} points on the way, ${surf.toLocaleString("en")} on the wave and ${bonus.toLocaleString("en")} for being quick. The next chapter could be with you: pick a role and it opens an email.`;
     offer.hidden = false;
     text.textContent = "";
-    $("#offer-h").focus({ preventScroll: true });
+    $("#scores-h").focus({ preventScroll: true });
+    offer.scrollTop = 0;
   }
 
+  // The text sits at the bottom of the picture, unless he's down there himself.
+  // At the very end the sky says it.
+  setInterval(() => {
+    if (!game.playing) return;
+    const { y, phase } = game.state;
+    box.classList.toggle("below", phase === "run" && y > 132);
+    box.classList.toggle("ending", phase === "finale");
+  }, 150);
+
+  /** How far the picture may be stretched, and how much sky can go. */
+  const STRETCH = 0.08;
+  const SKY = 8;
   // As wide as the window allows, and a closer camera on narrow screens.
   function fit() {
     // Not innerWidth: a phone overstates that while the page is loading.
@@ -1012,9 +1218,9 @@ const pixels = (rows: string[]) =>
     const closest = portrait && !whole ? 170 : 384;
     const rows = whole ? 204 : 200;
     const pad = coarse && !tilting;
-    // What the text and the buttons need. On a phone held sideways that's a
-    // line of text below, and the buttons and links at the sides.
-    const below = short ? 46 : portrait ? (pad ? 240 : 155) : pad ? 204 : 104;
+    // What the text and the buttons need. Upright that's below the picture.
+    // Otherwise the text is in it, and a phone has its buttons at the sides.
+    const below = portrait ? (pad ? 240 : 155) : short ? 6 : pad ? 100 : 0;
     const sides = short ? (pad ? 232 : 136) : 0;
     const scale = whole
       ? wide / closest
@@ -1026,12 +1232,30 @@ const pixels = (rows: string[]) =>
       ? Math.min(384, Math.ceil(wide / scale))
       : closest;
     const full = short && !box.classList.contains("playing");
+    // On a computer it goes from edge to edge. The last bit of difference
+    // between the window and the picture is a little stretch, and some sky.
+    const wall = !portrait && !short;
+    const room = high - below;
+    const across = wall
+      ? Math.min(wide / 384, room / (200 - SKY) / (1 - STRETCH))
+      : scale;
+    const down = wall
+      ? Math.max(
+          Math.min(across * (1 + STRETCH), room / 200),
+          Math.min(across, room / (200 - SKY)),
+        )
+      : scale;
     box.classList.toggle("short", short);
     box.classList.toggle("narrow", portrait);
-    canvas.style.width = full ? `${wide}px` : `${view * scale}px`;
-    canvas.style.height = full ? `${high}px` : `${rows * scale}px`;
-    box.style.setProperty("--width", `${view * scale}px`);
-    box.style.setProperty("--side", `${(wide - view * scale) / 2}px`);
+    box.classList.toggle("wall", wall);
+    canvas.style.width = full ? `${wide}px` : `${view * across}px`;
+    canvas.style.height = full ? `${high}px` : `${rows * down}px`;
+    canvas.style.marginTop = wall ? `${Math.min(0, room - rows * down)}px` : "";
+    box.style.setProperty("--width", `${view * across}px`);
+    box.style.setProperty("--side", `${(wide - view * across) / 2}px`);
+    const screen = $("[data-screen]");
+    box.style.setProperty("--top", `${screen.offsetTop}px`);
+    box.style.setProperty("--high", `${screen.offsetHeight}px`);
     game.resize(view, whole && coarse);
   }
   fit();
@@ -1077,15 +1301,43 @@ const pixels = (rows: string[]) =>
   teaser.addEventListener("error", () => reveal(false));
   $("[data-skip]").addEventListener("click", () => reveal(false));
   $("[data-restart]").addEventListener("click", () => {
+    if (silenced) {
+      silenced = false;
+      teaser.muted = false;
+      label(unmute, true, "Mute", "Sound");
+    }
     teaser.currentTime = 0;
     teaser.play().catch(giveUp);
   });
   unmute.addEventListener("click", () => {
+    silenced = false;
     teaser.muted = !teaser.muted;
+    synth.remember(!teaser.muted);
+    showSound();
     // Nobody wants to join halfway: turning the sound on starts it again.
     if (!teaser.muted) teaser.currentTime = 0;
     label(unmute, !teaser.muted, "Mute", "Sound");
   });
+
+  /** The browser wouldn't play it out loud before the first click or key. */
+  let silenced = false;
+  function loud(event: Event) {
+    if (!silenced || !teasing()) return;
+    // These buttons have their own idea of what happens next.
+    if ((event.target as Element).closest?.("button, a")) return;
+    silenced = false;
+    teaser.muted = false;
+    if (teaser.currentTime < 6) teaser.currentTime = 0;
+    label(unmute, true, "Mute", "Sound");
+    teaser.play().catch(() => {
+      teaser.muted = true;
+      silenced = true;
+      label(unmute, false, "Mute", "Sound");
+      teaser.play().catch(giveUp);
+    });
+  }
+  addEventListener("click", loud);
+  addEventListener("keydown", loud);
 
   const film = () =>
     (box.classList.contains("narrow")
@@ -1113,20 +1365,29 @@ const pixels = (rows: string[]) =>
     const saver = (navigator as { connection?: { saveData?: boolean } })
       .connection?.saveData;
     if (reduced || saver || location.hash) return reveal(false);
-    roll(true);
+    // Out loud, unless you turned that off last time.
+    roll(!synth.on, true);
     // A slow connection gets the title instead of a black box.
     setTimeout(() => {
       if (teasing() && teaser.currentTime === 0) reveal(false);
     }, 8000);
   }
-  function roll(muted: boolean) {
+  function roll(muted: boolean, unasked = false) {
     teaser.src = film();
     // Safari only autoplays when the property is set, not just the attribute.
     teaser.muted = muted;
     label(unmute, !muted, "Mute", "Sound");
     box.classList.remove("revealed");
     box.classList.add("teasing");
-    teaser.play().catch(giveUp);
+    silenced = false;
+    teaser.play().catch((error) => {
+      if (!unasked || muted || (error as Error).name !== "NotAllowedError")
+        return giveUp(error);
+      silenced = true;
+      teaser.muted = true;
+      label(unmute, false, "Mute", "Sound");
+      teaser.play().catch(giveUp);
+    });
     watch();
   }
   // Asked for, so with sound. Browsers skip the film for all sorts of reasons
@@ -1153,33 +1414,64 @@ const pixels = (rows: string[]) =>
   }
   const mirror = $("[data-mirror]");
   const wave = $<HTMLButtonElement>("[data-wave]");
-  const guide = "Move your hand left or right to run, up to jump. A fist acts.";
+  const guide = "Your hand steers. Punch, high-five, or both hands up to jump.";
   const hands = createHands(
     $<HTMLCanvasElement>("[data-mirror] canvas"),
     (key, down) => {
-      if (!down || (game.playing && onScreen)) game.press(key, down);
+      if (drilling) drill.press(key, down);
+      else if (!down || (game.playing && onScreen)) game.press(key, down);
+    },
+    (kind) => {
+      if (drilling) drill.move(kind);
+      else if (game.playing && onScreen) game.move(kind);
     },
     (state) => {
-      $("[data-mirror-say]").textContent = {
+      const line = {
         loading: "Loading…",
         looking: "Show me your hand",
         steering: "Got you",
       }[state];
-      if (state === "steering" && !met) text.textContent = guide;
+      $("[data-mirror-say]").textContent = line;
+      drill.see(state);
+      if (state === "steering" && !met && !drilling) text.textContent = guide;
       met ||= state === "steering";
     },
   );
   let met = false;
+  /** The warm-up: every move once, before it counts. He copies you. */
+  let drilling = false;
+  const drill = createDrill({
+    box: $("[data-drill]"),
+    camera: $<HTMLCanvasElement>("[data-mirror] canvas"),
+    synth,
+    done() {
+      endDrill();
+      if (game.playing) game.resume();
+      else play();
+      text.textContent = guide;
+    },
+  });
+  function endDrill() {
+    drilling = false;
+    drill.stop();
+    if (game.playing) idleCheck();
+  }
   function waveBy(on: boolean) {
     waving = on;
     mirror.hidden = !on;
     if (!on) hands.stop();
+    if (!on && drilling) endDrill();
     label(wave, on, "Keys", "Camera");
   }
   async function startHands() {
+    drilling = true;
+    game.pause();
+    intro.hidden = true;
     waveBy(true);
+    drill.start();
     if ((await hands.start()) || !waving) return;
     waveBy(false);
+    if (!game.playing) play();
     text.textContent = "The camera didn't work here, so it's the arrow keys and space.";
   }
   if (!coarse && canSeeHands())
@@ -1190,9 +1482,12 @@ const pixels = (rows: string[]) =>
     else void startHands();
     wave.blur();
   });
-  $("[data-start-hands]").addEventListener("click", () => {
-    play();
-    void startHands();
+  $("[data-start-hands]").addEventListener("click", () => void startHands());
+  $("[data-drill-skip]").addEventListener("click", () => drill.finish());
+  $("[data-drill-keys]").addEventListener("click", () => {
+    waveBy(false);
+    if (!game.playing) play();
+    text.textContent = how();
   });
   // Has to run inside the tap itself: that's when an iPhone lets us ask.
   async function startTilt() {
@@ -1333,7 +1628,7 @@ const pixels = (rows: string[]) =>
       return;
     }
     // Leave focused links and buttons alone.
-    if ((event.target as HTMLElement).closest("a, button")) return;
+    if ((event.target as HTMLElement).closest("a, button, input")) return;
     const key = map[event.key];
     if (!key) return;
     event.preventDefault();
@@ -1366,7 +1661,8 @@ const pixels = (rows: string[]) =>
     } else if (!live) teaser.pause();
     // Nobody wants a camera left on behind their back.
     if (!live && waving) waveBy(false);
-    if (live && !teasing() && (game.playing || !reduced)) game.resume();
+    if (live && !teasing() && !drilling && (game.playing || !reduced))
+      game.resume();
     else game.pause();
     if (live && game.playing) synth.start();
     else synth.stop();

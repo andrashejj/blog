@@ -172,45 +172,49 @@ function getBackend(): Backend {
   return backend;
 }
 
-const PREFIX = "aszofo:";
-const k = (key: string) => `${PREFIX}${key}`;
-
-export const store = {
-  async get(key: string): Promise<string | null> {
-    return (await getBackend().run(["GET", k(key)])) as string | null;
-  },
-  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
-    const args: Arg[] = ["SET", k(key), value];
-    if (ttlSeconds) args.push("EX", ttlSeconds);
-    await getBackend().run(args);
-  },
-  async take(key: string): Promise<string | null> {
-    return (await getBackend().run(["GETDEL", k(key)])) as string | null;
-  },
-  async del(key: string): Promise<void> {
-    await getBackend().run(["DEL", k(key)]);
-  },
-  // Counts calls within a window; returns the count including this one.
-  async hit(key: string, windowSeconds: number): Promise<number> {
-    const count = Number(await getBackend().run(["INCR", k(key)]));
-    if (count === 1) await getBackend().run(["EXPIRE", k(key), windowSeconds]);
-    return count;
-  },
-  async hget(key: string, field: string): Promise<string | null> {
-    return (await getBackend().run(["HGET", k(key), field])) as string | null;
-  },
-  async hset(key: string, field: string, value: string): Promise<void> {
-    await getBackend().run(["HSET", k(key), field, value]);
-  },
-  async hdel(key: string, ...fields: string[]): Promise<void> {
-    if (fields.length === 0) return;
-    await getBackend().run(["HDEL", k(key), ...fields]);
-  },
-  async hgetall(key: string): Promise<Record<string, string>> {
-    const flat = ((await getBackend().run(["HGETALL", k(key)])) ??
-      []) as string[];
-    const out: Record<string, string> = {};
-    for (let i = 0; i < flat.length; i += 2) out[flat[i]] = flat[i + 1];
-    return out;
-  },
+// The same database holds the game's high scores, so each has its own prefix.
+export const storeFor = (prefix: string) => {
+  const k = (key: string) => `${prefix}${key}`;
+  return {
+    async get(key: string): Promise<string | null> {
+      return (await getBackend().run(["GET", k(key)])) as string | null;
+    },
+    async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+      const args: Arg[] = ["SET", k(key), value];
+      if (ttlSeconds) args.push("EX", ttlSeconds);
+      await getBackend().run(args);
+    },
+    async take(key: string): Promise<string | null> {
+      return (await getBackend().run(["GETDEL", k(key)])) as string | null;
+    },
+    async del(key: string): Promise<void> {
+      await getBackend().run(["DEL", k(key)]);
+    },
+    // Counts calls within a window; returns the count including this one.
+    async hit(key: string, windowSeconds: number): Promise<number> {
+      const count = Number(await getBackend().run(["INCR", k(key)]));
+      if (count === 1)
+        await getBackend().run(["EXPIRE", k(key), windowSeconds]);
+      return count;
+    },
+    async hget(key: string, field: string): Promise<string | null> {
+      return (await getBackend().run(["HGET", k(key), field])) as string | null;
+    },
+    async hset(key: string, field: string, value: string): Promise<void> {
+      await getBackend().run(["HSET", k(key), field, value]);
+    },
+    async hdel(key: string, ...fields: string[]): Promise<void> {
+      if (fields.length === 0) return;
+      await getBackend().run(["HDEL", k(key), ...fields]);
+    },
+    async hgetall(key: string): Promise<Record<string, string>> {
+      const flat = ((await getBackend().run(["HGETALL", k(key)])) ??
+        []) as string[];
+      const out: Record<string, string> = {};
+      for (let i = 0; i < flat.length; i += 2) out[flat[i]] = flat[i + 1];
+      return out;
+    },
+  };
 };
+
+export const store = storeFor("aszofo:");

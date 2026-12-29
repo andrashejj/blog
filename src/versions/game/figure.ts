@@ -119,7 +119,7 @@ export const burkhard: Look = {
   shortsFar: "#282c46",
 };
 
-/** Nikos and Tamas in Switzerland, then the ones at lunch in Hungary. */
+/** Nikos and Tamas in Switzerland. */
 export const friends: Look[] = [
   {
     ...andras,
@@ -137,36 +137,84 @@ export const friends: Look[] = [
     shortsFar: "#342c40",
     beard: false,
   },
-  {
-    ...andras,
-    hair: "#8a5a34",
-    shirt: "#ffd23f",
-    shirtFar: "#c99a1e",
-    shorts: "#4a5388",
-    shortsFar: "#363d68",
-    beard: false,
-  },
-  {
-    ...wife,
-    hair: "#a8713c",
-    shirt: "#5b8cff",
-    shirtFar: "#3c62bd",
-    shorts: "#5b8cff",
-    skirt: "#5b8cff",
-  },
-  {
-    ...wife,
-    hair: "#2b1a1f",
-    shirt: "#c79bff",
-    shirtFar: "#8f68c4",
-    shorts: "#c79bff",
-    skirt: "#c79bff",
-  },
 ];
 
 export type Person = { name: string; look: Look };
 /** Who I've built things and spent these years with. */
 export const people: Person[] = [
+  { name: "TAMAS", look: friends[1] },
+  { name: "NIKOS", look: friends[0] },
+  {
+    name: "LOUIS",
+    look: {
+      skin: "#e8a678",
+      skinFar: "#b5744f",
+      hair: "#4a2f24",
+      shirt: "#6fe3d0",
+      shirtFar: "#3fa598",
+      shorts: "#5a3a5c",
+      shortsFar: "#3c263e",
+    },
+  },
+  {
+    name: "PASCAL",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#a8713c",
+      shirt: "#ffd23f",
+      shirtFar: "#c99a1e",
+      shorts: "#4a5388",
+      shortsFar: "#363d68",
+    },
+  },
+  {
+    name: "MARCO",
+    look: {
+      skin: "#e0a27a",
+      skinFar: "#ad754f",
+      hair: "#2b1a1f",
+      shirt: "#ff7f96",
+      shirtFar: "#c4566e",
+      shorts: "#2f3f8f",
+      shortsFar: "#1d2860",
+    },
+  },
+  {
+    name: "MIMI",
+    look: {
+      ...wife,
+      hair: "#c9a05a",
+      shirt: "#c79bff",
+      shirtFar: "#8f68c4",
+      shorts: "#c79bff",
+      skirt: "#c79bff",
+    },
+  },
+  {
+    name: "DALMA",
+    look: {
+      ...wife,
+      hair: "#4a2f24",
+      shirt: "#19b5a5",
+      shirtFar: "#0f7f7c",
+      shorts: "#19b5a5",
+      skirt: "#19b5a5",
+    },
+  },
+  {
+    name: "BARNA",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#6a4228",
+      shirt: "#fff6e0",
+      shirtFar: "#cdb8a8",
+      shorts: "#4a4058",
+      shortsFar: "#342c40",
+      beard: true,
+    },
+  },
   {
     name: "STEFAN",
     look: {
@@ -191,57 +239,26 @@ export const people: Person[] = [
       shortsFar: "#1d2860",
     },
   },
-  {
-    name: "FABIAN",
-    look: {
-      skin: "#f0b48a",
-      skinFar: "#bd7f58",
-      hair: "#8a5a34",
-      shirt: "#7bd13c",
-      shirtFar: "#549428",
-      shorts: "#6b5a4a",
-      shortsFar: "#4d4036",
-    },
-  },
-  {
-    name: "MARIO",
-    look: {
-      skin: "#e0a27a",
-      skinFar: "#ad754f",
-      hair: "#2b1a1f",
-      shirt: "#e0457b",
-      shirtFar: "#a32a5b",
-      shorts: "#2a2d52",
-      shortsFar: "#1b1d3a",
-    },
-  },
-  {
-    name: "PASCAL",
-    look: {
-      skin: "#f0b48a",
-      skinFar: "#bd7f58",
-      hair: "#a8713c",
-      shirt: "#ffd23f",
-      shirtFar: "#c99a1e",
-      shorts: "#4a5388",
-      shortsFar: "#363d68",
-    },
-  },
-  {
-    name: "LOUIS",
-    look: {
-      skin: "#e8a678",
-      skinFar: "#b5744f",
-      hair: "#4a2f24",
-      shirt: "#6fe3d0",
-      shirtFar: "#3fa598",
-      shorts: "#5a3a5c",
-      shortsFar: "#3c263e",
-    },
-  },
-  { name: "NIKOS", look: friends[0] },
-  { name: "TAMAS", look: friends[1] },
 ];
+
+/** Baubiber, with me. */
+export const fabian: Look = {
+  skin: "#f0b48a",
+  skinFar: "#bd7f58",
+  hair: "#8a5a34",
+  shirt: "#7bd13c",
+  shirtFar: "#549428",
+  shorts: "#6b5a4a",
+  shortsFar: "#4d4036",
+};
+export const christina: Look = {
+  ...wife,
+  hair: "#c9a05a",
+  shirt: "#5b8cff",
+  shirtFar: "#3c62bd",
+  shorts: "#5b8cff",
+  skirt: "#5b8cff",
+};
 
 /** Makes the wine. */
 export const arpi: Look = {
@@ -261,38 +278,61 @@ export const suited: Look = {
   shirtFar: "#1d2860",
 };
 
+/** Connor, Rob, Paul, Srini and Phil, in the order of `MCO`. */
 export const teammates: Look[] = [
   {
     ...andras,
-    skin: "#a86a42",
-    skinFar: "#7a4a2c",
-    hair: "#1a1016",
+    skin: "#f0b48a",
+    skinFar: "#bd7f58",
+    hair: "#a8552c",
     shirt: "#ff7a2b",
     shirtFar: "#b8501a",
+    shorts: "#2f3f8f",
+    shortsFar: "#1d2860",
+    beard: true,
+  },
+  {
+    ...andras,
+    skin: "#eab08a",
+    skinFar: "#b87c58",
+    hair: "#5a3a22",
+    shirt: "#5b8cff",
+    shirtFar: "#3a5fc0",
+    shorts: "#4b2440",
+    shortsFar: "#351a35",
+    beard: false,
+  },
+  {
+    ...andras,
+    skin: "#f0b48a",
+    skinFar: "#bd7f58",
+    hair: "#8f8f9f",
+    shirt: "#19b5a5",
+    shirtFar: "#0f7f7c",
     shorts: "#2f3f8f",
     shortsFar: "#1d2860",
     beard: false,
   },
   {
     ...andras,
-    skin: "#8f5836",
-    skinFar: "#653c22",
-    hair: "#1a1016",
-    shirt: "#19b5a5",
-    shirtFar: "#0f7f7c",
-    shorts: "#4b2440",
-    shortsFar: "#351a35",
-    beard: true,
-  },
-  {
-    ...andras,
-    skin: "#b57a50",
-    skinFar: "#855433",
+    skin: "#a86a42",
+    skinFar: "#7a4a2c",
     hair: "#1a1016",
     shirt: "#ffd23f",
     shirtFar: "#c99a1e",
     shorts: "#7a2a86",
     shortsFar: "#531a5c",
+    beard: false,
+  },
+  {
+    ...andras,
+    skin: "#eab08a",
+    skinFar: "#b87c58",
+    hair: "#d8a860",
+    shirt: "#e0457b",
+    shirtFar: "#a32a5b",
+    shorts: "#2f3f8f",
+    shortsFar: "#1d2860",
     beard: false,
   },
 ];
@@ -555,19 +595,23 @@ export function figure(
   return hand;
 }
 
-/** A pony at a canter, with its rider. `phase` counts strides. */
+export type Coat = { coat: string; far: string; dark: string };
+const BAY: Coat = { coat: "#a8623a", far: "#7a4329", dark: "#3b1f1c" };
+/** The one I get to ride. */
+export const GREY: Coat = { coat: "#e8dccb", far: "#b3a39a", dark: "#6f6478" };
+
+/** A pony at a canter, with its rider or waiting for one. `phase` counts
+ *  strides. */
 export function pony(
   ctx: Ctx,
-  rider: Look,
+  rider: Look | null,
   x: number,
   y: number,
   phase: number,
   moving: boolean,
   t: number,
+  { coat, far, dark } = BAY,
 ) {
-  const coat = "#a8623a";
-  const far = "#7a4329";
-  const dark = "#3b1f1c";
   const turn = phase * Math.PI * 2;
   const bob = moving ? Math.round(Math.sin(turn) * 1.6) : 0;
   const top = y - 25 + bob;
@@ -600,6 +644,7 @@ export function pony(
   leg(10, 0, coat, true);
   leg(-10, Math.PI, coat, false);
   rect(ctx, "#4a2440", x - 5, top, 11, 3);
+  if (!rider) return;
   // Sitting on it: the figure stands on its longest leg, so place the hip.
   const k = rider.scale ?? 1;
   const seat = sit(t);

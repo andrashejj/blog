@@ -11,20 +11,28 @@ const line = (room: RoomId, names: string[], from: number, gap: number) =>
   names.map((name, i): Five => ({ room, x: from + i * gap, name }));
 
 /** Where the line of friends starts. */
-export const LINE = 52;
+export const LINE = 46;
+export const LINE_GAP = 33;
+
+/** The team at MCO, on the last roof. */
+export const MCO = ["CONNOR", "ROB", "PAUL", "SRINI", "PHIL"];
+export const CREW = 299;
+export const CREW_GAP = 18;
+
+const proper = (name: string) => name[0] + name.slice(1).toLowerCase();
 
 export const FIVES: Five[] = [
   ...line(
     "people",
-    people.map(({ name }) => name[0] + name.slice(1).toLowerCase()),
+    people.map(({ name }) => proper(name)),
     LINE,
-    40,
+    LINE_GAP,
   ),
   ...line("nbk", ["Mario"], 304, 0),
-  ...line("mco", ["", "", ""], 316, 21),
+  ...line("mco", MCO.map(proper), CREW, CREW_GAP),
   ...line("motif", ["Mario"], 214, 0),
   ...line("wondr", [""], 242, 0),
-  ...line("baubiber", [""], 247, 0),
+  ...line("baubiber", ["Dori"], 258, 0),
 ];
 export const FRIENDS = FIVES.filter(({ room }) => room === "people").length;
 
@@ -141,15 +149,14 @@ const HELLO = [
   ["COME ON, HIGH FIVE!", "DON'T LEAVE ME HANGING!"],
   ["THERE YOU ARE!", "HIGH FIVE!"],
 ];
-const AGAIN = ["YEAH! AGAIN!", "ONE MORE!", "HARDER!", "HA! AGAIN!"];
-const named = ["people", "nbk", "motif"];
+const AGAIN = ["YEAH! AGAIN!", "ONE MORE!", "HA! AGAIN!"];
 
 export const VOICES: Voice[] = [
-  ...FIVES.filter(({ room }) => room !== "wondr").map(
+  ...FIVES.filter(({ room }) => room !== "wondr" && room !== "baubiber").map(
     (what, i): Voice => ({
       room: what.room,
       x: what.x,
-      up: named.includes(what.room) ? 60 : 48,
+      up: what.room === "mco" ? 74 : 60,
       lines: HELLO[i % HELLO.length],
       after: AGAIN,
       what,
@@ -178,6 +185,14 @@ export const VOICES: Voice[] = [
     lines: ["HI, I'M DORI!", "SIT WITH ME?"],
     after: ["CHEERS!"],
     what: "table",
+  },
+  {
+    room: "baubiber",
+    x: 258,
+    up: 64,
+    lines: ["THERE YOU ARE!", "COME HERE, HUG!"],
+    after: ["ONE MORE HUG!"],
+    what: FIVES.find(({ room }) => room === "baubiber"),
   },
   { room: "baubiber", x: 366, up: 48, lines: ["TRY MY WINE!"] },
   {

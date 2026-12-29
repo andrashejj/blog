@@ -32,16 +32,16 @@ export function createFinale(synth: Synth, beach: Scenery) {
     looks.map((look, i) => ({ look, y, x: from + i * gap }));
   const guests: Guest[] = [
     ...row(
-      [...pose.teammates, pose.prospect, ...pose.friends.slice(2), pose.arpi],
+      [...pose.teammates, pose.prospect, pose.christina, pose.arpi],
       back[0],
-      ROOM / 2 - 116,
-      33,
+      ROOM / 2 - 119,
+      34,
     ),
     ...row(
       pose.people.map(({ look }) => look),
       back[1],
-      ROOM / 2 - 112,
-      32,
+      ROOM / 2 - 117,
+      26,
     ),
     ...row(
       [

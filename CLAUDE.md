@@ -26,7 +26,7 @@ Content lives in:
 
 ### Routes (`src/pages/`)
 
-- `index.astro` — homepage: a teaser and a small platform game (`src/versions/SixtyMinutes.astro`, `src/versions/game/`; hidden things in `secrets.ts`, camera steering in `hands.ts`, which runs in the browser and pins `@mediapipe/tasks-vision` to 0.10.20 because later versions report usage to Google), then who Andras is in first person (copy in `src/versions/profile.ts` and `content.ts`). `/about` redirects here
+- `index.astro` — homepage: a teaser and a small platform game (`src/versions/SixtyMinutes.astro`, `src/versions/game/`; hidden things in `secrets.ts`, camera steering in `hands.ts`, which runs in the browser and pins `@mediapipe/tasks-vision` to 0.10.20 because later versions report usage to Google; the warm-up for it in `drill.ts`, the high scores in `scoreboard.ts`; the two parts that play by their own rules are `surf.ts` and `ride.ts`), then who Andras is in first person (copy in `src/versions/profile.ts` and `content.ts`). `/about` redirects here
 - `llms.txt.ts` — plain-text profile for AI assistants
 - `blog/index.astro` — blog index
 - `blog/[slug].astro` — canonical post page
@@ -34,6 +34,7 @@ Content lives in:
 - `subscribe.astro`, `404.astro`
 - `feed.ts`, `rss.xml.ts`, `sitemap.xml.ts`
 - `og/[...route].ts` — OG image generation (`astro-og-canvas`)
+- `api/scores.ts` — the game's shared high-score table (`src/lib/scores.ts`; same Upstash Redis as the booking pages, under `game:`; without it the browser keeps its own table)
 - `api/*.ts` — server endpoints (Gemini-powered exercise/sketch/word generators for the Noah and surf-coaching worksheets)
 
 ### Content pipeline

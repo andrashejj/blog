@@ -1,8 +1,9 @@
 import loader from "../../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url";
 import binary from "../../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url";
-import type { Key } from "./game";
+import type { Key, Move } from "./game";
 
-// Steering with one hand in front of the camera. Everything runs in the
+// Steering with one hand in front of the camera: he goes where it goes, punches
+// when it punches and high-fives when it does. Both hands up is a jump. Everything runs in the
 // browser and is served from here: no picture leaves the machine. The library
 // is pinned, because later versions report usage to Google.
 
@@ -15,13 +16,27 @@ export const canSeeHands = () =>
 /** How far from the middle the hand has to be to run, and to stop again. */
 const RUN = 0.13;
 const REST = 0.08;
-/** How high it has to be to jump, and how low before the next one. */
-const HIGH = 0.36;
-const LOW = 0.44;
+/** How high both hands have to be to jump, and how low before the next one. */
+const HIGH = 0.46;
+const LOW = 0.54;
+/** How much closer a hand comes in a third of a second when you mean it. A
+ *  fist has less to show for it than an open hand. */
+const PUSH = { five: 1.3, punch: 1.2 };
+/** And how long until the next one. */
+const AGAIN = 550;
 /** A hand that's gone for longer than this lets go of everything. */
 const GRACE = 250;
 
-const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+/** The picture is wider than it's high, and these are shares of both. */
+const gap = (a: Point, b: Point) => Math.hypot((a.x - b.x) * 1.33, a.y - b.y);
+const middle = (hand: Point[]): Point => {
+  const palm = [0, 5, 9, 13, 17].map((i) => hand[i]);
+  return {
+    // Mirrored, so your right is his right.
+    x: 1 - palm.reduce((sum, { x }) => sum + x, 0) / 5,
+    y: palm.reduce((sum, { y }) => sum + y, 0) / 5,
+  };
+};
 const TIPS = [8, 12, 16, 20];
 const BONES = [
   [0, 1, 2, 3, 4],
@@ -35,6 +50,7 @@ const BONES = [
 export function createHands(
   picture: HTMLCanvasElement,
   press: (key: Key, down: boolean) => void,
+  move: (kind: Move) => void,
   onState: (state: HandState) => void,
 ) {
   const ctx = picture.getContext("2d") as CanvasRenderingContext2D;
@@ -55,6 +71,10 @@ export function createHands(
   let frame = -1;
   let fist = false;
   let pushed = 0;
+  /** Which move that was, to light up the hand. */
+  let last: Move = "five";
+  /** Where the steering hand was. */
+  let was: Point | undefined;
   let sizes: { at: number; size: number }[] = [];
   let state: HandState | undefined;
 
@@ -71,33 +91,52 @@ export function createHands(
     for (const key of Object.keys(down) as Key[]) hold(key, false);
     fist = false;
     sizes = [];
+    was = undefined;
   };
 
-  function steer(hand: Point[], now: number) {
-    // The middle of the palm, mirrored, so your right is his right.
-    const palm = [0, 5, 9, 13, 17].map((i) => hand[i]);
-    const x = 1 - palm.reduce((sum, { x }) => sum + x, 0) / 5;
-    const y = palm.reduce((sum, { y }) => sum + y, 0) / 5;
-    const off = x - 0.5;
-    hold("right", off > (down.right ? REST : RUN));
-    hold("left", off < -(down.left ? REST : RUN));
-    hold("up", y < (down.up ? LOW : HIGH));
+  function steer(hands: Point[][], now: number) {
+    const palms = hands.map(middle);
+    // Two hands up is a jump. He keeps running the way he was.
+    const line = down.up ? LOW : HIGH;
+    const jump = palms.length > 1 && palms.every(({ y }) => y < line);
+    hold("up", jump);
+    if (jump) {
+      sizes = [];
+      return;
+    }
+    // One hand steers. If there are two, it's still the same one.
+    const far = ({ x, y }: Point) =>
+      was ? Math.hypot(x - was.x, y - was.y) : 0;
+    const i = palms.length > 1 && far(palms[1]) < far(palms[0]) ? 1 : 0;
+    const hand = hands[i];
+    if (far(palms[i]) > 0.3) sizes = [];
+    was = palms[i];
+    // On their way up, two hands don't steer.
+    if (palms.length < 2 || palms.some(({ y }) => y > 0.62)) {
+      const off = was.x - 0.5;
+      hold("right", off > (down.right ? REST : RUN));
+      hold("left", off < -(down.left ? REST : RUN));
+    }
 
     // A fist: the fingertips come in closer than the knuckles in the middle.
     const curled = TIPS.filter(
       (tip) => gap(hand[tip], hand[0]) < gap(hand[tip - 2], hand[0]) * 1.05,
     ).length;
-    fist = fist ? curled > 2 : curled > 3;
-    // A high five: an open hand that suddenly comes a lot closer.
-    const size = gap(hand[0], hand[9]);
-    sizes = sizes.filter(({ at }) => now - at < 300);
+    fist = fist ? curled > 1 : curled > 2;
+    // Pointed at the camera a fist hides its wrist, so its width counts too.
+    const size = Math.max(gap(hand[0], hand[9]), gap(hand[5], hand[17]) * 1.4);
+    sizes = sizes.filter(({ at }) => now - at < 350);
     const before = Math.min(...sizes.map((s) => s.size), size);
     sizes.push({ at: now, size });
-    if (!fist && size > before * 1.3 && now - pushed > 600) pushed = now;
-    hold("act", fist || now - pushed < 120);
+    const kind = fist ? "punch" : "five";
+    if (size < before * PUSH[kind] || now - pushed < AGAIN) return;
+    pushed = now;
+    last = kind;
+    sizes = [];
+    move(kind);
   }
 
-  function paint(hand: Point[] | undefined) {
+  function paint(hands: Point[][], now: number) {
     const { width: w, height: h } = picture;
     ctx.save();
     ctx.translate(w, 0);
@@ -116,20 +155,21 @@ export function createHands(
     zone(down.left, 0, top + 1, side, h);
     zone(down.right, w - side, top + 1, side, h);
     zone(down.up, 0, 0, w, top);
-    if (!hand) return;
-    ctx.fillStyle = down.act ? "#ff4f7b" : "#fff6e0";
-    for (const bone of BONES)
-      for (let i = 1; i < bone.length; i++) {
-        const [a, b] = [hand[bone[i - 1]], hand[bone[i]]];
-        const steps = Math.ceil(Math.max(1, gap(a, b) * w));
-        for (let j = 0; j <= steps; j++)
-          ctx.fillRect(
-            Math.round((1 - a.x - ((b.x - a.x) * j) / steps) * w) - 1,
-            Math.round((a.y + ((b.y - a.y) * j) / steps) * h) - 1,
-            2,
-            2,
-          );
-      }
+    ctx.fillStyle =
+      now - pushed > 350 ? "#fff6e0" : last === "punch" ? "#ff4f7b" : "#6fe3d0";
+    for (const hand of hands)
+      for (const bone of BONES)
+        for (let i = 1; i < bone.length; i++) {
+          const [a, b] = [hand[bone[i - 1]], hand[bone[i]]];
+          const steps = Math.ceil(Math.max(1, gap(a, b) * w));
+          for (let j = 0; j <= steps; j++)
+            ctx.fillRect(
+              Math.round((1 - a.x - ((b.x - a.x) * j) / steps) * w) - 1,
+              Math.round((a.y + ((b.y - a.y) * j) / steps) * h) - 1,
+              2,
+              2,
+            );
+        }
   }
 
   function look(mine: number) {
@@ -137,16 +177,22 @@ export function createHands(
     if (video.currentTime !== frame && video.readyState > 1) {
       frame = video.currentTime;
       const now = performance.now();
-      const hand = tracker.detectForVideo(video, now).landmarks[0];
-      if (hand) {
+      // Sometimes it sees the same hand twice.
+      const hands = tracker
+        .detectForVideo(video, now)
+        .landmarks.filter((hand, i, all) => {
+          const [a, b] = [middle(hand), middle(all[0])];
+          return !i || Math.hypot(a.x - b.x, a.y - b.y) > 0.12;
+        });
+      if (hands.length) {
         seen = now;
-        steer(hand, now);
+        steer(hands, now);
         tell("steering");
       } else if (now - seen > GRACE) {
         letGo();
         tell("looking");
       }
-      paint(hand);
+      paint(hands, now);
     }
     requestAnimationFrame(() => look(mine));
   }
@@ -190,7 +236,7 @@ export function createHands(
                 delegate: "GPU",
               },
               runningMode: "VIDEO",
-              numHands: 1,
+              numHands: 2,
             },
           );
         }
