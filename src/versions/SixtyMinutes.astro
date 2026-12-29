@@ -2,6 +2,7 @@
 import { captions } from "./captions";
 import { ROOMS } from "./game/chapters";
 import { SECRETS } from "./game/secrets";
+import { TREASURES } from "./game/treasures";
 import { mailFor, roles } from "./profile";
 
 // The game that opens the homepage. Everything under it is the page's own.
@@ -57,6 +58,15 @@ const icons = {
     "###.###.#",
     "##..##..#",
     "#...#...#",
+  ],
+  map: [
+    "###.###.#",
+    "#.#.#.#.#",
+    "###.###.#",
+    ".........",
+    "###.###.#",
+    "#.#.#.#.#",
+    "###.###.#",
   ],
   restart: [
     "#...#...#",
@@ -143,6 +153,10 @@ const pixels = (rows: string[]) =>
           <svg class='off' viewBox={`0 0 ${icons.mute[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.mute)} /></svg>
           <span>Mute</span>
         </button>
+        <button type='button' data-chapters>
+          <svg viewBox={`0 0 ${icons.map[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.map)} /></svg>
+          <span>Chapters</span>
+        </button>
         <button type='button' data-steer hidden>
           <svg class='on' viewBox={`0 0 ${icons.tilt[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.tilt)} /></svg>
           <svg class='off' viewBox={`0 0 ${icons.pad[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.pad)} /></svg>
@@ -179,17 +193,55 @@ const pixels = (rows: string[]) =>
           <div><dt data-how='act'>Space</dt><dd>Say hello, use things, strike</dd></div>
         </dl>
         <p class='run'>
-          Some chapters have an opponent. Strike as it swings to parry, then hit
-          back. Lose three hearts and only that chapter restarts. And look
-          around: {SECRETS.length} secrets are hidden on the way.
+          It starts easy and gets harder. When somebody swings at you, strike
+          back at that moment to parry. Lose three hearts and only that chapter
+          restarts. And look around: {SECRETS.length} secrets are hidden on the
+          way, and a treasure in every chapter.
         </p>
         <p class='menu'>
           <button type='button' data-start>Start</button>
+          <button type='button' class='plain' data-chapters>Choose a chapter</button>
           <button type='button' class='plain' data-start-hands hidden>Play with your hands</button>
         </p>
         <p class='fine' data-hands-note hidden>
           Experimental, and it needs your camera. The picture stays in your
           browser.
+        </p>
+      </div>
+    </div>
+
+    <div class='offer picker' data-picker hidden role='dialog' aria-labelledby='picker-h'>
+      <div>
+        <h2 id='picker-h' tabindex='-1'>Chapters</h2>
+        <p class='run' data-hoard></p>
+        <ol>
+          {
+            ROOMS.map((room, i) => (
+              <li>
+                <button type='button' data-stop={room.id}>
+                  <b>{i + 1}</b>
+                  <span>{room.title}</span>
+                  <i data-gem={room.id} hidden>
+                    <svg viewBox='0 0 7 7' shape-rendering='crispEdges' role='img' aria-label='Treasure found'>
+                      <path d={pixels(["..###..", ".#####.", "#######", "#######", ".#####.", "..###..", "...#..."])} />
+                    </svg>
+                  </i>
+                </button>
+              </li>
+            ))
+          }
+          <li>
+            <button type='button' data-stop='surf'>
+              <b>{ROOMS.length + 1}</b>
+              <span>The wave</span>
+            </button>
+          </li>
+        </ol>
+        <p class='fine'>
+          Only a run from chapter 1 counts for the high scores.
+        </p>
+        <p class='menu'>
+          <button type='button' data-picker-close>Back</button>
         </p>
       </div>
     </div>
@@ -258,7 +310,7 @@ const pixels = (rows: string[]) =>
   </section>
   <script is:inline>
     // Before first paint, so the title doesn't flash up ahead of the teaser.
-    if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (!location.hash && !/[?&]chapter=\w/.test(location.search) && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       document.querySelector("[data-game]").classList.add("teasing");
   </script>
 
@@ -785,6 +837,15 @@ const pixels = (rows: string[]) =>
     line-height: 1;
     white-space: nowrap;
   }
+  @media (max-width: 460px) {
+    .bar {
+      gap: 0.3rem;
+    }
+    .bar :is(a, button) {
+      gap: 0.35em;
+      padding: 0 0.4em;
+    }
+  }
   .pad {
     display: none;
   }
@@ -853,6 +914,71 @@ const pixels = (rows: string[]) =>
     font-size: clamp(1.35rem, 2vw, 1.7rem);
     color: #fff;
   }
+  .picker {
+    align-items: flex-start;
+    background: #0c0628;
+  }
+  .offer.picker > div {
+    width: 100%;
+    max-width: 62rem;
+    margin: auto;
+  }
+  .offer.picker h2 {
+    font-size: clamp(2.9rem, 5.4vw, 5rem);
+  }
+  .picker ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .picker [data-stop] {
+    display: grid;
+    grid-template-columns: 1.6em minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4em;
+    width: 100%;
+    height: 100%;
+    min-height: 2.75rem;
+    padding: 0.35em 0.6em;
+    border: 2px solid #5a4a9a;
+    background: #241a5c;
+    font-size: clamp(1.3rem, 1.7vw, 1.6rem);
+    line-height: 1;
+    text-align: left;
+    color: #fff6e0;
+    cursor: pointer;
+  }
+  .picker [data-stop] b {
+    font-weight: 400;
+    color: #ffd23f;
+  }
+  .picker [data-stop]:is(:hover, :focus-visible) {
+    border-color: #ffd23f;
+    background: #ffd23f;
+    color: #1a0d14;
+  }
+  .picker [data-stop]:is(:hover, :focus-visible) :is(b, i) {
+    color: inherit;
+  }
+  .picker [aria-current] {
+    border-color: #ffd23f;
+  }
+  .picker i {
+    color: #5fe0cf;
+  }
+  .picker i svg {
+    display: block;
+    width: 0.8em;
+    fill: currentcolor;
+  }
+  .picker .menu {
+    justify-content: flex-start;
+    margin-top: 0.8rem;
+  }
+
   .classes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -890,6 +1016,13 @@ const pixels = (rows: string[]) =>
   }
 
   @media (max-width: 720px) {
+    .picker ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .picker [data-stop] {
+      grid-template-columns: 1.3em minmax(0, 1fr) auto;
+      padding: 0.35em 0.45em;
+    }
     h1 {
       font-size: 21vw;
     }
@@ -1091,10 +1224,13 @@ const pixels = (rows: string[]) =>
 
 <script>
   import { createDrill } from "./game/drill";
-  import { type Key, type Result, createGame } from "./game/game";
+  import { ROOMS } from "./game/chapters";
+  import { type Key, type Result, type Stop, createGame } from "./game/game";
   import { canSeeHands, createHands } from "./game/hands";
   import { createScoreboard } from "./game/scoreboard";
   import { canTilt, createTilt } from "./game/tilt";
+  import { SECRETS } from "./game/secrets";
+  import { TREASURES } from "./game/treasures";
   import { Synth, cellar } from "./synth";
 
   const $ = <T extends HTMLElement>(sel: string) =>
@@ -1184,11 +1320,19 @@ const pixels = (rows: string[]) =>
   });
 
   const scoreboard = createScoreboard($("[data-scores]"));
-  function finish({ seconds, surf, points, bonus, secrets, of }: Result) {
+  function finish(result: Result) {
+    const { seconds, surf, points, secrets, of, treasures, jumped } = result;
+    // Starting halfway isn't quick, it's short.
+    const bonus = jumped ? 0 : result.bonus;
+    const n = (count: number) => count.toLocaleString("en");
     waveBy(false);
-    void scoreboard.open(points + surf + bonus);
+    void scoreboard.open(points + surf + bonus, !jumped);
+    const finds = `So far you've found ${secrets} of ${of} secrets and ${treasures} of ${TREASURES.length} treasures. Play again and everything moves faster.`;
     $("[data-run]").textContent =
-      `You got me from Budapest to the wave in ${Math.round(seconds)} seconds and found ${secrets} of ${of} secrets. That's ${points.toLocaleString("en")} points on the way, ${surf.toLocaleString("en")} on the wave and ${bonus.toLocaleString("en")} for being quick. The next chapter could be with you: pick a role and it opens an email.`;
+      (jumped
+        ? `That's ${n(points)} points on the way and ${n(surf)} on the wave.`
+        : `You got me from Budapest to the wave in ${Math.round(seconds)} seconds. That's ${n(points)} points on the way, ${n(surf)} on the wave and ${n(bonus)} for being quick.`) +
+      ` ${finds} The next chapter could be with you: pick a role and it opens an email.`;
     offer.hidden = false;
     text.textContent = "";
     $("#scores-h").focus({ preventScroll: true });
@@ -1364,7 +1508,7 @@ const pixels = (rows: string[]) =>
   function tease() {
     const saver = (navigator as { connection?: { saveData?: boolean } })
       .connection?.saveData;
-    if (reduced || saver || location.hash) return reveal(false);
+    if (reduced || saver || location.hash || asked()) return reveal(false);
     // Out loud, unless you turned that off last time.
     roll(!synth.on, true);
     // A slow connection gets the title instead of a black box.
@@ -1458,6 +1602,7 @@ const pixels = (rows: string[]) =>
   }
   function waveBy(on: boolean) {
     waving = on;
+    game.ease(on);
     mirror.hidden = !on;
     if (!on) hands.stop();
     if (!on && drilling) endDrill();
@@ -1568,7 +1713,7 @@ const pixels = (rows: string[]) =>
     });
   }
 
-  function play() {
+  function play(from?: Stop) {
     if (tilting) void startTilt();
     release();
     box.classList.remove("revealed");
@@ -1576,7 +1721,13 @@ const pixels = (rows: string[]) =>
     intro.hidden = true;
     box.classList.add("playing");
     fit();
-    game.begin();
+    if (from) game.jump(from);
+    else game.begin();
+    // The address in the bar opens the same chapter again.
+    const url = new URL(location.href);
+    if (from) url.searchParams.set("chapter", from);
+    else url.searchParams.delete("chapter");
+    history.replaceState(history.state, "", url);
     game.resume();
     synth.start();
     scrollTo({ top: 0 });
@@ -1596,8 +1747,62 @@ const pixels = (rows: string[]) =>
     $("[data-start]").focus({ preventScroll: true });
   }
   $("[data-play]").addEventListener("click", explain);
-  $("[data-start]").addEventListener("click", play);
-  $("[data-again]").addEventListener("click", play);
+  $("[data-start]").addEventListener("click", () => play());
+  $("[data-again]").addEventListener("click", () => play());
+
+  // Every chapter has a button, and a link: /?chapter=mco
+  const picker = $("[data-picker]");
+  let picking = false;
+  const isStop = (id: string | null): id is Stop =>
+    id === "surf" || ROOMS.some((room) => room.id === id);
+  function asked() {
+    const id = new URLSearchParams(location.search).get("chapter");
+    return isStop(id) ? id : undefined;
+  }
+  let opener: HTMLElement | undefined;
+  function pick(from: HTMLElement) {
+    opener = from;
+    picking = true;
+    if (drilling || waving) waveBy(false);
+    game.pause();
+    synth.stop();
+    const { treasures, secrets, at, phase } = game.state;
+    for (const gem of picker.querySelectorAll<HTMLElement>("[data-gem]"))
+      gem.hidden = !treasures.includes(gem.dataset.gem as Stop & string);
+    const here = !game.playing ? "" : phase === "surf" ? "surf" : at;
+    for (const stop of picker.querySelectorAll<HTMLElement>("[data-stop]"))
+      if (stop.dataset.stop === here) stop.setAttribute("aria-current", "step");
+      else stop.removeAttribute("aria-current");
+    $("[data-hoard]").textContent =
+      `${treasures.length} of ${TREASURES.length} treasures and ${secrets.length} of ${SECRETS.length} secrets found.`;
+    picker.hidden = false;
+    picker.scrollTop = 0;
+    $("#picker-h").focus({ preventScroll: true });
+  }
+  function unpick() {
+    picking = false;
+    picker.hidden = true;
+    idleCheck();
+    if (game.playing) (document.activeElement as HTMLElement | null)?.blur();
+    else opener?.focus({ preventScroll: true });
+  }
+  for (const button of document.querySelectorAll<HTMLElement>("[data-chapters]"))
+    button.addEventListener("click", () => pick(button));
+  $("[data-picker-close]").addEventListener("click", unpick);
+  picker.addEventListener("click", (event) => {
+    const stop = (event.target as Element).closest<HTMLElement>("[data-stop]");
+    const id = stop?.dataset.stop ?? null;
+    if (!isStop(id)) return;
+    picking = false;
+    picker.hidden = true;
+    play(id === ROOMS[0].id ? undefined : id);
+  });
+  addEventListener("keydown", (event) => {
+    if (picking && event.key === "Escape") {
+      event.stopImmediatePropagation();
+      unpick();
+    }
+  });
   sound.addEventListener("click", () => {
     synth.toggle();
     if (!game.playing) synth.stop();
@@ -1618,7 +1823,7 @@ const pixels = (rows: string[]) =>
     Enter: "act",
   };
   addEventListener("keydown", (event) => {
-    if (!game.playing || !onScreen || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!game.playing || picking || !onScreen || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "Escape") {
       $("#about").scrollIntoView();
       return;
@@ -1661,10 +1866,10 @@ const pixels = (rows: string[]) =>
     } else if (!live) teaser.pause();
     // Nobody wants a camera left on behind their back.
     if (!live && waving) waveBy(false);
-    if (live && !teasing() && !drilling && (game.playing || !reduced))
+    if (live && !teasing() && !drilling && !picking && (game.playing || !reduced))
       game.resume();
     else game.pause();
-    if (live && game.playing) synth.start();
+    if (live && !picking && game.playing) synth.start();
     else synth.stop();
   };
   new IntersectionObserver(
@@ -1677,6 +1882,15 @@ const pixels = (rows: string[]) =>
   document.addEventListener("visibilitychange", idleCheck);
 
   tease();
+  const first = asked();
+  if (first) {
+    play(first);
+    // Browsers keep it quiet until you've touched something.
+    for (const type of ["pointerdown", "keydown"])
+      addEventListener(type, () => game.playing && synth.start(), {
+        once: true,
+      });
+  }
 
   if (import.meta.env.DEV) Object.assign(window, { game });
 </script>

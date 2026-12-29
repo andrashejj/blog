@@ -122,19 +122,24 @@ export function createScoreboard(box: HTMLElement) {
   });
 
   return {
-    async open(points: number) {
+    /** `counts` is whether it can go on the table. */
+    async open(points: number, counts = true) {
       score = points;
       const mine = ++round;
       $("points").textContent = points.toLocaleString("en");
-      form.hidden = false;
+      form.hidden = !counts;
       button.disabled = false;
       field.value = read(NAME, "");
-      note("Everybody can see the name you put in.");
+      note(
+        counts
+          ? "Everybody can see the name you put in."
+          : "Start from chapter 1 to get on the table.",
+      );
       show(read<Row[]>(MINE, []));
       try {
         const { scores } = await ask();
         // Not if you were quicker than the answer.
-        if (scores && mine === round && !form.hidden) show(scores);
+        if (scores && mine === round && !(counts && form.hidden)) show(scores);
       } catch {}
     },
   };

@@ -241,6 +241,20 @@ export const people: Person[] = [
   },
 ];
 
+/** NBK Labs and Motif, with me. */
+export const mario: Person = {
+  name: "MARIO",
+  look: {
+    skin: "#e0a27a",
+    skinFar: "#ad754f",
+    hair: "#2b1a1f",
+    shirt: "#e0457b",
+    shirtFar: "#a32a5b",
+    shorts: "#2a2d52",
+    shortsFar: "#1b1d3a",
+  },
+};
+
 /** Baubiber, with me. */
 export const fabian: Look = {
   skin: "#f0b48a",

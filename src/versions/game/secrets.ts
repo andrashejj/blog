@@ -22,6 +22,14 @@ export type SecretId =
   | "bobo"
   | "horseshoe"
   | "dodo"
+  | "rudi"
+  | "gameboy"
+  | "antigravity"
+  | "paprika"
+  | "bluescreen"
+  | "rocket"
+  | "redpill"
+  | "drake"
   | "code";
 
 export type Secret = {
@@ -159,6 +167,63 @@ export const SECRETS: Secret[] = [
     far: true,
     text: "A dodo. Mauritius kept one back.",
   },
+  // These do something for a while. See POWERS.
+  {
+    id: "rudi",
+    room: "budapest",
+    x: 262,
+    y: 184,
+    text: "A Túró Rudi. Every Hungarian runs on these.",
+  },
+  {
+    id: "gameboy",
+    room: "germany",
+    x: 32,
+    y: 184,
+    text: "A Game Boy. Four shades of green were plenty.",
+  },
+  {
+    id: "antigravity",
+    room: "eth",
+    x: 366,
+    y: 184,
+    text: "An experiment. It said do not touch.",
+  },
+  {
+    id: "paprika",
+    room: "hungary",
+    x: 98,
+    y: 121,
+    text: "Hot paprika. Strike to breathe fire.",
+  },
+  {
+    id: "bluescreen",
+    room: "creditsuisse",
+    x: 200,
+    y: 58,
+    text: "Have you tried turning it off and on again?",
+  },
+  {
+    id: "rocket",
+    room: "nbk",
+    x: 22,
+    y: 121,
+    text: "To the moon! Jump while it lasts.",
+  },
+  {
+    id: "redpill",
+    room: "motif",
+    x: 196,
+    y: 66,
+    text: "The red pill. Everything slows down but you.",
+  },
+  {
+    id: "drake",
+    room: "tamarin",
+    x: 84,
+    y: 62,
+    text: "The Duckies are here. All of them.",
+  },
   // Not in a room: it's a certain old row of keys.
   {
     id: "code",
@@ -168,6 +233,18 @@ export const SECRETS: Secret[] = [
     text: "Up, up, down, down. Seven hearts, for old times' sake.",
   },
 ];
+
+/** Seconds that what they do to you lasts. */
+export const POWERS: Partial<Record<SecretId, number>> = {
+  rudi: 10,
+  gameboy: 10,
+  antigravity: 8,
+  paprika: 14,
+  bluescreen: 2.2,
+  rocket: 12,
+  redpill: 12,
+  drake: 8,
+};
 
 /** How long the disco and the unicorn last. */
 export const PARTY_TIME = 9;
@@ -356,6 +433,85 @@ const ART = {
     "..sssss..",
     "...sss...",
   ],
+  rudi: ["rrwwwwwwwwrr", "rwwrwrwrwwwr", "rwwrrwwrwwwr", "rrwwwwwwwwrr"],
+  gameboy: [
+    "sssssssss",
+    "skkkkkkks",
+    "skgggggks",
+    "skgdggdks",
+    "skgggggks",
+    "skkkkkkks",
+    "sssssssss",
+    "sskssssrs",
+    "skkkssrss",
+    "sskssssss",
+    "sssskksss",
+    "sssssssss",
+  ],
+  antigravity: [
+    "...wwww...",
+    "....ww....",
+    "...w..w...",
+    "...w..w...",
+    "..w.pp.w..",
+    "..wppppw..",
+    ".wpppwppw.",
+    ".wppppppw.",
+    "wppwppppww",
+    "wwwwwwwwww",
+  ],
+  paprika: [
+    "....gg...",
+    ".....g...",
+    "...rggr..",
+    "..rrrrrr.",
+    "..rwrrrr.",
+    "..rwrrr..",
+    "..rrrrr..",
+    "...rrr...",
+    "...rr....",
+    "..rr.....",
+    ".rr......",
+  ],
+  bluescreen: [
+    "ttttttttttttt",
+    "tkkkkkkkkkkkt",
+    "tkbbbbbbbbbkt",
+    "tkbwwbbbbbbkt",
+    "tkbbbbbbbbbkt",
+    "tkbwwwwwwbbkt",
+    "tkbwwwwbbbbkt",
+    "tkbbbbbbbbbkt",
+    "tkkkkkkkkkkkt",
+    "ttttttttttgtt",
+    "...ttttttt...",
+    "..ttttttttt..",
+  ],
+  rocket: [
+    "....w....",
+    "...www...",
+    "...www...",
+    "..wwwww..",
+    "..wbbww..",
+    "..wbbww..",
+    "..wwwww..",
+    "..wwwww..",
+    ".rwwwwwr.",
+    "rrwwwwwrr",
+    "rr.sss.rr",
+    "r..ooo..r",
+    "....y....",
+  ],
+  redpill: [".rrrrwww.", "rrwrrwwww", "rrrrrwwww", ".rrrrwww."],
+  drake: [
+    "...yyy..",
+    "..yyyyy.",
+    "..kkkkoo",
+    "y..yyy..",
+    "yyyyyyy.",
+    "yyoyyyy.",
+    ".yyyyy..",
+  ],
   dodo: [
     "...sss.......",
     "..sskss......",
@@ -374,7 +530,13 @@ const ART = {
   ],
 } satisfies Partial<Record<SecretId, string[]>>;
 
-function paint(ctx: Ctx, art: string[], x: number, y: number, flip = false) {
+export function paint(
+  ctx: Ctx,
+  art: string[],
+  x: number,
+  y: number,
+  flip = false,
+) {
   const w = art[0].length;
   const left = Math.round(x - w / 2);
   const top = Math.round(y) - art.length;
@@ -464,7 +626,9 @@ export function drawSecret(
     if (ago < 2.4) paint(ctx, ART.mouse, mx, y - (Math.floor(t * 15) % 2));
     return;
   }
-  const bob = id === "bottle" ? Math.sin(t * 2) * 2 : 0;
+  const bob = ["bottle", "redpill", "drake"].includes(id)
+    ? Math.sin(t * 2) * 2
+    : 0;
   paint(ctx, ART[id], x, y - hop + bob);
   if (id === "einstein") {
     // You know the photo.
@@ -506,4 +670,43 @@ export function disco(ctx: Ctx, left: number, t: number, floor: number) {
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/** It's raining ducks. */
+export function ducks(ctx: Ctx, left: number, t: number) {
+  for (let i = 0; i < 34; i++) {
+    const fall = (t * (90 + (i % 5) * 16) + i * 57) % 240;
+    paint(ctx, ART.drake, left + ((i * 71) % 380), fall - 12, i % 2 > 0);
+  }
+}
+
+/** What the red pill lets you see. */
+export function code(ctx: Ctx, left: number, t: number) {
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 48; i++) {
+    const head = (t * (50 + (i % 7) * 12) + i * 43) % 260;
+    for (let j = 0; j < 6; j++)
+      rect(
+        ctx,
+        j ? "#3fae5a" : "#c8ffd0",
+        left + i * 8,
+        head - j * 7,
+        ((i + j) % 3) + 1,
+        ((i * j) % 4) + 1,
+      );
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** You know this one too. */
+export function crash(ctx: Ctx, view: number) {
+  rect(ctx, "#0a1fae", 0, 0, view, 204);
+  const middle = (text: string, y: number, k = 1) =>
+    sign(ctx, "#ffffff", text, (view - text.length * 4 * k) / 2, y, k);
+  rect(ctx, "#c9c9d6", view / 2 - 34, 54, 68, 11);
+  sign(ctx, "#0a1fae", "ANDRAS.EXE", view / 2 - 20, 57);
+  middle("SOMETHING WENT WRONG IN", 78);
+  middle("CHAPTER 8.", 87);
+  middle("IT USUALLY FIXES ITSELF.", 104);
+  middle("DON'T PRESS ANY KEY.", 121);
 }

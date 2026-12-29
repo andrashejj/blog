@@ -3,7 +3,7 @@ import { work } from "./content";
 
 // Who Andras is, in one place, for the homepage and /llms.txt. Keep every claim here checkable.
 
-export const headline = "Founder, Chief Builder, advisor and investor";
+export const headline = "Founder and Chief Builder";
 
 type Kind = (typeof work)[number]["kind"];
 const group = (title: string, kind: Kind) => ({
@@ -44,7 +44,7 @@ export const summary =
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "I'm Andras Hejj. For about 20 years I've built products people love, mostly in finance. I work as Chief Builder (CTO and CPO in one), advisor or investor.";
+  "I'm Andras Hejj, founder and Chief Builder (CTO and CPO in one). For about 20 years I've built products people love, mostly in finance.";
 
 export const roles = [
   {

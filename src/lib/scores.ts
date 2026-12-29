@@ -12,7 +12,7 @@ export const SHOWN = 10;
 const KEPT = 100;
 export const LONGEST = 12;
 /** More than anybody can get in one life. */
-const CEILING = 60_000;
+const CEILING = 80_000;
 
 const store = storeFor("game:");
 const TABLE = "scores";
