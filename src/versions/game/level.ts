@@ -1,5 +1,6 @@
 import { boardArea, paintBoard } from "./billboards";
 import { ROOMS, type RoomId, type Thing } from "./chapters";
+import * as cities from "./cities";
 import { BADGE_H, duckBadge } from "./duck";
 import {
   FAR_W,
@@ -82,42 +83,11 @@ function racksFar(ctx: Ctx, rand: Rand) {
     }
   }
 }
-function racksNear(ctx: Ctx, rand: Rand) {
-  for (let i = 0; i < ROOM; i++) {
-    rect(
-      ctx,
-      "#1d5c66",
-      i,
-      10 + Math.abs(Math.sin((i / 72) * Math.PI)) * 12,
-      1,
-      1,
-    );
-    rect(
-      ctx,
-      "#123d49",
-      i,
-      6 + Math.abs(Math.sin((i / 58) * Math.PI)) * 9,
-      1,
-      1,
-    );
-  }
-  for (let x = 4; x < ROOM - 20; x += 54) {
-    const h = 72 + Math.floor(rand() * 3) * 7;
-    rect(ctx, "#030a12", x - 1, FLOOR[1] - h - 1, 27, h + 1);
-    rect(ctx, "#14424f", x, FLOOR[1] - h, 25, h);
-    rect(ctx, "#1d5c66", x, FLOOR[1] - h, 25, 2);
-    for (let y = FLOOR[1] - h + 5; y < FLOOR[1] - 4; y += 7) {
-      rect(ctx, "#0a2430", x + 2, y, 21, 5);
-      rect(ctx, "#1d5c66", x + 2, y, 21, 1);
-    }
-  }
-}
-
 function placeLeds(rand: Rand) {
   if (LEDS.length) return;
   const colours = ["#8fe3cf", "#8fe3cf", "#ffd23f", "#e0457b"];
-  while (LEDS.length < 100) {
-    const x = 6 + Math.floor(rand() * 7) * 54 + Math.floor(rand() * 7) * 3;
+  while (LEDS.length < 70) {
+    const x = 6 + Math.floor(rand() * 3) * 54 + Math.floor(rand() * 7) * 3;
     const y = FLOOR[1] - 72 + Math.floor(rand() * 10) * 7 + 2;
     const nearDoor = ROOMS[roomAt("motif")].things.some(
       (thing) =>
@@ -145,100 +115,6 @@ function placeLeds(rand: Rand) {
   }
 }
 
-function indiaFar(ctx: Ctx, rand: Rand) {
-  dither(ctx, 0, 0, FAR_W, VIEW_H, [
-    "#ff8a4a",
-    "#ffb060",
-    "#ffd08a",
-    "#ffe3b0",
-    "#ffb878",
-    "#e8805a",
-    "#b8506a",
-  ]);
-  for (let j = -19; j <= 19; j++) {
-    const half = Math.sqrt(361 - j * j);
-    rect(ctx, "#fff6d8", 92 - half, 44 + j, half * 2, 1);
-  }
-  for (let x = 0; x < FAR_W; x += 13) {
-    const h = 24 + rand() * 46;
-    rect(ctx, "#e89a72", x, 128 - h, 12, h + 72);
-    for (let y = 130 - h; y < 124; y += 6)
-      if (rand() < 0.5) rect(ctx, "#ffd9a0", x + 2 + rand() * 6, y, 2, 2);
-  }
-  // Charminar: four minarets, one arch.
-  const cx = 246;
-  const ground = 150;
-  const c = "#a8506a";
-  rect(ctx, c, cx - 30, ground - 66, 60, 66);
-  rect(ctx, "#c4687a", cx - 30, ground - 66, 60, 2);
-  rect(ctx, "#c4687a", cx - 32, ground - 50, 64, 2);
-  for (let i = -26; i <= 26; i += 8)
-    arch(ctx, "#c4687a", "#7a3350", cx + i, ground - 51, 2, 11);
-  arch(ctx, "#c4687a", "#ffcf90", cx, ground, 15, 40);
-  for (const side of [-1, 1]) {
-    const x = cx + side * 32;
-    rect(ctx, c, x - 4, ground - 98, 8, 98);
-    for (const y of [98, 84, 66, 44])
-      rect(ctx, "#c4687a", x - 6, ground - y, 12, 2);
-    for (let j = 0; j < 9; j++) {
-      const half = 4.5 * Math.sin(((j + 1) / 10) * Math.PI) ** 0.6;
-      rect(ctx, c, x - half, ground - 108 + j, half * 2, 1);
-    }
-    rect(ctx, "#c4687a", x, ground - 113, 1, 6);
-  }
-}
-function indiaNear(ctx: Ctx) {
-  const y = FLOOR[1];
-  // A water tank, a dish, and the washing.
-  rect(ctx, "#2a1838", 8, y - 26, 22, 18);
-  rect(ctx, "#43285a", 10, y - 26, 5, 18);
-  rect(ctx, "#2a1838", 10, y - 8, 2, 8);
-  rect(ctx, "#2a1838", 26, y - 8, 2, 8);
-  rect(ctx, "#571f3a", 176, y - 42, 1, 42);
-  rect(ctx, "#571f3a", 250, y - 42, 1, 42);
-  rect(ctx, "#571f3a", 176, y - 42, 75, 1);
-  for (const [i, colour] of [
-    "#ff4f7b",
-    "#ffd23f",
-    "#19b5a5",
-    "#ffffff",
-    "#7a2a86",
-  ].entries()) {
-    rect(ctx, colour, 182 + i * 13, y - 41, 10, 14 + (i % 3) * 3);
-  }
-  // An auto rickshaw, parked in the street.
-  const g = FLOOR[2];
-  rect(ctx, "#ffd23f", 196, g - 24, 34, 9);
-  rect(ctx, "#1f7a3c", 196, g - 15, 40, 10);
-  rect(ctx, "#2a1838", 202, g - 21, 11, 8);
-  rect(ctx, "#cfeaff", 224, g - 22, 7, 8);
-  for (const x of [199, 226]) {
-    rect(ctx, "#14131c", x, g - 7, 7, 7);
-    rect(ctx, "#8f86a8", x + 2, g - 5, 3, 3);
-  }
-}
-
-function cityFar(ctx: Ctx, rand: Rand) {
-  dither(ctx, 0, 0, FAR_W, VIEW_H, [
-    "#070620",
-    "#140f45",
-    "#32207a",
-    "#7a3a8c",
-  ]);
-  for (const [step, colour, lit] of [
-    [19, "#1c1650", "#6a5ac0"],
-    [27, "#0e0b30", "#ffcf70"],
-  ] as const) {
-    for (let x = -4; x < FAR_W; x += step) {
-      const h = (step === 19 ? 62 : 34) + rand() * 48;
-      rect(ctx, colour, x, 128 - h, step - 2, h);
-      for (let y = 132 - h; y < 126; y += 5) {
-        for (let i = 3; i < step - 5; i += 4)
-          if (rand() < 0.36) rect(ctx, lit, x + i, y, 2, 2);
-      }
-    }
-  }
-}
 function cityNear(ctx: Ctx) {
   const y = FLOOR[1];
   rect(ctx, "#20141f", 0, 0, ROOM, 12);
@@ -629,9 +505,10 @@ const painters: Record<RoomId, Painter & { over?: boolean }> = {
   creditsuisse: { far: places.zurichFar, near: places.bankNear },
   avaloq: { far: racksFar, near: places.factoryNear },
   nbk: { far: switzerlandFar, near: places.pierNear },
-  mco: { far: indiaFar, near: indiaNear },
-  motif: { far: racksFar, near: racksNear },
-  wondr: { far: cityFar, near: cityNear },
+  pythagoras: { far: switzerlandFar, near: cities.zugNear },
+  mco: { far: cities.irelandFar, near: cities.irelandNear },
+  motif: { far: cities.singaporeDawn, near: cities.motifNear },
+  wondr: { far: cities.singaporeNight, near: cityNear },
   baubiber: { far: aszofoFar, near: aszofoNear },
   people: { far: places.eveningFar, near: places.eveningNear },
   paddock: { far: paddockFar, near: paddockNear, over: true },

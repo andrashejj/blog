@@ -26,7 +26,7 @@ Content lives in:
 
 ### Routes (`src/pages/`)
 
-- `index.astro` — homepage: a teaser and a small platform game (`src/versions/SixtyMinutes.astro`, `src/versions/game/`), then who Andras is in first person (copy in `src/versions/profile.ts` and `content.ts`). `/about` redirects here
+- `index.astro` — homepage: a teaser and a small platform game (`src/versions/SixtyMinutes.astro`, `src/versions/game/`; hidden things in `secrets.ts`, camera steering in `hands.ts`, which runs in the browser and pins `@mediapipe/tasks-vision` to 0.10.20 because later versions report usage to Google), then who Andras is in first person (copy in `src/versions/profile.ts` and `content.ts`). `/about` redirects here
 - `llms.txt.ts` — plain-text profile for AI assistants
 - `blog/index.astro` — blog index
 - `blog/[slug].astro` — canonical post page

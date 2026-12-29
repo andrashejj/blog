@@ -14,7 +14,6 @@ const line = (room: RoomId, names: string[], from: number, gap: number) =>
 export const LINE = 52;
 
 export const FIVES: Five[] = [
-  ...line("zug", ["Nikos", "Tamas"], 278, 19),
   ...line(
     "people",
     people.map(({ name }) => name[0] + name.slice(1).toLowerCase()),
@@ -30,7 +29,7 @@ export const FIVES: Five[] = [
 export const FRIENDS = FIVES.filter(({ room }) => room === "people").length;
 
 /** Things to do at one place in a room. */
-export type SpotId = "hug" | "robot" | "table" | "wake" | "pile";
+export type SpotId = "apuja" | "edesanya" | "robot" | "table" | "wake" | "pile";
 export const SPOTS: {
   id: SpotId;
   room: RoomId;
@@ -39,11 +38,18 @@ export const SPOTS: {
   text: string;
 }[] = [
   {
-    id: "hug",
+    id: "apuja",
     room: "zug",
     x: 40,
     reach: 34,
-    text: "Space to hug Apuja and Édesanya.",
+    text: "Space to hug Apuja.",
+  },
+  {
+    id: "edesanya",
+    room: "zug",
+    x: 258,
+    reach: 28,
+    text: "Space to hug Édesanya.",
   },
   {
     id: "robot",
@@ -77,7 +83,8 @@ export const SPOTS: {
 
 /** Where a finger or a click lands on each of them: from, to, and how high. */
 export const TOUCH: Record<SpotId, [number, number, number]> = {
-  hug: [44, 120, 44],
+  apuja: [44, 120, 58],
+  edesanya: [256, 350, 62],
   robot: [106, 124, 26],
   table: [142, 212, 48],
   wake: [96, 224, 48],
@@ -150,17 +157,25 @@ export const VOICES: Voice[] = [
   ),
   {
     room: "zug",
-    x: 81,
-    up: 42,
+    x: 58,
+    up: 54,
     lines: ["SZIA ANDRAS!", "COME HERE, HUG!"],
     after: ["ONE MORE HUG!"],
-    what: "hug",
+    what: "apuja",
+  },
+  {
+    room: "zug",
+    x: 272,
+    up: 60,
+    lines: ["ANDRAS! SZIA!", "GIVE ME A HUG!"],
+    after: ["ONE MORE HUG!"],
+    what: "edesanya",
   },
   {
     room: "hungary",
     x: 156,
-    up: 42,
-    lines: ["HI!", "SIT WITH ME?"],
+    up: 54,
+    lines: ["HI, I'M DORI!", "SIT WITH ME?"],
     after: ["CHEERS!"],
     what: "table",
   },

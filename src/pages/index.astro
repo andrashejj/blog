@@ -93,10 +93,10 @@ const trail = `trail ${h2}`;
     <p class='mt-10 text-xl'><a href='/blog'>All {posts.length} posts</a></p>
 
     <h2 class:list={["mt-24", trail]}>How I can help</h2>
-    <ul class='mt-8 grid gap-7 sm:grid-cols-2 hues'>
+    <ul class='mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3 hues'>
       {
         roles.map((role) => (
-          <li class='pixel-panel p-6 md:p-7'>
+          <li class='pixel-panel p-6 sm:first:col-span-2 md:p-7 lg:first:col-span-1'>
             <h3 class='text-[2rem] leading-none text-pine'>{role.title}</h3>
             <p class='mt-2'>{role.body}</p>
           </li>

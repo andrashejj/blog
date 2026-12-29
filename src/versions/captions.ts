@@ -23,11 +23,8 @@ export const captions: Caption[] = [
   },
   { from: 5.3, to: 6.5, lines: ["They're like family."] },
   { from: 6.5, to: 7.5, lines: ["Robotics at ETH Zurich."] },
-  {
-    from: 7.5,
-    to: 9.5,
-    lines: ["My thesis in Hungary,", "where I met my wife."],
-  },
+  { from: 7.5, to: 8.4, lines: ["My thesis in Budapest."] },
+  { from: 8.4, to: 9.5, lines: ["I met Dori there,", "the love of my life."] },
   {
     from: 9.5,
     to: 10.8,
@@ -78,7 +75,7 @@ export const captions: Caption[] = [
   {
     from: 32.5,
     to: 34.5,
-    lines: ["My wife and our three kids,", "one of them a newborn."],
+    lines: ["Dori and our three kids,", "one of them a newborn."],
   },
   { from: 34.5, to: 36, lines: ["Next stop: Portugal."] },
 ];

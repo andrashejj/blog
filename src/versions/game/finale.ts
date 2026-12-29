@@ -30,7 +30,6 @@ export function createFinale(synth: Synth, beach: Scenery) {
   const back = [FLOOR[1] + 5, FLOOR[1] + 32, FLOOR[1] + 63];
   const row = (looks: pose.Look[], y: number, from: number, gap: number) =>
     looks.map((look, i) => ({ look, y, x: from + i * gap }));
-  const [mother, father] = pose.parents;
   const guests: Guest[] = [
     ...row(
       [...pose.teammates, pose.prospect, ...pose.friends.slice(2), pose.arpi],
@@ -45,10 +44,19 @@ export function createFinale(synth: Synth, beach: Scenery) {
       32,
     ),
     ...row(
-      [father, mother, pose.kid, pose.andras, pose.wife, pose.daughter],
+      [
+        pose.apuja,
+        pose.andrea,
+        pose.kid,
+        pose.andras,
+        pose.wife,
+        pose.daughter,
+        pose.edesanya,
+        pose.burkhard,
+      ],
       back[2],
-      ROOM / 2 - 72,
-      27,
+      ROOM / 2 - 84,
+      24,
     ),
   ].map((guest, i) => ({
     ...guest,

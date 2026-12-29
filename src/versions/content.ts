@@ -18,7 +18,7 @@ export const work = [
     image: "/images/work/motif.webp",
     alt: "Three Motif cards: a morning market brief, a share price with its thesis, and a client's portfolio",
     href: "https://motifwealth.ai/",
-    body: "I co-founded it with Mario Leoni in December 2024, and I'm the CTO. Banks, brokers and wealth managers can put it in their own app, so each client hears what changed in their portfolio and why, with the sources. AI desks from macro to risk read the news every hour, across around 100,000 securities.",
+    body: "I co-founded it with Mario Leoni in December 2024, and I'm its Chief Builder. Banks, brokers and wealth managers can put it in their own app, so each client hears what changed in their portfolio and why, with the sources. AI desks from macro to risk read the news every hour, across around 100,000 securities.",
     post: "/blog/puzzle-pieces-falling-into-place",
   },
   {
@@ -27,7 +27,7 @@ export const work = [
     image: "/images/work/wondr.webp",
     alt: "The Wondr home screen: ten things ready for an adviser, with a drafted reply waiting to be sent",
     href: "https://wondrwealth.com/",
-    body: "Wondr comes from the same company as Motif, and I'm the CTO here too. It gives an adviser clients, portfolios, inbox and markets in one place. The AI drafts the reply, the proposal or the quarterly report, and nothing is sent or traded until a person approves it.",
+    body: "Wondr comes from the same company as Motif, and I'm Chief Builder here too. It gives an adviser clients, portfolios, inbox and markets in one place. The AI drafts the reply, the proposal or the quarterly report, and nothing is sent or traded until a person approves it.",
   },
   {
     name: "Baubiber",
@@ -44,7 +44,7 @@ export const work = [
     image: "/images/work/flipp.webp",
     alt: "The Flipp app on three phones: a timer, company news and expenses",
     href: "https://flippapp.ai/",
-    body: "Hiring, onboarding, reviews and projects in one app for small and mid-sized Swiss companies, in German, French, Italian and English. It's part of NBK Labs, which I also co-founded with Mario. I'm the CEO and CTO.",
+    body: "Hiring, onboarding, reviews and projects in one app for small and mid-sized Swiss companies, in German, French, Italian and English. It's part of NBK Labs, which I also co-founded with Mario. I'm the CEO and Chief Builder.",
   },
   {
     name: "Sunset Duckies",

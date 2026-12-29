@@ -19,7 +19,7 @@ export type Thing = {
   /** A door with the Duckies' badge over it. */
   badge?: boolean;
   /** What a potion comes in. A bottle, unless it says otherwise. */
-  shape?: "coffee" | "cheese" | "wine";
+  shape?: "coffee" | "cheese" | "wine" | "cake";
   foe?: Foe;
 };
 
@@ -41,6 +41,7 @@ export type RoomId =
   | "creditsuisse"
   | "avaloq"
   | "nbk"
+  | "pythagoras"
   | "mco"
   | "motif"
   | "wondr"
@@ -53,6 +54,8 @@ export type Way = "left" | "right" | "up" | "down";
 type Room = {
   id: RoomId;
   title: string;
+  /** Where it plays, for the line under the picture. */
+  place: string;
   text: string;
   /** Three storeys of twelve tiles. The way through is never one straight
    *  line: up, back, and down again.
@@ -80,6 +83,7 @@ export const ROOMS: Room[] = [
   {
     id: "budapest",
     title: "Budapest",
+    place: "Budapest, Hungary",
     text: "I grew up here. Run, jump, climb.",
     map: ["........====", "=====l==..==", "===========#"],
     exit: { way: "right", row: 0 },
@@ -108,6 +112,7 @@ export const ROOMS: Room[] = [
   {
     id: "germany",
     title: "Germany",
+    place: "Germany",
     text: "Then came Germany.",
     map: ["=====.......", "====..======", "============"],
     exit: { way: "right", row: 1 },
@@ -128,8 +133,9 @@ export const ROOMS: Room[] = [
   {
     id: "zug",
     title: "Zug",
-    text: "Then Zug. I moved here with my parents, Apuja and Édesanya.",
-    map: ["....==....==", "====..=.====", "............"],
+    place: "Zug, Switzerland",
+    text: "I moved here with my parents, Apuja and Édesanya.",
+    map: ["....==....==", "====..=.===#", "............"],
     exit: { way: "up" },
     route: [
       [9, 1, "up"],
@@ -157,6 +163,7 @@ export const ROOMS: Room[] = [
   {
     id: "people",
     title: "My friends",
+    place: "Switzerland",
     text: "My friends. They're like family.",
     map: ["............", ".===========", "===========."],
     exit: { way: "right", row: 1 },
@@ -177,6 +184,7 @@ export const ROOMS: Room[] = [
   {
     id: "eth",
     title: "ETH Zurich",
+    place: "Zurich, Switzerland",
     text: "I studied robotics here.",
     map: ["............", "=====..=#.==", "============"],
     exit: { way: "right", row: 1 },
@@ -196,8 +204,9 @@ export const ROOMS: Room[] = [
   },
   {
     id: "hungary",
-    title: "Hungary",
-    text: "I wrote my master's thesis here, and met my wife.",
+    title: "Budapest again",
+    place: "Budapest, Hungary",
+    text: "I wrote my master's thesis here, and met Dori, the love of my life.",
     map: ["............", "========.==#", ".==========#"],
     exit: { way: "down" },
     route: [
@@ -217,6 +226,7 @@ export const ROOMS: Room[] = [
   {
     id: "brandis",
     title: "Marc Brandis Consulting",
+    place: "Switzerland",
     text: "Then I went into consulting.",
     map: ["===.====....", "============", "############"],
     exit: { way: "right", row: 1 },
@@ -246,6 +256,7 @@ export const ROOMS: Room[] = [
   {
     id: "creditsuisse",
     title: "Credit Suisse",
+    place: "Zurich, Switzerland",
     text: "Dinosaurs don't move. They do pay well.",
     map: [".b=====.....", "=========g==", "############"],
     exit: { way: "right", row: 1 },
@@ -266,6 +277,7 @@ export const ROOMS: Room[] = [
   {
     id: "avaloq",
     title: "Avaloq",
+    place: "Switzerland",
     text: "A fintech, and its deal team. Catch what you can.",
     map: ["...........=", "===mmmmmm==#", "############"],
     exit: { way: "right", row: 0 },
@@ -279,8 +291,9 @@ export const ROOMS: Room[] = [
   {
     id: "nbk",
     title: "NBK Labs",
+    place: "Zug, Switzerland",
     text: "I start NBK Labs with Mario. Our wallet, Pier, sinks.",
-    map: ["==........==", "====.===.===", "............"],
+    map: ["==........==", "====.===.==#", "............"],
     exit: { way: "up" },
     route: [
       [1.4, 0, "down"],
@@ -307,8 +320,41 @@ export const ROOMS: Room[] = [
     ],
   },
   {
+    id: "pythagoras",
+    title: "Pythagoras",
+    place: "Zug, Switzerland",
+    text: "Still by the lake, now for Pythagoras. The short way is the diagonal.",
+    map: [".........===", "...========.", "===========."],
+    exit: { way: "up" },
+    route: [
+      [6, 2, "left"],
+      [2, 2, "up"],
+      [8, 1, "up"],
+      [11, 0, "up"],
+    ],
+    theme: {
+      face: "#a8543c",
+      top: "#e8906a",
+      wall: "#8f4534",
+      dark: "#5f2c2c",
+      light: "#b86a50",
+    },
+    things: [
+      {
+        kind: "potion",
+        col: 5,
+        row: 1,
+        text: "Zuger Kirschtorte. Space to eat.",
+        after: "A cake full of cherry brandy. That's Zug.",
+        colour: "#ff8fc0",
+        shape: "cake",
+      },
+    ],
+  },
+  {
     id: "mco",
-    title: "Pythagoras, then MCO",
+    title: "MCO",
+    place: "Ireland",
     text: "Helping MCO win, with awesome people. Take the rooftops.",
     map: ["......===...", "===..===#===", "===========."],
     exit: { way: "right", row: 1 },
@@ -357,6 +403,7 @@ export const ROOMS: Room[] = [
   {
     id: "motif",
     title: "Motif",
+    place: "Singapore",
     text: "Motif, with Mario again. And a bug on its way to a client.",
     map: ["...........=", "=====s=====#", "############"],
     exit: { way: "up" },
@@ -399,6 +446,7 @@ export const ROOMS: Room[] = [
   {
     id: "wondr",
     title: "Wondr",
+    place: "Singapore",
     text: "A client meeting. I put a jacket on.",
     map: ["..........==", "==.=========", "##=========."],
     exit: { way: "right", row: 0 },
@@ -453,7 +501,8 @@ export const ROOMS: Room[] = [
   {
     id: "baubiber",
     title: "Baubiber",
-    text: "Aszófő, Hungary. Our cottage needed a builder, so I started Baubiber.",
+    place: "Aszófő, Hungary",
+    text: "Our cottage needed a builder, so I started Baubiber.",
     map: ["===.........", "===..=======", "============"],
     exit: { way: "right", row: 1 },
     route: [
@@ -496,6 +545,7 @@ export const ROOMS: Room[] = [
   {
     id: "paddock",
     title: "Riding lesson",
+    place: "Mauritius",
     text: "My daughter rides. I'm her biggest fan. Jump the fences.",
     map: ["............", "====f===f===", "############"],
     exit: { way: "right", row: 1 },
@@ -512,7 +562,8 @@ export const ROOMS: Room[] = [
   {
     id: "tamarin",
     title: "Tamarin",
-    text: "Mauritius, our home for now. We keep piling things up.",
+    place: "Tamarin, Mauritius",
+    text: "Our home for now. We keep piling things up.",
     map: ["............", "============", "############"],
     route: [],
     theme: {
@@ -545,7 +596,7 @@ export const ROOMS: Room[] = [
         kind: "end",
         col: 6,
         row: 1,
-        text: "My wife, our three kids and a board. One wave first.",
+        text: "Dori, our three kids and a board. One wave first.",
       },
     ],
   },

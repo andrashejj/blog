@@ -76,28 +76,48 @@ export const wife: Look = {
   scale: 0.94,
 };
 
-export const parents: [Look, Look] = [
-  {
-    skin: "#e8b08a",
-    skinFar: "#b9805c",
-    hair: "#d5d5de",
-    shirt: "#c79bff",
-    shirtFar: "#8f68c4",
-    shorts: "#4a5388",
-    shortsFar: "#363d68",
-    skirt: "#4a5388",
-    scale: 0.92,
-  },
-  {
-    skin: "#e0a27a",
-    skinFar: "#ad754f",
-    hair: "#c3c3cf",
-    shirt: "#5b8cff",
-    shirtFar: "#3c62bd",
-    shorts: "#6b5a4a",
-    shortsFar: "#4d4036",
-  },
-];
+/** Apuja with Andrea, and Édesanya with Burkhard: two couples, so never at
+ *  the same table. */
+export const apuja: Look = {
+  skin: "#e0a27a",
+  skinFar: "#ad754f",
+  hair: "#c3c3cf",
+  shirt: "#5b8cff",
+  shirtFar: "#3c62bd",
+  shorts: "#6b5a4a",
+  shortsFar: "#4d4036",
+};
+export const andrea: Look = {
+  skin: "#f0b48a",
+  skinFar: "#c48a62",
+  hair: "#b87a42",
+  shirt: "#ffd23f",
+  shirtFar: "#c99a1e",
+  shorts: "#7a2f4b",
+  shortsFar: "#571f3a",
+  long: true,
+  scale: 0.93,
+};
+export const edesanya: Look = {
+  skin: "#e8b08a",
+  skinFar: "#b9805c",
+  hair: "#6f4226",
+  shirt: "#c79bff",
+  shirtFar: "#8f68c4",
+  shorts: "#4a5388",
+  shortsFar: "#363d68",
+  skirt: "#4a5388",
+  scale: 0.92,
+};
+export const burkhard: Look = {
+  skin: "#e8a678",
+  skinFar: "#b5744f",
+  hair: "#7a6a5c",
+  shirt: "#19b5a5",
+  shirtFar: "#0f7f7c",
+  shorts: "#3a3f5f",
+  shortsFar: "#282c46",
+};
 
 /** Nikos and Tamas in Switzerland, then the ones at lunch in Hungary. */
 export const friends: Look[] = [

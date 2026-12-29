@@ -3,7 +3,7 @@ import { work } from "./content";
 
 // Who Andras is, in one place, for the homepage and /llms.txt. Keep every claim here checkable.
 
-export const headline = "Founder, CTO, CPO, advisor and investor";
+export const headline = "Founder, Chief Builder, advisor and investor";
 
 type Kind = (typeof work)[number]["kind"];
 const group = (title: string, kind: Kind) => ({
@@ -40,22 +40,17 @@ export const how = [
 ] as const;
 
 export const summary =
-  "I'm Andras Hejj, a founder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as CTO, CPO, advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
+  "I'm Andras Hejj, a founder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as Chief Builder (the CTO and the CPO in one person), advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "I'm Andras Hejj. For about 20 years I've built products people love, mostly in finance. I work as CTO, CPO, advisor or investor.";
+  "I'm Andras Hejj. For about 20 years I've built products people love, mostly in finance. I work as Chief Builder (CTO and CPO in one), advisor or investor.";
 
 export const roles = [
   {
-    id: "cto",
-    title: "CTO",
-    body: "When the technical choices are still open. I get a first version working with a small team and say early what won't work. It's my role at Motif, Wondr and Flipp today.",
-  },
-  {
-    id: "cpo",
-    title: "CPO",
-    body: "When you have an idea or a new technology and no product yet. I put a first version in front of clients and let their reaction decide what comes next.",
+    id: "builder",
+    title: "Chief Builder",
+    body: "What used to take a CTO and a CPO. I put a first version in front of clients with a small team, say early what won't work, and let their reaction decide what comes next. It's my role at Motif, Wondr and Flipp today.",
   },
   {
     id: "advisor",
@@ -76,7 +71,7 @@ export const sections = [
   },
   {
     title: "How the companies fit together",
-    body: "I take on an engagement where I can contribute fully, Pythagoras before and MCO now, and I build my own companies alongside it. Each company's code and data stay its own.",
+    body: "I take on an engagement where I can contribute fully, Pythagoras in Zug before and MCO in Ireland now, and I build my own companies alongside it. Each company's code and data stay its own.",
   },
   {
     title: "What I'm like to work with",
@@ -84,7 +79,7 @@ export const sections = [
   },
   {
     title: "Home",
-    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live for now: my wife, our son, our two daughters and I, in Tamarin. We plan to move to Portugal around the end of 2027. I moved to Switzerland with my parents, Apuja and Édesanya. They still live there, as do my friends Nikos and Tamas, and we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I surf with my son every morning and cheer when my daughter rides. You'll meet them all in the game.",
+    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live for now, in Tamarin: Dori, my wife and the love of my life, our son, our two daughters and I. We plan to move to Portugal around the end of 2027. I moved to Switzerland with my parents, Apuja and Édesanya. They still live there, Apuja's partner is Andrea and Édesanya's is Burkhard. My friends Nikos and Tamas are there too, and we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I surf with my son every morning and cheer when my daughter rides. You'll meet them all in the game.",
   },
 ] as const;
 
@@ -113,7 +108,7 @@ const person = {
   mainEntityOfPage: { "@id": `${site.url}/#profile` },
   image: `${site.url}/images/posts/andras.jpg`,
   email: `mailto:${site.email}`,
-  jobTitle: ["Founder", "CTO", "CPO", "Advisor", "Investor"],
+  jobTitle: ["Founder", "Chief Builder", "CTO", "CPO", "Advisor", "Investor"],
   description: summary,
   affiliation: work.map(organization),
   alumniOf: {

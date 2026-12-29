@@ -495,14 +495,14 @@ export function pierNear(ctx: Ctx) {
       94 - j * 2.4,
       1,
     );
-  plaque(ctx, "NBK LABS", 337, y - 46, 1, "#fff6e0", "#1d2860");
+  plaque(ctx, "NBK LABS", 326, y - 46, 1, "#fff6e0", "#1d2860");
   arch(ctx, "#fff6e0", "#2a1a24", 316, y, 9, 32);
-  rect(ctx, "#fff6e0", 344, y - 31, 24, 15);
-  rect(ctx, "#ffd98a", 346, y - 29, 20, 11);
-  rect(ctx, "#fff6e0", 355, y - 29, 2, 11);
+  rect(ctx, "#fff6e0", 329, y - 31, 20, 15);
+  rect(ctx, "#ffd98a", 331, y - 29, 16, 11);
+  rect(ctx, "#fff6e0", 338, y - 29, 2, 11);
 }
 
-// Hungary, the summer of the thesis: a church, pastel houses, and a café that
+// Budapest again, the summer of the thesis: the Basilica, pastel houses, and a café that
 // stays open late.
 export function hungaryFar(ctx: Ctx, rand: Rand) {
   dither(ctx, 0, 0, FAR_W, 116, [
@@ -541,6 +541,15 @@ export function hungaryFar(ctx: Ctx, rand: Rand) {
     spire(ctx, "#3f9a8a", x + 7, 38, 5, 14);
     rect(ctx, "#8a5a7a", x + 5, 56, 4, 9);
   }
+  // The Basilica's dome, between its two towers.
+  rect(ctx, "#ffeac0", 226, 52, 30, 30);
+  windows(ctx, "#8a5a7a", 229, 55, 5, 5, 3, 9);
+  for (let j = 0; j < 20; j++) {
+    const half = 15 * Math.sqrt(1 - (j / 20) ** 2);
+    rect(ctx, j % 6 ? "#3f9a8a" : "#66bba6", 241 - half, 51 - j, half * 2, 1);
+  }
+  rect(ctx, "#ffeac0", 238, 26, 6, 7);
+  spire(ctx, "#3f9a8a", 241, 26, 7, 9);
   rect(ctx, "#ffeac0", 230, 72, 22, 50);
   for (let j = 0; j < 11; j++)
     rect(ctx, "#a84f4a", 230 + j, 72 - j, 22 - j * 2, 1);

@@ -47,6 +47,15 @@ import {
 } from "./meets";
 import { type Ctx, limb, rect, sign } from "./pixels";
 import * as props from "./props";
+import {
+  PARTY_TIME,
+  SECRETS,
+  type Secret,
+  type SecretId,
+  disco,
+  drawSecret,
+  sizeOf,
+} from "./secrets";
 import { createSurf } from "./surf";
 
 export type Key = "left" | "right" | "up" | "act";
@@ -104,6 +113,7 @@ const TUNES: Partial<Record<RoomId, Tune>> = {
   zug: surfTune,
   avaloq: arcade,
   nbk: surfTune,
+  pythagoras: surfTune,
   mco: arcade,
   hungary: surfTune,
   motif: arcade,
@@ -131,7 +141,23 @@ const SCREEN = STOREY * 3;
 /** How far a fighter comes out to meet you. */
 const CHARGE = 40;
 
-export type Result = { seconds: number; surf: number };
+export type Result = {
+  seconds: number;
+  surf: number;
+  secrets: number;
+  of: number;
+};
+/** Everybody's fingers still know this one. */
+const CODE: Key[] = [
+  "up",
+  "up",
+  "act",
+  "act",
+  "left",
+  "right",
+  "left",
+  "right",
+];
 
 export function createGame({
   canvas,
@@ -146,7 +172,7 @@ export function createGame({
   synth: Synth;
   /** What the player presses to do something, in capitals. */
   button: () => string;
-  onRoom: (title: string) => void;
+  onRoom: (title: string, place: string, chapter?: number) => void;
   onWin: (result: Result) => void;
 }) {
   const ctx = canvas.getContext("2d", { alpha: false }) as Ctx;
@@ -215,6 +241,10 @@ export function createGame({
   let signed = 0;
   /** How far along the room's own route you are. */
   let leg = 0;
+  /** When he last went anywhere. */
+  let moved = 0;
+  /** When he was last told that a side is shut. */
+  let told = -99;
   /** Asked for a little early: it lands when the two of you are close. */
   let raised: { five: Five; until: number } | null = null;
   const caught = new Set<(typeof COINS)[number]>();
@@ -235,6 +265,11 @@ export function createGame({
   /** People who were waved at from too far away. */
   const waved = new Map<Five, number>();
   const hearts: { x: number; y: number; t: number }[] = [];
+  /** When each secret was found. They stay found when you play again. */
+  const secrets = new Map<Secret, number>();
+  /** How long you've been looking at a shut gate. */
+  let stuck = 0;
+  let typed: Key[] = [];
   let clock = 0;
   let elapsed = 0;
   let entered = 0;
@@ -378,6 +413,20 @@ export function createGame({
     return false;
   }
 
+  function shut(x: number) {
+    const to = step()?.[2];
+    if (x < (room + 1) * ROOM - TILE - 12 || clock - told < 4) return;
+    if (to !== "up" && to !== "left" && to !== "down") return;
+    told = clock;
+    say(
+      {
+        up: "No way through here. Climb up at the arrow.",
+        left: "No way through here. The arrow points back left.",
+        down: "No way through here. Drop down at the arrow.",
+      }[to],
+    );
+  }
+
   function moveX(extra = 0) {
     let next = p.x + (p.vx + extra) * STEP;
     const row = rowOf(p.y);
@@ -397,6 +446,8 @@ export function createGame({
         next = Math.min(p.x, stop);
       }
     }
+    // Pushing where there's no way on: say where there is one.
+    if (side > 0 && next === p.x && p.mode === "ground") shut(next);
     if (next === p.x) p.vx = 0;
     p.x = Math.max(10, Math.min(WORLD_W - 12, next));
   }
@@ -610,14 +661,18 @@ export function createGame({
     }
     const n = times(what);
     done[what] = { times: n + 1, at: clock };
-    if (what === "hug") {
+    if (what === "apuja" || what === "edesanya") {
+      const [at, name] =
+        what === "apuja"
+          ? ([46, "Apuja"] as const)
+          : ([262, "Édesanya"] as const);
       show("hug", 0.8);
       p.vx = 0;
-      p.x = roomAt("zug") * ROOM + 46;
+      p.x = roomAt("zug") * ROOM + at;
       p.dir = 1;
-      love(roomAt("zug") * ROOM + 81, FLOOR[1] - 48, 7);
+      love(p.x + 10, FLOOR[1] - 48, 7);
       synth.jingle([69, 74, 78], 0.1);
-      say("Szia, Apuja. Szia, Édesanya.");
+      say(`Szia, ${name}.`);
     } else if (what === "robot") {
       synth.jingle([93, 86, 98], 0.05);
       say(ROBOT[n % ROBOT.length]);
@@ -663,7 +718,50 @@ export function createGame({
     return rowOf(p.y) === 1;
   }
 
-  type Touched = Doable | { hello: number };
+  const foundAt = (id: SecretId) => {
+    const at = secrets.get(SECRETS.find((s) => s.id === id) as Secret);
+    return at === undefined ? undefined : clock - at;
+  };
+  const party = (id: SecretId) => (foundAt(id) ?? 99) < PARTY_TIME;
+  function find(secret: Secret) {
+    if (!secrets.has(secret)) {
+      secrets.set(secret, clock);
+      synth.jingle([81, 86, 90, 93, 98], 0.06);
+    } else {
+      // Found before. Once more for the fun of it.
+      if (clock - (secrets.get(secret) ?? 0) < 1) return;
+      secrets.set(secret, clock);
+      synth.jingle([86, 93], 0.06);
+    }
+    if (secret.x > 0)
+      burst(
+        room * ROOM + secret.x,
+        secret.y - 8,
+        ["#ffd23f", "#ffffff", "#ff8fc0"],
+        20,
+      );
+    say(`${secret.text} Secret ${secrets.size} of ${SECRETS.length}.`);
+  }
+  /** Bumping into one is enough, the first time. */
+  function stumble() {
+    const x = p.x - room * ROOM;
+    for (const secret of SECRETS) {
+      if (secret.room !== ROOMS[room]?.id || secret.far) continue;
+      if (secret.id === "mouse" || secrets.has(secret)) continue;
+      const [w, h] = sizeOf(secret);
+      if (Math.abs(x - secret.x) > w / 2 + 7) continue;
+      if (p.y - 48 < secret.y && p.y > secret.y - h) find(secret);
+    }
+    // Stand in front of the gate for long enough and help arrives.
+    if (room !== BANK || gateOpen) return;
+    stuck = rowOf(p.y) === 1 && x > 236 ? stuck + STEP : 0;
+    if (stuck < 5) return;
+    find(SECRETS.find(({ id }) => id === "mouse") as Secret);
+    gateOpen = true;
+    synth.sweep(60, 160, 0.8, 0.2);
+  }
+
+  type Touched = Doable | { hello: number } | { secret: Secret };
   /** Who or what is at this point in the room. */
   function under(x: number, y: number): Touched | null {
     const id = ROOMS[room]?.id;
@@ -673,6 +771,12 @@ export function createGame({
       if (Math.abs(x - dog) < 24 && Math.abs(y - FLOOR[2] + 14) < 18)
         return "robot";
     }
+    const secret = SECRETS.find((s) => {
+      if (s.room !== id || s.id === "mouse") return false;
+      const [w, h] = sizeOf(s);
+      return Math.abs(x - s.x) < w / 2 + 4 && y > s.y - h - 4 && y < s.y + 4;
+    });
+    if (secret) return { secret };
     if (up < -4 || up > 110) return null;
     if (id === "budapest" && ball.lost <= 0)
       if (Math.abs(x - ball.x) < 10 && Math.abs(y - ball.y + 4) < 12)
@@ -701,6 +805,10 @@ export function createGame({
   function touch(x: number, y: number) {
     const what = under(x, y);
     if (!what) return false;
+    if (typeof what === "object" && "secret" in what) {
+      find(what.secret);
+      return true;
+    }
     if (typeof what === "object" && "hello" in what) {
       love(room * ROOM + what.hello, FLOOR[1] - 46, 3);
       synth.jingle([74, 81], 0.06);
@@ -1147,7 +1255,7 @@ export function createGame({
     };
     ghosts.length = 0;
     synth.play(TUNES[ROOMS[room].id] ?? cellar);
-    onRoom(ROOMS[room].title);
+    onRoom(ROOMS[room].title, ROOMS[room].place, room + 1);
     say(ROOMS[room].text);
   }
 
@@ -1169,7 +1277,7 @@ export function createGame({
         wipe = 0.5;
         finale.begin();
         synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
-        onRoom("Not the end");
+        onRoom("Not the end", "Everyone, everywhere");
         say("Just a chapter. Next, we're moving to Portugal.");
       }
       return;
@@ -1184,12 +1292,18 @@ export function createGame({
       pressed.act = false;
       if (phase === "finale" && over) {
         phase = "done";
-        onWin({ seconds: elapsed, surf: Math.floor(surf.state.score) });
+        onWin({
+          seconds: elapsed,
+          surf: Math.floor(surf.state.score),
+          secrets: secrets.size,
+          of: SECRETS.length,
+        });
       }
       return;
     }
 
     p.t += STEP;
+    if (Math.abs(p.vx) > 10 || p.mode !== "ground") moved = clock;
     flash = Math.max(0, flash - STEP);
     shake = Math.max(0, shake - STEP);
     if (gateOpen) gate = Math.min(1, gate + STEP * 1.3);
@@ -1215,7 +1329,7 @@ export function createGame({
       synth.tempo = 1.1;
       wipe = 0.5;
       surf.begin();
-      onRoom("Every morning");
+      onRoom("Every morning", "Tamarin, Mauritius");
       return;
     }
     if ((p.mode as Mode) === "ground") {
@@ -1250,6 +1364,7 @@ export function createGame({
       synth.jingle([79 + caught.size * 2, 86 + caught.size * 2], 0.05);
     }
     updateFoes();
+    stumble();
     if (room === PADDOCK) canter();
     if (room === 0) roll();
     for (const heart of hearts) heart.t += STEP;
@@ -1392,6 +1507,16 @@ export function createGame({
         rect(ctx, led.colour, left + led.x, led.y, 2, 1);
       }
     }
+    for (const secret of SECRETS)
+      if (secret.room === id)
+        drawSecret(
+          ctx,
+          secret,
+          left,
+          t,
+          secrets.has(secret) ? foundAt(secret.id) : undefined,
+        );
+    if (id === "people" && party("moon")) disco(ctx, left, t, FLOOR[1]);
     tiles(here, beat);
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
@@ -1439,6 +1564,7 @@ export function createGame({
         horse.speed > 12,
         t,
       );
+    if (id === "paddock" && party("horseshoe")) unicorn(t);
 
     for (const thing of THINGS) {
       if (Math.floor(thing.x / ROOM) !== here) continue;
@@ -1529,21 +1655,81 @@ export function createGame({
     iris();
   }
 
+  /** Where to go from here. A climb or a drop stays the answer until he's
+   *  off this storey, also when he has fallen back down to it. */
+  function step() {
+    const route = ROOMS[room]?.route ?? [];
+    const row = rowOf(p.y);
+    const next = route[leg];
+    if (next?.[1] === row) return next;
+    const here = route.slice(0, leg).filter((r) => r[1] === row);
+    const last = here[here.length - 1];
+    return last && last[2] !== "right" && last[2] !== "left" ? last : next;
+  }
+
   /** Points at the next place to go. Not during a fight. */
   function arrow(left: number, t: number) {
-    const next = ROOMS[room]?.route[leg];
+    const next = step();
     if (!next || near?.kind === "foe" || p.mode === "sit") return;
     const [col, row, way] = next;
+    const k = small ? 3 : 2;
+    const goal = left + (col + 0.5) * TILE;
+    const off = goal - p.x;
+    const side = Math.sign(off) || 1;
+    // Out of the picture on a phone: wait at the edge and point that way.
+    const edge = 8 * k;
+    const seen = goal > camera + 6 && goal < camera + view - 6;
+    const to = seen ? way : side > 0 ? "right" : "left";
     const bob = Math.round(Math.abs(Math.sin(t * 4)) * 4);
     const [dx, dy] = {
       left: [-1, 0],
       right: [1, 0],
       up: [0, -1],
       down: [0, 1],
-    }[way];
-    const x = Math.round(left + (col + 0.5) * TILE) + dx * bob;
-    const y = FLOOR[row] - (way === "up" ? 44 : 24) + dy * bob;
-    const k = small ? 2 : 1;
+    }[to];
+    const x =
+      Math.round(
+        Math.max(camera + edge, Math.min(camera + view - edge, goal)),
+      ) -
+      dx * (4 - bob);
+    const y = Math.max(10 * k, FLOOR[row] - (to === "up" ? 56 : 28)) + dy * bob;
+    block(x, y, dx, dy, k);
+
+    const level = rowOf(p.y) === row;
+    if (level && way === "up" && Math.abs(off) < 40 && p.mode === "ground") {
+      // Right below the climb: say which button.
+      const word = button() === "TAP" ? "TAP" : "UP";
+      const z = small ? 2 : 1;
+      const w = word.length * 4 * z + 5;
+      const flip = x + 7 * k + w > camera + view - 2;
+      key(word, flip ? x - 7 * k - w : x + 7 * k, y - 4 * z, z);
+      return;
+    }
+    // Standing around, going the wrong way or new here: marks beside him.
+    const lost = clock - moved > 0.8 || p.dir !== side || clock - entered < 2.5;
+    if (!lost || Math.abs(off) < 40 || clock < gesture.until) return;
+    const z = small ? 2 : 1;
+    const beat = Math.floor(t * 6) % 4;
+    for (let i = 0; i < 3; i++) {
+      const cx = Math.round(p.x) + side * (16 + i * 7 * z);
+      const cy = Math.round(p.y) - 20;
+      for (const [ink, fat] of [
+        ["#1a0d14", 1],
+        [i === beat ? "#fff6e0" : "#ffd23f", 0],
+      ] as const)
+        for (let j = -3; j <= 3; j++)
+          rect(
+            ctx,
+            ink,
+            cx + side * (3 - Math.abs(j)) * z - fat,
+            cy + j * z - fat,
+            2 * z + fat * 2,
+            z + fat * 2,
+          );
+    }
+  }
+
+  function block(x: number, y: number, dx: number, dy: number, k: number) {
     // A block arrow: a head in five rows and a short shaft.
     for (const [ink, fat] of [
       ["#1a0d14", 1],
@@ -1649,6 +1835,12 @@ export function createGame({
     let y = p.y - 62 - (k - 1) * 5;
     if (said && x < said.right + 2 && x + w > said.left - 2)
       y = said.top - 9 - 5 * k;
+    key(label, x, y, k);
+  }
+
+  /** A key cap with a word on it. */
+  function key(label: string, x: number, y: number, k: number) {
+    const w = label.length * 4 * k + 5;
     rect(ctx, "#1a0d14", x - 1, y - 1, w + 2, 8 + 5 * k);
     rect(ctx, "#ffffff", x, y, w, 4 + 5 * k);
     rect(ctx, "#b9b3d0", x, y + 4 + 5 * k, w, 2);
@@ -1749,38 +1941,28 @@ export function createGame({
   /** Things that move in the distance, behind the windows and railings. */
   function behind(id: RoomId, x: number, t: number) {
     if (id === "mco") {
-      for (const [i, colour] of ["#e0457b", "#19b5a5", "#5a2286"].entries()) {
-        const kx = x + 150 + i * 52 + Math.sin(t * 0.9 + i * 2) * 15;
-        const ky = 26 + i * 9 + Math.cos(t * 1.3 + i) * 8;
-        for (let j = -5; j <= 5; j++)
-          rect(
-            ctx,
-            colour,
-            kx - 5 + Math.abs(j),
-            ky + j,
-            11 - Math.abs(j) * 2,
-            1,
-          );
-        for (let j = 0; j < 16; j++)
-          rect(
-            ctx,
-            "#7a3350",
-            kx - j * 2,
-            ky + 6 + j * 2 + Math.sin(j * 0.6 + t * 3),
-            1,
-            1,
-          );
-      }
       for (let i = 0; i < 5; i++) {
         const bx = x + ((t * 20 + i * 17) % 420);
         const by = 58 + (i % 3) * 6;
         const up = Math.floor(t * 7 + i) % 2;
-        rect(ctx, "#7a3350", bx - 2, by - up, 2, 1);
-        rect(ctx, "#7a3350", bx, by, 1, 1);
-        rect(ctx, "#7a3350", bx + 1, by - up, 2, 1);
+        // Gulls.
+        rect(ctx, "#ffffff", bx - 3, by - up, 3, 1);
+        rect(ctx, "#8f9cc0", bx, by, 1, 1);
+        rect(ctx, "#ffffff", bx + 1, by - up, 3, 1);
       }
     }
-    if (id === "zug" || id === "nbk") {
+    if (id === "hungary") {
+      // The yellow tram.
+      const tx = x - 90 + ((t * 34) % 620);
+      for (let i = 0; i < 3; i++) {
+        rect(ctx, "#ffd23f", tx + i * 27, 104, 26, 12);
+        rect(ctx, "#fff6e0", tx + i * 27, 104, 26, 2);
+        for (let j = 0; j < 4; j++)
+          rect(ctx, "#4a2438", tx + i * 27 + 2 + j * 6, 107, 4, 4);
+      }
+      rect(ctx, "#4a2438", x, 116, ROOM + DRIFT, 1);
+    }
+    if (id === "zug" || id === "nbk" || id === "pythagoras") {
       // The red train, along the far shore and on time.
       const tx = x + 430 - ((t * 46) % 620);
       for (let i = 0; i < 4; i++) {
@@ -1939,7 +2121,7 @@ export function createGame({
     }
   }
 
-  /** The evening I met my wife. */
+  /** The evening I met Dori. */
   function terrace(left: number, t: number) {
     const y = FLOOR[1];
     rect(ctx, "#6b4a2f", left + 151, y - 11, 12, 2);
@@ -1963,6 +2145,7 @@ export function createGame({
       1,
     );
     if (together) glass(gx - 2, gy - 6);
+    tag("DORI", left + 156, 53, pose.wife.shirt);
     rect(ctx, "#fff6e0", left + 166, y - 18, 22, 3);
     rect(ctx, "#4a2438", left + 176, y - 15, 2, 15);
     if (!together) for (const x of [167, 182]) glass(left + x, y - 27);
@@ -1982,10 +2165,14 @@ export function createGame({
   function named({ name, look }: pose.Person, x: number, stance: pose.Pose) {
     const y = FLOOR[1];
     pose.figure(ctx, look, stance, x, y, p.x < x ? -1 : 1);
+    tag(name, x, 59, look.shirt);
+  }
+  function tag(name: string, x: number, up: number, colour = "#ffd23f") {
     const w = name.length * 4 + 3;
-    rect(ctx, "#1d1236", x - w / 2, y - 59, w, 9);
-    rect(ctx, look.shirt, x - w / 2, y - 50, w, 1);
-    sign(ctx, "#ffffff", name, x - w / 2 + 2, y - 57);
+    const y = FLOOR[1] - up;
+    rect(ctx, "#1d1236", x - w / 2, y, w, 9);
+    rect(ctx, colour, x - w / 2, y + 9, w, 1);
+    sign(ctx, "#ffffff", name, x - w / 2 + 2, y + 2);
   }
 
   /** What we built at ETH, more or less: one that walks, two that lift. */
@@ -2047,6 +2234,29 @@ export function createGame({
     }
   }
 
+  /** A horn, and what comes out of the back. */
+  function unicorn(t: number) {
+    const y = FLOOR[1] - horse.up;
+    for (const [i, colour] of [
+      "#ff4f7b",
+      "#ff9a4a",
+      "#ffd23f",
+      "#7bd13c",
+      "#5b8cff",
+      "#c79bff",
+    ].entries())
+      for (let j = 0; j < 14; j++)
+        rect(
+          ctx,
+          colour,
+          horse.x - 22 - j * 4,
+          y - 30 + i * 2 + Math.sin(t * 9 - j * 0.7) * 2,
+          4,
+          2,
+        );
+    limb(ctx, "#fff6e0", horse.x + 21, y - 36, horse.x + 27, y - 47, 2);
+  }
+
   /** Prices along the top of the banking hall. */
   function ticker(left: number, t: number) {
     const text = "SMI +0.4   CHF 1.00   GOLD -0.2   MYSOLUTIONS +1.8   ";
@@ -2088,7 +2298,7 @@ export function createGame({
         -1,
       );
     });
-    // Somebody left a laptop on the tank, still compiling.
+    // Somebody left a laptop on the chimney, still compiling.
     rect(ctx, "#cfc6ff", left + 12, y - 28, 12, 2);
     rect(ctx, "#8f86a8", left + 22, y - 36, 2, 9);
     if (Math.floor(t * 4) % 3) rect(ctx, "#7bd13c", left + 21, y - 34, 1, 4);
@@ -2104,20 +2314,20 @@ export function createGame({
     lunchTable(ctx, x + 8);
   }
 
-  /** My parents by the lake, Nikos and Tamas at the tower. */
+  /** Apuja and Andrea by the lake, Édesanya and Burkhard in the old town. */
   function zug(left: number, t: number) {
-    const [mother, father] = pose.parents;
-    const [nikos, tamas] = pose.friends;
-    lunch(left + 58, father, mother, t);
-    for (const [i, friend] of [nikos, tamas].entries())
-      pose.figure(
-        ctx,
-        friend,
-        greet("zug", i, pose.wave(t + i * 0.5)),
-        left + 278 + i * 19,
-        FLOOR[1],
-        -1,
-      );
+    lunch(left + 58, pose.apuja, pose.andrea, t);
+    for (const [name, x] of [
+      ["APUJA", 58],
+      ["ANDREA", 104],
+    ] as const)
+      tag(name, left + x, 53);
+    named({ name: "ÉDESANYA", look: pose.edesanya }, left + 272, pose.wave(t));
+    named(
+      { name: "BURKHARD", look: pose.burkhard },
+      left + 335,
+      pose.wave(t + 0.5),
+    );
   }
 
   /** Friends and family at the table, and the man with the wine. */
@@ -2228,6 +2438,14 @@ export function createGame({
         rect(ctx, "#ffd23f", x - 3, y - 5, 13, 5);
         rect(ctx, "#d98f1c", x, y - 3, 2, 2);
         rect(ctx, "#d98f1c", x + 5, y - 4, 2, 2);
+      }
+    } else if (thing.shape === "cake") {
+      rect(ctx, "#ffffff", x - 5, y - 1, 18, 1);
+      if (full) {
+        rect(ctx, "#e8b070", x - 3, y - 7, 14, 6);
+        rect(ctx, "#ff8fc0", x - 3, y - 5, 14, 2);
+        rect(ctx, "#fff6e0", x - 3, y - 9, 14, 2);
+        rect(ctx, "#d8344a", x + 3, y - 11, 2, 2);
       }
     } else if (thing.shape === "coffee") {
       // Room for a decent coffee.
@@ -2372,6 +2590,7 @@ export function createGame({
         rpm,
         gate,
         elapsed,
+        secrets: [...secrets.keys()].map(({ id }) => id),
         foes: foes.map(({ hp, mode, x }) => ({ hp, mode, x })),
         ball: { ...ball },
         near: spot || p.mode === "sit" ? "meet" : near?.kind,
@@ -2415,6 +2634,7 @@ export function createGame({
       Object.assign(horse, { x: PADDOCK * ROOM + 84, up: 0, vy: 0, speed: 0 });
       gate = 0;
       gateOpen = false;
+      stuck = 0;
       extinct = false;
       signed = 0;
       caught.clear();
@@ -2449,6 +2669,14 @@ export function createGame({
     press(key: Key, down: boolean) {
       if (down && !keys[key] && (key === "up" || key === "act"))
         pressed[key] = true;
+      if (down && !keys[key] && phase === "run") {
+        typed = [...typed, key].slice(-CODE.length);
+        if (typed.join() === CODE.join()) {
+          typed = [];
+          p.hp = 7;
+          find(SECRETS[SECRETS.length - 1]);
+        }
+      }
       keys[key] = down;
     },
   };
