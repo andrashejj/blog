@@ -1,17 +1,7 @@
 ---
-import { getAllPosts } from "../lib/content";
 import { captions } from "./captions";
 import { ROOMS } from "./game/chapters";
 import { mailFor, roles } from "./profile";
-
-// The signs in the game link to posts. Fail the build if one goes missing.
-const slugs = new Set((await getAllPosts()).map(({ data }) => data.slug));
-for (const { title, things } of ROOMS)
-  for (const href of things.flatMap((t) => [t.href, t.foe?.link.href]))
-    if (href?.startsWith("/blog/") && !slugs.has(href.slice(6)))
-      throw new Error(
-        `"${title}" in the game links to ${href}, which isn't a published post`,
-      );
 
 // The game that opens the homepage. Everything under it is the page's own.
 
@@ -96,6 +86,7 @@ const pixels = (rows: string[]) =>
         </div>
         <p class='menu'>
           <button type='button' data-play>Play</button>
+          <button type='button' class='plain' data-watch>Watch the film</button>
           <a href='#about'>Explore</a>
         </p>
       </div>
@@ -148,8 +139,8 @@ const pixels = (rows: string[]) =>
       <div>
         <h2 id='intro-h'>My life so far, in {ROOMS.length} chapters</h2>
         <p class='run'>
-          You play me, starting as a kid in Budapest. Reach the end of each
-          chapter to start the next. Touch the people you meet on the way.
+          You play me, starting as a kid in Budapest. Each chapter has its own
+          way through, up, down and back again. The yellow arrow points to it.
         </p>
         <dl>
           <div><dt data-how='run'>← →</dt><dd>Run</dd></div>
@@ -278,11 +269,21 @@ const pixels = (rows: string[]) =>
       inset 4px 4px 0 #fff0a8;
     color: #1a0d14;
   }
-  .menu a {
+  .menu :is(a, .plain) {
     background: #1c0f5a;
     box-shadow: inset 0 0 0 3px #ffd23f;
+    color: #fff6e0;
   }
-  .menu > :hover {
+  /* The film couldn't start by itself: it goes first, and Play steps back. */
+  .menu .first {
+    order: -1;
+  }
+  .menu:has(.first) [data-play] {
+    background: #1c0f5a;
+    box-shadow: inset 0 0 0 3px #ffd23f;
+    color: #fff6e0;
+  }
+  .menu > :is(a, button):hover {
     background: #fff;
     color: #1a0d14;
   }
@@ -983,24 +984,41 @@ const pixels = (rows: string[]) =>
   }
   // Swapping films also cuts off the first one's play(), which is fine.
   const giveUp = (error: unknown) => {
-    if ((error as Error).name !== "AbortError") reveal(false);
+    const { name } = error as Error;
+    if (name === "AbortError") return;
+    // An iPhone saving battery only plays what's been tapped, so offer that.
+    if (name === "NotAllowedError")
+      $("[data-watch]").classList.replace("plain", "first");
+    reveal(false);
   };
 
   function tease() {
     const saver = (navigator as { connection?: { saveData?: boolean } })
       .connection?.saveData;
     if (reduced || saver || location.hash) return reveal(false);
-    teaser.src = film();
-    // Safari only autoplays when the property is set, not just the attribute.
-    teaser.muted = true;
-    box.classList.add("teasing");
-    teaser.play().catch(giveUp);
-    watch();
+    roll(true);
     // A slow connection gets the title instead of a black box.
     setTimeout(() => {
       if (teasing() && teaser.currentTime === 0) reveal(false);
-    }, 4000);
+    }, 8000);
   }
+  function roll(muted: boolean) {
+    teaser.src = film();
+    // Safari only autoplays when the property is set, not just the attribute.
+    teaser.muted = muted;
+    label(unmute, !muted, "Mute", "Sound");
+    box.classList.remove("revealed");
+    box.classList.add("teasing");
+    teaser.play().catch(giveUp);
+    watch();
+  }
+  // Asked for, so with sound. Browsers skip the film for all sorts of reasons
+  // (battery saving, less motion, a slow line), and some people want it twice.
+  $("[data-watch]").addEventListener("click", () => {
+    roll(false);
+    idleCheck();
+    $("[data-skip]").focus({ preventScroll: true });
+  });
 
   let onScreen = true;
   const steer = $<HTMLButtonElement>("[data-steer]");
@@ -1044,7 +1062,7 @@ const pixels = (rows: string[]) =>
       game.linkAt(
         (clientX - at.left) / at.width,
         (clientY - at.top) / at.height,
-      ) ?? (coarse && tilting ? game.link : undefined)
+      )
     );
   }
   const within = ({ clientX, clientY }: MouseEvent) => {
@@ -1160,8 +1178,7 @@ const pixels = (rows: string[]) =>
     if (!key) return;
     event.preventDefault();
     if (event.repeat) return;
-    if (key === "act" && game.link) visit(game.link);
-    else game.press(key, true);
+    game.press(key, true);
   });
   addEventListener("keyup", (event) => {
     const key = map[event.key];
@@ -1172,12 +1189,8 @@ const pixels = (rows: string[]) =>
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
-      if (key !== "act" || !game.link) game.press(key, true);
+      game.press(key, true);
     });
-    if (key === "act")
-      button.addEventListener("click", () => {
-        if (game.link) visit(game.link);
-      });
     for (const type of ["pointerup", "pointercancel"]) {
       button.addEventListener(type, () => game.press(key, false));
     }

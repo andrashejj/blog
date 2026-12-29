@@ -638,6 +638,34 @@ const painters: Record<RoomId, Painter & { over?: boolean }> = {
   tamarin: { far: tamarinFar, near: tamarinNear, over: true },
 };
 
+/** Rooms where a gap in the floor is a dark hole, not a view. */
+const HOLES: RoomId[] = ["budapest", "people", "eth", "hungary", "wondr"];
+/** Rooms whose bottom storey used to be solid ground, and is a passage now. */
+const CELLARS: RoomId[] = ["people", "wondr"];
+function cellarWall(ctx: Ctx, theme: Theme, rand: Rand) {
+  const top = FLOOR[1] + SLAB;
+  const high = FLOOR[2] - top;
+  bricks(
+    ctx,
+    0,
+    top,
+    ROOM,
+    high,
+    { wall: theme.dark, dark: "#120b1c", light: theme.wall },
+    rand,
+  );
+  // Lamps, and the light they throw on the wall.
+  for (let x = 48; x < ROOM; x += 96) {
+    for (let j = -14; j <= 14; j++)
+      for (let i = -20; i <= 20; i++)
+        if ((i / 20) ** 2 + (j / 14) ** 2 < rand() * 0.9 && (i + j) % 2 === 0)
+          rect(ctx, "#5f3f3a", x + i, top + 17 + j, 1, 1);
+    rect(ctx, "#ffe9a8", x - 2, top + 12, 5, 7);
+    rect(ctx, "#2a1838", x - 3, top + 10, 7, 2);
+    rect(ctx, "#2a1838", x - 1, top + 19, 3, 5);
+  }
+}
+
 export type Scenery = {
   far: HTMLCanvasElement;
   near: HTMLCanvasElement;
@@ -653,10 +681,13 @@ export function paintRooms(): Scenery[] {
     painter.far(farCtx, rand);
     if (room.id === "motif") placeLeds(rand);
     if (!painter.over) painter.near(ctx, rand);
+    if (CELLARS.includes(room.id)) cellarWall(ctx, room.theme, rand);
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < WIDE; col++) {
         const tile = room.map[row][col];
         const x = col * TILE;
+        if (tile === "." && row && HOLES.includes(room.id))
+          rect(ctx, "#0c0716", x, FLOOR[row], TILE, SLAB);
         if (tile === "#") {
           bricks(
             ctx,

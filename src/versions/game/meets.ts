@@ -10,12 +10,15 @@ export type Five = { room: RoomId; x: number; name: string };
 const line = (room: RoomId, names: string[], from: number, gap: number) =>
   names.map((name, i): Five => ({ room, x: from + i * gap, name }));
 
+/** Where the line of friends starts. */
+export const LINE = 52;
+
 export const FIVES: Five[] = [
   ...line("zug", ["Nikos", "Tamas"], 278, 19),
   ...line(
     "people",
     people.map(({ name }) => name[0] + name.slice(1).toLowerCase()),
-    30,
+    LINE,
     40,
   ),
   ...line("nbk", ["Mario"], 304, 0),
@@ -39,35 +42,35 @@ export const SPOTS: {
     id: "hug",
     room: "zug",
     x: 40,
-    reach: 16,
+    reach: 34,
     text: "Space to hug Apuja and Édesanya.",
   },
   {
     id: "robot",
     room: "eth",
     x: 98,
-    reach: 14,
+    reach: 28,
     text: "Space to start the robot.",
   },
   {
     id: "table",
     room: "hungary",
     x: 192,
-    reach: 22,
+    reach: 38,
     text: "Space to sit down.",
   },
   {
     id: "wake",
     room: "creditsuisse",
     x: 82,
-    reach: 16,
+    reach: 30,
     text: "Space to wake it.",
   },
   {
     id: "pile",
     room: "tamarin",
     x: 138,
-    reach: 18,
+    reach: 30,
     text: "Space to pile on one more.",
   },
 ];
@@ -106,3 +109,74 @@ export const PILED = ["One more.", "And another.", "It'll hold."];
 /** Budapest: the ball, and where the goal starts. */
 export const BALL = 104;
 export const GOAL = 344;
+
+/** How far away you can be and still be good for a high five. */
+export const REACH = 36;
+
+/** What people call out, over their own heads, as soon as you're in earshot. */
+export type Voice = {
+  room: RoomId;
+  x: number;
+  /** Top of the head, above the floor. */
+  up: number;
+  /** One after the other while you're on your way. */
+  lines: string[];
+  /** Once you've done it. They're always up for another. */
+  after?: string[];
+  /** What doing it means. Without one they're only talking. */
+  what?: Five | SpotId | "cheer";
+};
+export const EARSHOT = 170;
+
+const HELLO = [
+  ["HI ANDRAS!", "GIVE ME FIVE!"],
+  ["ANDRAS! OVER HERE!", "HIGH FIVE!"],
+  ["COME ON, HIGH FIVE!", "DON'T LEAVE ME HANGING!"],
+  ["THERE YOU ARE!", "HIGH FIVE!"],
+];
+const AGAIN = ["YEAH! AGAIN!", "ONE MORE!", "HARDER!", "HA! AGAIN!"];
+const named = ["people", "nbk", "motif"];
+
+export const VOICES: Voice[] = [
+  ...FIVES.filter(({ room }) => room !== "wondr").map(
+    (what, i): Voice => ({
+      room: what.room,
+      x: what.x,
+      up: named.includes(what.room) ? 60 : 48,
+      lines: HELLO[i % HELLO.length],
+      after: AGAIN,
+      what,
+    }),
+  ),
+  {
+    room: "zug",
+    x: 81,
+    up: 42,
+    lines: ["SZIA ANDRAS!", "COME HERE, HUG!"],
+    after: ["ONE MORE HUG!"],
+    what: "hug",
+  },
+  {
+    room: "hungary",
+    x: 156,
+    up: 42,
+    lines: ["HI!", "SIT WITH ME?"],
+    after: ["CHEERS!"],
+    what: "table",
+  },
+  { room: "baubiber", x: 366, up: 48, lines: ["TRY MY WINE!"] },
+  {
+    room: "wondr",
+    x: 242,
+    up: 48,
+    lines: ["WE'RE LIVE!", "HIGH FIVE!"],
+    after: AGAIN,
+    what: FIVES.find(({ room }) => room === "wondr"),
+  },
+  {
+    room: "tamarin",
+    x: 229,
+    up: 38,
+    lines: ["COME SURF WITH US!", "THE WAVES ARE GOOD!"],
+  },
+];
