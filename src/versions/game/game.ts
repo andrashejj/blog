@@ -1278,7 +1278,7 @@ export function createGame({
         finale.begin();
         synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
         onRoom("Not the end", "Everyone, everywhere");
-        say("Just a chapter. Next, we're moving to Portugal.");
+        say("Next stop: who knows, but it's gonna be awesome!");
       }
       return;
     }

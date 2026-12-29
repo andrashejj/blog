@@ -79,7 +79,7 @@ export const sections = [
   },
   {
     title: "Home",
-    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live for now, in Tamarin: Dori, my wife and the love of my life, our son, our two daughters and I. We plan to move to Portugal around the end of 2027. I moved to Switzerland with my parents, Apuja and Édesanya. They still live there, Apuja's partner is Andrea and Édesanya's is Burkhard. My friends Nikos and Tamas are there too, and we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I surf with my son every morning and cheer when my daughter rides. You'll meet them all in the game.",
+    body: "Budapest made me, Switzerland sharpened me, and Mauritius is where we live for now, in Tamarin: Dori, my wife and the love of my life, our son, our two daughters and I. Next stop: who knows, but it's gonna be awesome! I moved to Switzerland with my parents, Apuja and Édesanya. They still live there, Apuja's partner is Andrea and Édesanya's is Burkhard. My friends Nikos and Tamas are there too, and we still have Zug. In Hungary there's Arpi, who makes natural wine, and an old press house in Aszófő, above Lake Balaton, that we're restoring. I surf with my son every morning and cheer when my daughter rides. You'll meet them all in the game.",
   },
 ] as const;
 
