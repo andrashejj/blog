@@ -40,7 +40,7 @@ export const how = [
 ] as const;
 
 export const summary =
-  "I'm Andras Hejj, a founder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as Chief Builder (the CTO and the CPO in one person), advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
+  "I'm Andras Hejj, founder and Chief Builder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as Chief Builder (the CTO and the CPO in one person), advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
@@ -108,7 +108,7 @@ const person = {
   mainEntityOfPage: { "@id": `${site.url}/#profile` },
   image: `${site.url}/images/posts/andras.jpg`,
   email: `mailto:${site.email}`,
-  jobTitle: ["Founder", "Chief Builder", "CTO", "CPO", "Advisor", "Investor"],
+  jobTitle: ["Founder", "Chief Builder", "CTO", "CPO"],
   description: summary,
   affiliation: work.map(organization),
   alumniOf: {
