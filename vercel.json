@@ -1,4 +1,5 @@
 {
+  "crons": [{ "path": "/api/scores", "schedule": "17 5 * * *" }],
   "redirects": [
     {
       "source": "/sitemap.xml",

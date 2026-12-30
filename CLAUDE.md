@@ -34,7 +34,7 @@ Content lives in:
 - `subscribe.astro`, `404.astro`
 - `feed.ts`, `rss.xml.ts`, `sitemap.xml.ts`
 - `og/[...route].ts` — OG image generation (`astro-og-canvas`)
-- `api/scores.ts` — the game's shared high-score table (`src/lib/scores.ts`; same Upstash Redis as the booking pages, under `game:`; without it the browser keeps its own table)
+- `api/scores.ts` — the game's shared high-score table (`src/lib/scores.ts`; same Upstash Redis as the booking pages, under `game:`; without it the browser keeps its own table). A daily cron in `vercel.json` reads it, because Upstash deletes free databases that get no requests for a couple of weeks
 - `api/*.ts` — server endpoints (Gemini-powered exercise/sketch/word generators for the Noah and surf-coaching worksheets)
 
 ### Content pipeline
