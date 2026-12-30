@@ -28,8 +28,12 @@ type Spark = {
 /** After the wave: everyone from every chapter, on the beach at night. */
 export function createFinale(synth: Synth, beach: Scenery) {
   const back = [FLOOR[1] + 5, FLOOR[1] + 32, FLOOR[1] + 63];
-  const row = (looks: pose.Look[], y: number, from: number, gap: number) =>
-    looks.map((look, i) => ({ look, y, x: from + i * gap }));
+  // However many there are, a row is as wide as the beach allows.
+  const row = (looks: pose.Look[], y: number, wide: number) => {
+    const gap = Math.min(28, wide / (looks.length - 1));
+    const from = (ROOM - gap * (looks.length - 1)) / 2;
+    return looks.map((look, i) => ({ look, y, x: Math.round(from + i * gap) }));
+  };
   const guests: Guest[] = [
     ...row(
       [
@@ -39,16 +43,16 @@ export function createFinale(synth: Synth, beach: Scenery) {
         pose.christina,
         pose.prospect,
         pose.arpi,
+        ...pose.bankers.map(({ look }) => look),
+        ...pose.fintech.map(({ look }) => look),
       ],
       back[0],
-      ROOM / 2 - 126,
-      28,
+      280,
     ),
     ...row(
-      pose.people.map(({ look }) => look),
+      [...pose.people, ...pose.islanders].map(({ look }) => look),
       back[1],
-      ROOM / 2 - 117,
-      26,
+      256,
     ),
     ...row(
       [
@@ -62,8 +66,7 @@ export function createFinale(synth: Synth, beach: Scenery) {
         pose.burkhard,
       ],
       back[2],
-      ROOM / 2 - 84,
-      24,
+      168,
     ),
   ].map((guest, i) => ({
     ...guest,

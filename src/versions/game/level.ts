@@ -12,7 +12,6 @@ import {
   TILE,
   type Theme,
   VIEW_H,
-  WIDE,
   arch,
   barrel,
   bricks,
@@ -23,13 +22,23 @@ import * as places from "./places";
 
 export const roomAt = (id: RoomId) => ROOMS.findIndex((room) => room.id === id);
 
-export const COLS = ROOMS.length * WIDE;
+/** Which room each column of the world belongs to. */
+const OWNER = ROOMS.flatMap((room, r) => [...room.map[0]].map(() => r));
+/** The first column of each room. */
+const FIRST = ROOMS.map((_, r) => OWNER.indexOf(r));
+export const COLS = OWNER.length;
+/** Off either end counts as nowhere. */
+export const roomOf = (col: number) =>
+  OWNER[col] ?? (col < 0 ? -1 : ROOMS.length);
+export const firstOf = (room: number) => (room < 0 ? 0 : (FIRST[room] ?? COLS));
+export const leftOf = (room: number) => firstOf(room) * TILE;
+export const widthOf = (room: number) => leftOf(room + 1) - leftOf(room);
 export const WORLD_W = COLS * TILE;
 
 export const THINGS: Thing[] = ROOMS.flatMap((room, r) =>
   room.things.map(({ col, ...thing }) => ({
     ...thing,
-    x: (r * WIDE + col) * TILE + TILE / 2,
+    x: (firstOf(r) + col) * TILE + TILE / 2,
   })),
 );
 
@@ -47,9 +56,9 @@ export const isFloor = (tile: string) => "=lsbgmf".includes(tile);
 export const tileAt = (row: number, col: number) =>
   row < 0 || row > 2 || col < 0 || col >= COLS
     ? "."
-    : ROOMS[Math.floor(col / WIDE)].map[row][col % WIDE];
+    : ROOMS[roomOf(col)].map[row][col - firstOf(roomOf(col))];
 export const themeAt = (col: number) =>
-  ROOMS[Math.max(0, Math.min(ROOMS.length - 1, Math.floor(col / WIDE)))].theme;
+  ROOMS[Math.max(0, Math.min(ROOMS.length - 1, roomOf(col)))].theme;
 
 export type Led = {
   room: RoomId;
@@ -69,7 +78,9 @@ const layer = (width: number) => {
 
 type Painter = {
   far: (ctx: Ctx, rand: Rand) => void;
-  near: (ctx: Ctx, rand: Rand) => void;
+  near: (ctx: Ctx, rand: Rand, width: number) => void;
+  /** Over the floors, for ground that isn't as solid as it plays. */
+  front?: (ctx: Ctx, width: number) => void;
 };
 
 function racksFar(ctx: Ctx, rand: Rand) {
@@ -174,7 +185,7 @@ export function mountain(ctx: Ctx, x: number, base: number, k: number) {
     if (n > 40 && n < 62) rect(ctx, "#7a2f72", x + i, top, 1, 4 + (i % 5));
   }
 }
-function tamarinNear(ctx: Ctx, rand: Rand) {
+function tamarinNear(ctx: Ctx, rand: Rand, width: number) {
   // The Duckies' shack, with two boards against the wall.
   const shack = FLOOR[1];
   for (let x = 80; x < 144; x += 8) {
@@ -209,6 +220,7 @@ function tamarinNear(ctx: Ctx, rand: Rand) {
   for (const [px0, tall] of [
     [26, 58],
     [356, 44],
+    [width - 28, 50],
   ]) {
     for (let i = 0; i < tall; i++)
       rect(ctx, "#2a1230", px0 + Math.sin(i / 26) * 7, FLOOR[1] - i, 3, 1);
@@ -222,14 +234,14 @@ function tamarinNear(ctx: Ctx, rand: Rand) {
       }
     }
   }
-  dither(ctx, 0, FLOOR[1] + 2, ROOM, 68, [
+  dither(ctx, 0, FLOOR[1] + 2, width, 68, [
     "#ffd98c",
     "#e8a95a",
     "#b8743c",
     "#7a4630",
   ]);
-  for (let i = 0; i < 70; i++)
-    rect(ctx, "#fff0c0", rand() * ROOM, FLOOR[1] + 4 + rand() * 50, 2, 1);
+  for (let i = 0; i < width / 5.5; i++)
+    rect(ctx, "#fff0c0", rand() * width, FLOOR[1] + 4 + rand() * 50, 2, 1);
 }
 
 function switzerlandFar(ctx: Ctx, rand: Rand) {
@@ -506,7 +518,11 @@ const painters: Record<RoomId, Painter & { over?: boolean }> = {
   avaloq: { far: racksFar, near: places.factoryNear },
   nbk: { far: switzerlandFar, near: places.pierNear },
   pythagoras: { far: switzerlandFar, near: cities.zugNear },
-  mco: { far: cities.irelandFar, near: cities.irelandNear },
+  mco: {
+    far: cities.irelandFar,
+    near: cities.irelandNear,
+    front: cities.irelandFront,
+  },
   motif: { far: cities.singaporeDawn, near: cities.motifNear },
   wondr: { far: cities.singaporeNight, near: cityNear },
   baubiber: { far: aszofoFar, near: aszofoNear },
@@ -519,20 +535,20 @@ const painters: Record<RoomId, Painter & { over?: boolean }> = {
 const HOLES: RoomId[] = ["budapest", "people", "eth", "hungary", "wondr"];
 /** Rooms whose bottom storey used to be solid ground, and is a passage now. */
 const CELLARS: RoomId[] = ["people", "wondr"];
-function cellarWall(ctx: Ctx, theme: Theme, rand: Rand) {
+function cellarWall(ctx: Ctx, theme: Theme, rand: Rand, width: number) {
   const top = FLOOR[1] + SLAB;
   const high = FLOOR[2] - top;
   bricks(
     ctx,
     0,
     top,
-    ROOM,
+    width,
     high,
     { wall: theme.dark, dark: "#120b1c", light: theme.wall },
     rand,
   );
   // Lamps, and the light they throw on the wall.
-  for (let x = 48; x < ROOM; x += 96) {
+  for (let x = 48; x < width; x += 96) {
     for (let j = -14; j <= 14; j++)
       for (let i = -20; i <= 20; i++)
         if ((i / 20) ** 2 + (j / 14) ** 2 < rand() * 0.9 && (i + j) % 2 === 0)
@@ -553,14 +569,15 @@ export function paintRooms(): Scenery[] {
   return ROOMS.map((room, r) => {
     const rand = seeded(20260530 + r * 97);
     const [far, farCtx] = layer(FAR_W);
-    const [near, ctx] = layer(ROOM);
+    const width = widthOf(r);
+    const [near, ctx] = layer(width);
     const painter = painters[room.id];
     painter.far(farCtx, rand);
     if (room.id === "motif") placeLeds(rand);
-    if (!painter.over) painter.near(ctx, rand);
-    if (CELLARS.includes(room.id)) cellarWall(ctx, room.theme, rand);
+    if (!painter.over) painter.near(ctx, rand, width);
+    if (CELLARS.includes(room.id)) cellarWall(ctx, room.theme, rand, width);
     for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < WIDE; col++) {
+      for (let col = 0; col < room.map[0].length; col++) {
         const tile = room.map[row][col];
         const x = col * TILE;
         if (tile === "." && row && HOLES.includes(room.id))
@@ -580,7 +597,8 @@ export function paintRooms(): Scenery[] {
         }
       }
     }
-    if (painter.over) painter.near(ctx, rand);
+    if (painter.over) painter.near(ctx, rand, width);
+    painter.front?.(ctx, width);
     for (const thing of room.things) {
       const x = (thing.col + 0.5) * TILE;
       if (thing.kind === "door") door(ctx, thing, x);
@@ -593,7 +611,7 @@ export function paintRooms(): Scenery[] {
       rect(ctx, "#5a3626", 108, FLOOR[1] - 16, 250, 2);
       for (const x of [118, 342]) rect(ctx, "#5a3626", x, FLOOR[1] - 14, 4, 14);
     }
-    rect(ctx, "#000000", 0, 190, ROOM, 10);
+    rect(ctx, "#000000", 0, 190, width, 10);
     return { far, near };
   });
 }

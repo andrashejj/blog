@@ -8,7 +8,7 @@ import {
 import { ROOMS, type RoomId, type Thing } from "./chapters";
 import * as pose from "./figure";
 import { FINALE, createFinale } from "./finale";
-import { DRIFT, FLOOR, ROOM, STOREY, TILE, VIEW_H, WIDE } from "./grid";
+import { DRIFT, FAR_W, FLOOR, ROOM, STOREY, TILE, VIEW_H } from "./grid";
 import { type Bump, createHazards } from "./hazards";
 import {
   COLS,
@@ -16,13 +16,17 @@ import {
   THINGS,
   WORLD_W,
   areaOf,
+  firstOf,
   isFloor,
+  leftOf,
   lunchTable,
   paintRooms,
   roomAt,
+  roomOf,
   slab,
   themeAt,
   tileAt,
+  widthOf,
 } from "./level";
 import {
   BALL,
@@ -40,12 +44,18 @@ import {
   MCO,
   OTHERS,
   PILED,
+  RACK,
+  RACK_GAP,
   REACH,
   ROBOT,
+  SAND,
+  SAND_GAP,
   SEAT,
   SPOTS,
   type SpotId,
   TOUCH,
+  VAULT,
+  VAULT_GAP,
   VOICES,
   type Voice,
   WOKEN,
@@ -231,7 +241,7 @@ const MONEY: Partial<Record<RoomId, [number, number, number][]>> = {
 const COINS = Object.entries(MONEY).flatMap(([id, places]) =>
   places.map(([col, row, up]) => ({
     room: id as RoomId,
-    x: (roomAt(id as RoomId) * WIDE + col + 0.5) * TILE,
+    x: leftOf(roomAt(id as RoomId)) + (col + 0.5) * TILE,
     y: FLOOR[row] - up,
   })),
 );
@@ -480,6 +490,8 @@ export function createGame({
   let small = false;
   let high = VIEW_H;
   let camera = 0;
+  /** How far the camera looks ahead of him. It takes a moment to turn. */
+  let pan = 14;
   let phase: "title" | "run" | "ride" | "surf" | "finale" | "done" = "title";
   let running = false;
   let last = 0;
@@ -502,10 +514,13 @@ export function createGame({
    *  floor, where a room has a way through. */
   function storey(row: number, col: number) {
     if (row >= 0 && row <= 2) return tileAt(row, col);
-    const to = beyond(Math.floor(col / WIDE), row < 0 ? "up" : "down");
+    const to = beyond(roomOf(col), row < 0 ? "up" : "down");
     return to === undefined
       ? "."
-      : tileAt(row < 0 ? row + 3 : row - 3, col + to * WIDE);
+      : tileAt(
+          row < 0 ? row + 3 : row - 3,
+          col - firstOf(roomOf(col)) + firstOf(roomOf(col) + to),
+        );
   }
   /** Which way along the list of rooms that is: on, or back where you came
    *  from. */
@@ -523,10 +538,11 @@ export function createGame({
   }
   /** Through the ceiling or the floor, into the next picture. */
   function flip(way: "up" | "down") {
-    const to = beyond(Math.floor(p.x / ROOM), way);
+    const to = beyond(roomOf(colOf(p.x)), way);
     if (to === undefined) return false;
     const dy = way === "up" ? SCREEN : -SCREEN;
-    p.x += to * ROOM;
+    const from = roomOf(colOf(p.x));
+    p.x += leftOf(from + to) - leftOf(from);
     p.y += dy;
     p.fell += dy;
     ghosts.length = 0;
@@ -604,7 +620,7 @@ export function createGame({
     const ways = ahead && row > 0 ? [p.dir] : [p.dir, -p.dir as 1 | -1];
     for (const dir of ways) {
       const target = col + dir;
-      if (Math.floor(target / WIDE) !== Math.floor(col / WIDE)) continue;
+      if (roomOf(target) !== roomOf(col)) continue;
       const above = storey(row - 1, target);
       const over = storey(row - 1, col);
       if (isFloor(above) && above !== "g" && !isFloor(over) && over !== "#") {
@@ -617,7 +633,9 @@ export function createGame({
 
   function shut(x: number) {
     const to = step()?.[2];
-    if (x < (room + 1) * ROOM - TILE - 12 || clock - told < 4) return;
+    if (clock - told < 4) return;
+    const edge = leftOf(room + 1) - TILE - 12;
+    if (x < edge && tileAt(rowOf(p.y), colOf(x + 9)) !== "#") return;
     if (to !== "up" && to !== "left" && to !== "down") return;
     told = clock;
     say(
@@ -637,11 +655,11 @@ export function createGame({
       next = p.x;
       p.vx = 0;
     }
-    const here = Math.floor(p.x / ROOM);
-    if (next < here * ROOM + 6)
-      next = Math.max(next, Math.min(p.x, here * ROOM + 6));
-    if (next > (here + 1) * ROOM - 6 && !open(here, row))
-      next = Math.min(next, Math.max(p.x, (here + 1) * ROOM - 6));
+    const here = roomOf(colOf(p.x));
+    if (next < leftOf(here) + 6)
+      next = Math.max(next, Math.min(p.x, leftOf(here) + 6));
+    if (next > leftOf(here + 1) - 6 && !open(here, row))
+      next = Math.min(next, Math.max(p.x, leftOf(here + 1) - 6));
     for (const { mode, thing, x } of foes) {
       const stop = x - 24;
       if (mode !== "gone" && row === thing.row && p.x < x && next > stop) {
@@ -685,12 +703,12 @@ export function createGame({
     let way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (way || pressed.up || pressed.act) errand = null;
     if (errand) {
-      const to = errand.what === "ball" ? room * ROOM + ball.x - 12 : errand.x;
+      const to = errand.what === "ball" ? leftOf(room) + ball.x - 12 : errand.x;
       if (Math.abs(to - p.x) < 5) {
         const { what } = errand;
         errand = null;
         p.vx = 0;
-        if (what !== "ball" || Math.abs(ball.x - (p.x - room * ROOM)) < 22)
+        if (what !== "ball" || Math.abs(ball.x - (p.x - leftOf(room))) < 22)
           meet(what);
         return;
       }
@@ -764,7 +782,7 @@ export function createGame({
     }
     if (raised) {
       const { five, until } = raised;
-      const gap = Math.abs(five.x + room * ROOM - p.x);
+      const gap = Math.abs(five.x + leftOf(room) - p.x);
       if (gap < 17 || clock > until) {
         raised = null;
         meet(five);
@@ -785,7 +803,7 @@ export function createGame({
       meet(what);
       return;
     }
-    const x = what.x + room * ROOM;
+    const x = what.x + leftOf(room);
     if (Math.abs(x - p.x) < 20) meet(what);
     else if (Math.abs(p.vx) < 30) errand = { what, x: beside(x, p.x > x) };
     else raised = { five: what, until: clock + 0.3 };
@@ -811,7 +829,7 @@ export function createGame({
     const stands = (at: number) =>
       [-6, 0, 6].every((dx) => {
         const col = colOf(at + dx);
-        const here = Math.floor(col / WIDE) === room;
+        const here = roomOf(col) === room;
         return here && solid(row, col) && !wall(row, col);
       });
     return spots.find(stands) ?? p.x;
@@ -827,7 +845,7 @@ export function createGame({
       fived.set(what, clock);
       fives.set(what, (fives.get(what) ?? 0) + 1);
       show("five", 0.3);
-      const x = what.x + roomAt(what.room) * ROOM;
+      const x = what.x + leftOf(roomAt(what.room));
       // Standing still, face each other. Mid-run, just slap it.
       if (Math.abs(p.vx) < 30) {
         p.x = beside(x, p.x > x + 6);
@@ -852,7 +870,7 @@ export function createGame({
       ) {
         for (const five of met)
           burst(
-            five.x + roomAt("people") * ROOM,
+            five.x + leftOf(roomAt("people")),
             p.y - 50,
             ["#ffd23f", "#e0457b", "#19b5a5", "#ffffff"],
             22,
@@ -901,7 +919,7 @@ export function createGame({
           : ([262, "Édesanya"] as const);
       show("hug", 0.8);
       p.vx = 0;
-      p.x = roomAt("zug") * ROOM + at;
+      p.x = leftOf(roomAt("zug")) + at;
       p.dir = 1;
       love(p.x + 10, FLOOR[1] - 48, 7);
       synth.jingle([69, 74, 78], 0.1);
@@ -914,7 +932,7 @@ export function createGame({
       shake = 0.12;
       say(WOKEN[Math.min(n, WOKEN.length - 1)]);
     } else if (what === "pile") {
-      const x = BEACH * ROOM + 176;
+      const x = leftOf(BEACH) + 176;
       if (n < PILED.length) {
         synth.jingle([69 + n * 4, 74 + n * 4], 0.05);
         say(PILED[n]);
@@ -934,7 +952,7 @@ export function createGame({
     } else {
       // The table: the first press sits down, the rest clink.
       done.table = { times: n, at: -99 };
-      p.x = roomAt("hungary") * ROOM + SEAT;
+      p.x = leftOf(roomAt("hungary")) + SEAT;
       p.vx = 0;
       p.dir = -1;
       enter("sit");
@@ -992,7 +1010,7 @@ export function createGame({
     }
     if (secret.x > 0)
       burst(
-        room * ROOM + secret.x,
+        leftOf(room) + secret.x,
         secret.y - 8,
         ["#ffd23f", "#ffffff", "#ff8fc0"],
         20,
@@ -1001,7 +1019,7 @@ export function createGame({
   }
   /** Bumping into one is enough, the first time. */
   function stumble() {
-    const x = p.x - room * ROOM;
+    const x = p.x - leftOf(room);
     for (const secret of SECRETS) {
       if (secret.room !== ROOMS[room]?.id || secret.far) continue;
       if (secret.id === "mouse" || used.has(secret)) continue;
@@ -1039,9 +1057,9 @@ export function createGame({
       return;
     }
     // Not on his head.
-    if (Math.abs(p.x - (BANK * WIDE + 9.5) * TILE) < TILE) return;
+    if (Math.abs(p.x - leftOf(BANK) - 9.5 * TILE) < TILE) return;
     gateOpen = false;
-    if (room !== BANK || p.x > (BANK * WIDE + 9.5) * TILE) return;
+    if (room !== BANK || p.x > leftOf(BANK) + 9.5 * TILE) return;
     leg = 0;
     synth.sweep(160, 50, 0.6, 0.25);
     say("The gate is down again. Back to the plate.");
@@ -1049,7 +1067,7 @@ export function createGame({
 
   /** Runs whatever is in the way here, and into it. */
   function face() {
-    const x = p.x - room * ROOM;
+    const x = p.x - leftOf(room);
     hazards.step(STEP * pace() * (has("redpill") ? 0.35 : 1), x);
     if (clock < safe || !["ground", "air", "land", "strike"].includes(p.mode))
       return;
@@ -1067,7 +1085,7 @@ export function createGame({
     shake = 0.2;
     synth.jingle([74, 78, 81, 86, 90, 93], 0.07);
     burst(
-      room * ROOM + treasure.x,
+      leftOf(room) + treasure.x,
       FLOOR[treasure.row] - 30,
       ["#19b5a5", "#b8fff0", "#ffd23f", "#ffffff"],
       40,
@@ -1085,7 +1103,7 @@ export function createGame({
   function knock(near = 20) {
     const one = hoard();
     if (!one || one.kind === "air" || rowOf(p.y) !== one.row) return false;
-    if (Math.abs(p.x - room * ROOM - one.x) > near) return false;
+    if (Math.abs(p.x - leftOf(room) - one.x) > near) return false;
     const n = (knocks.get(one) ?? 0) + 1;
     knocks.set(one, n);
     if (n >= KNOCKS) {
@@ -1094,7 +1112,7 @@ export function createGame({
     }
     shake = 0.12;
     burst(
-      room * ROOM + one.x,
+      leftOf(room) + one.x,
       FLOOR[one.row] - (one.kind === "wall" ? 24 : 4),
       ["#8a5638", "#d9a066", "#5a3626"],
       8,
@@ -1132,14 +1150,14 @@ export function createGame({
     if (one && one.kind !== "air" && rowOf(p.y) === one.row) {
       const over = FLOOR[one.row] - y;
       if (Math.abs(x - one.x) < 16 && over > -8 && over < 44)
-        if (Math.abs(p.x - room * ROOM - one.x) < 40) return { knock: true };
+        if (Math.abs(p.x - leftOf(room) - one.x) < 40) return { knock: true };
     }
     if (up < -4 || up > 110) return null;
     if (id === "budapest" && ball.lost <= 0)
       if (Math.abs(x - ball.x) < 10 && Math.abs(y - ball.y + 4) < 12)
         return "ball";
     if (id === "paddock")
-      if (Math.abs(x - horse.x + room * ROOM) < 26 && up < horse.up + 62)
+      if (Math.abs(x - horse.x + leftOf(room)) < 26 && up < horse.up + 62)
         return "cheer";
     if (id === "paddock" && Math.abs(x - MOUNT) < 24 && up < 44) return "mount";
     const at = SPOTS.find((s) => {
@@ -1178,7 +1196,7 @@ export function createGame({
       return true;
     }
     if (typeof what === "object" && "hello" in what) {
-      love(room * ROOM + what.hello, FLOOR[1] - 46, 3);
+      love(leftOf(room) + what.hello, FLOOR[1] - 46, 3);
       synth.jingle([74, 81], 0.06);
       return true;
     }
@@ -1195,7 +1213,7 @@ export function createGame({
       meet(what);
       return true;
     }
-    const left = room * ROOM;
+    const left = leftOf(room);
     const goal =
       typeof what === "object"
         ? beside(left + what.x, p.x - left > what.x + 8) - left
@@ -1228,7 +1246,7 @@ export function createGame({
     const n = times("table");
     done.table = { times: n + 1, at: clock };
     award("table", 150);
-    const x = roomAt("hungary") * ROOM + 177;
+    const x = leftOf(roomAt("hungary")) + 177;
     burst(x, p.y - 32, ["#ffffff", "#ffd23f"], 6);
     synth.jingle([98, 103], 0.04);
     love(x, p.y - 48, n + 1 >= CLINKS ? 16 : 2 + n * 2);
@@ -1279,7 +1297,7 @@ export function createGame({
     const rival = foes.find((f) => f.thing === near);
     if (rival && rival.x - p.x < 60) return null;
     const id = ROOMS[room]?.id;
-    const x = p.x - room * ROOM;
+    const x = p.x - leftOf(room);
     if (id === "budapest" && !ball.lost && ball.y > FLOOR[1] - 14)
       if (Math.abs(ball.x - x) < 22) return "ball";
     if (id === "paddock" && Math.abs(x - MOUNT) < 24) return "mount";
@@ -1338,7 +1356,7 @@ export function createGame({
     p.y += p.vy * STEP;
     const col = colOf(p.x);
     const one = p.vy < 0 ? hoard() : undefined;
-    if (one?.kind === "air" && Math.abs(p.x - room * ROOM - one.x) < 13) {
+    if (one?.kind === "air" && Math.abs(p.x - leftOf(room) - one.x) < 13) {
       const up = FLOOR[one.row] - p.y;
       if (up > 11 && up < 50) {
         p.vy = 30;
@@ -1359,7 +1377,7 @@ export function createGame({
         p.y > floor + 3 &&
         p.y < floor + 44 &&
         ahead !== col &&
-        Math.floor(ahead / WIDE) === Math.floor(col / WIDE) &&
+        roomOf(ahead) === roomOf(col) &&
         solid(row, ahead) &&
         !solid(row, col) &&
         !wall(row, ahead)
@@ -1435,10 +1453,10 @@ export function createGame({
     if (p.t > 0.1 && p.t - STEP <= 0.1) {
       if (near?.kind !== "foe") knock();
       const fire = has("paprika");
-      const x = p.x - room * ROOM;
+      const x = p.x - leftOf(room);
       for (const at of hazards.strike(x, p.y, p.dir, fire ? 90 : 40, fire)) {
         award(`cleared ${room} ${Math.round(clock)}`, 25);
-        burst(room * ROOM + at.x, at.y, ["#ffffff", "#ff5a5a", "#ffd23f"], 14);
+        burst(leftOf(room) + at.x, at.y, ["#ffffff", "#ff5a5a", "#ffd23f"], 14);
         synth.jingle([86, 91], 0.03);
       }
       if (fire) {
@@ -1564,7 +1582,7 @@ export function createGame({
 
   /** She stays a length ahead and takes the fences as they come. */
   function canter() {
-    const left = PADDOCK * ROOM;
+    const left = leftOf(PADDOCK);
     const goal = Math.min(left + ROOM - 34, Math.max(left + HERS, p.x + 80));
     const speed = Math.max(0, Math.min(240, (goal - horse.x) * 7));
     horse.speed += (speed - horse.speed) * Math.min(1, STEP * 8);
@@ -1597,7 +1615,7 @@ export function createGame({
     let board: Thing | null = null;
     for (const thing of THINGS) {
       if (thing.row !== rowOf(p.y)) continue;
-      const reach = { foe: 90, end: 34, sign: 20, door: 13, potion: 13 }[
+      const reach = { foe: 90, end: 14, sign: 20, door: 13, potion: 13 }[
         thing.kind
       ];
       if (thing.kind === "potion" && drunk.has(thing)) continue;
@@ -1679,7 +1697,7 @@ export function createGame({
     leg = 0;
     raised = null;
     checkpoint = {
-      x: Math.max(room * ROOM + 14, Math.min((room + 1) * ROOM - 14, p.x)),
+      x: Math.max(leftOf(room) + 14, Math.min(leftOf(room + 1) - 14, p.x)),
       y: p.y,
     };
     ghosts.length = 0;
@@ -1711,7 +1729,7 @@ export function createGame({
       if (ride.step(STEP, { ...keys, up, act })) {
         // The beach they end up on is the next chapter.
         points += Math.floor(ride.state.score);
-        Object.assign(p, { x: BEACH * ROOM + 16, y: FLOOR[1], vx: 0, dir: 1 });
+        Object.assign(p, { x: leftOf(BEACH) + 16, y: FLOOR[1], vx: 0, dir: 1 });
         enter("ground");
         phase = "run";
         wipe = 0.5;
@@ -1788,21 +1806,21 @@ export function createGame({
       return;
     }
     if ((p.mode as Mode) === "ground") {
-      const now = Math.floor(p.x / ROOM);
+      const now = roomOf(colOf(p.x));
       if (now !== room) enterRoom(now);
       look();
     }
     ROOMS[room]?.route.forEach(([col, row], i) => {
-      const x = room * ROOM + (col + 0.5) * TILE;
+      const x = leftOf(room) + (col + 0.5) * TILE;
       if (rowOf(p.y) === row && Math.abs(p.x - x) < 20)
         leg = Math.max(leg, i + 1);
     });
-    if (!extinct && room === BANK && p.x > BANK * ROOM + 5.8 * TILE) {
+    if (!extinct && room === BANK && p.x > leftOf(BANK) + 5.8 * TILE) {
       extinct = true;
       shake = 0.3;
       flash = 0.12;
       flashColour = "#ffffff";
-      burst(BANK * ROOM + 160, FLOOR[1] - 20, ["#fff6e0", "#cdb8a8"], 60);
+      burst(leftOf(BANK) + 160, FLOOR[1] - 20, ["#fff6e0", "#cdb8a8"], 60);
       synth.sweep(120, 34, 0.7, 0.3);
       say("Then they go extinct.");
     }
@@ -1821,7 +1839,8 @@ export function createGame({
       synth.jingle([note, note + 7], 0.05);
     }
     updateFoes();
-    if (room >= 0 && room === Math.floor(p.x / ROOM)) face();
+    pan += (p.dir * 14 - pan) * STEP * 5;
+    if (room >= 0 && room === roomOf(colOf(p.x))) face();
     stumble();
     if (room === PADDOCK) canter();
     if (room === 0) roll();
@@ -1938,18 +1957,19 @@ export function createGame({
       return;
     }
 
-    const here = Math.max(0, Math.min(BEACH, Math.floor(p.x / ROOM)));
+    const here = Math.max(0, Math.min(BEACH, roomOf(colOf(p.x))));
     const id = ROOMS[here].id;
-    const left = here * ROOM;
-    const across = (p.x - left) / ROOM;
+    const left = leftOf(here);
+    const wide = widthOf(here);
+    const across = (p.x - left) / wide;
     // On a phone, step aside so the whole family fits.
     const step = p.mode === "won" ? Math.min(1, p.t / 0.6) * 26 : 0;
     camera =
-      view >= ROOM
+      view >= wide
         ? left
         : Math.max(
             left,
-            Math.min(left + ROOM - view, p.x - view / 2 + p.dir * 14 + step),
+            Math.min(left + wide - view, p.x - view / 2 + pan + step),
           );
     const jx =
       shake > 0
@@ -1961,8 +1981,13 @@ export function createGame({
         : 0;
     ctx.setTransform(1, 0, 0, 1, -Math.round(camera) + jx, jy);
 
-    ctx.drawImage(scenery[here].far, left - Math.round(across * DRIFT), 0);
-    behind(id, left - Math.round(across * DRIFT), t);
+    // In a wide room the distance comes along with the camera.
+    const back =
+      wide > ROOM
+        ? Math.round(camera) - Math.round(across * (FAR_W - view))
+        : left - Math.round(across * DRIFT);
+    ctx.drawImage(scenery[here].far, back, 0);
+    behind(id, back, t);
     ctx.drawImage(scenery[here].near, left, 0);
 
     for (const led of LEDS) {
@@ -2026,6 +2051,21 @@ export function createGame({
         const stance = greets ? pose.wave(t + i) : pose.idle(t + i * 1.3);
         named(person, x, greet("people", i, stance));
       });
+    if (id === "creditsuisse")
+      pose.bankers.forEach((person, i) => {
+        const stance = greet("creditsuisse", i, pose.idle(t + i * 1.3));
+        named(person, left + VAULT + i * VAULT_GAP, stance);
+      });
+    if (id === "avaloq")
+      pose.fintech.forEach((person, i) => {
+        const stance = greet("avaloq", i, pose.wave(t + i));
+        named(person, left + RACK + i * RACK_GAP, stance);
+      });
+    if (id === "tamarin")
+      pose.islanders.forEach((person, i) => {
+        const stance = greet("tamarin", i, pose.idle(t + i * 1.3));
+        named(person, left + SAND + i * SAND_GAP, stance);
+      });
     if (id === "mco") crew(left, t);
     if (id === "zug") zug(left, t);
     if (id === "baubiber") hosts(left, t);
@@ -2044,7 +2084,7 @@ export function createGame({
     if (id === "paddock" && party("horseshoe")) unicorn(t);
 
     for (const thing of THINGS) {
-      if (Math.floor(thing.x / ROOM) !== here) continue;
+      if (roomOf(colOf(thing.x)) !== here) continue;
       if (thing.kind === "potion") bottle(thing, beat);
       if (thing.kind === "end") family(thing.x, FLOOR[1], t);
     }
@@ -2280,7 +2320,7 @@ export function createGame({
    *  top of it, so the button can sit above. */
   function voices(id: RoomId) {
     if (near?.kind === "foe" || p.mode === "won") return undefined;
-    const x = p.x - room * ROOM;
+    const x = p.x - leftOf(room);
     const said = (voice: Voice) => {
       const { what } = voice;
       if (typeof what === "object") return fived.get(what);
@@ -2305,7 +2345,7 @@ export function createGame({
       at === undefined
         ? lines[Math.floor((clock - entered) / 1.8) % lines.length]
         : lines[Math.max(0, n - 1) % lines.length];
-    return bubble(text, room * ROOM + voice.x, FLOOR[1] - voice.up);
+    return bubble(text, leftOf(room) + voice.x, FLOOR[1] - voice.up);
   }
 
   /** `foot` is where the tail ends. */
@@ -2491,7 +2531,7 @@ export function createGame({
       const sunk = turned ? 1 - (since - TURNS) : since / 1.5;
       props.boat(
         ctx,
-        room * ROOM + 98,
+        leftOf(room) + 98,
         Math.min(1, Math.max(0, sunk)),
         turned,
         t,
@@ -2560,8 +2600,8 @@ export function createGame({
   function storeyTiles(here: number, row: number, beat: number) {
     const floor = FLOOR[row];
     for (
-      let col = here * WIDE;
-      col < Math.min(COLS, (here + 1) * WIDE);
+      let col = firstOf(here);
+      col < Math.min(COLS, firstOf(here + 1));
       col++
     ) {
       const tile = tileAt(row, col);
@@ -2779,8 +2819,9 @@ export function createGame({
     ].join("   ");
     const long = text.length * 4;
     const y = 6;
-    rect(ctx, "#0a1430", left, y - 2, ROOM, 9);
-    for (let i = 0; i < 3; i++)
+    const wide = widthOf(BANK);
+    rect(ctx, "#0a1430", left, y - 2, wide, 9);
+    for (let i = 0; i < 2 + wide / long; i++)
       sign(
         ctx,
         i % 2 ? "#ffd23f" : "#7bd13c",
@@ -2793,8 +2834,9 @@ export function createGame({
   /** Building blocks on their way to the next configuration. */
   function rail(left: number, t: number) {
     const colours = ["#ffd23f", "#ff7a2b", "#19b5a5", "#c79bff", "#e0457b"];
-    for (let i = 0; i < 9; i++) {
-      const x = left + ((i * 46 + t * 24) % (ROOM + 30)) - 24;
+    const count = Math.ceil((widthOf(roomAt("avaloq")) + 30) / 46);
+    for (let i = 0; i < count; i++) {
+      const x = left + ((i * 46 + t * 24) % (count * 46)) - 24;
       rect(ctx, "#8f9cc0", x + 7, 26, 2, 6);
       rect(ctx, colours[i % 5], x, 32, 16, 9);
       rect(ctx, "#ffffff", x, 32, 16, 1);
@@ -2803,22 +2845,16 @@ export function createGame({
 
   function crew(left: number, t: number) {
     const y = FLOOR[1];
-    pose.teammates.forEach((mate, i) => {
-      const x = left + CREW + i * CREW_GAP;
-      const wave = near?.kind === "sign" && i === Math.floor(t * 0.7) % 5;
-      pose.figure(
-        ctx,
-        mate,
-        greet("mco", i, wave ? pose.wave(t) : pose.idle(t + i * 1.3)),
-        x,
-        y,
-        -1,
+    pose.teammates.forEach((look, i) => {
+      const wave =
+        near?.kind === "sign" && i === Math.floor(t * 0.7) % MCO.length;
+      const stance = greet(
+        "mco",
+        i,
+        wave ? pose.wave(t) : pose.idle(t + i * 1.3),
       );
+      named({ name: MCO[i], look }, left + CREW + i * CREW_GAP, stance);
     });
-    // They stand close, so every other name goes a line higher.
-    MCO.forEach((name, i) =>
-      tag(name, left + CREW + i * CREW_GAP, i % 2 ? 63 : 52),
-    );
     // Somebody left a laptop on the chimney, still compiling.
     rect(ctx, "#cfc6ff", left + 12, y - 28, 12, 2);
     rect(ctx, "#8f86a8", left + 22, y - 36, 2, 9);
@@ -3094,7 +3130,7 @@ export function createGame({
     ghosts.length = 0;
     debris = [];
     Object.assign(horse, {
-      x: PADDOCK * ROOM + HERS,
+      x: leftOf(PADDOCK) + HERS,
       up: 0,
       vy: 0,
       speed: 0,
@@ -3146,7 +3182,7 @@ export function createGame({
       const x = camera + across * view;
       const y = upright(down) * high;
       return THINGS.find((thing) => {
-        if (!opens(thing) || Math.floor(thing.x / ROOM) !== room) return false;
+        if (!opens(thing) || roomOf(colOf(thing.x)) !== room) return false;
         const area = areaOf(thing);
         return (
           x >= area.x &&
@@ -3164,7 +3200,7 @@ export function createGame({
         return other;
       }
       if (phase !== "run") return false;
-      return touch(camera + across * view - room * ROOM, upright(down) * high);
+      return touch(camera + across * view - leftOf(room), upright(down) * high);
     },
     /** Whether there's somebody there to touch. */
     touches(across: number, down: number) {
@@ -3172,7 +3208,7 @@ export function createGame({
         return surf.other(surfLeft() + across * view, down * high);
       if (phase !== "run") return false;
       return !!under(
-        camera + across * view - room * ROOM,
+        camera + across * view - leftOf(room),
         upright(down) * high,
       );
     },
@@ -3203,14 +3239,14 @@ export function createGame({
     },
     /** For the automated play-through: would he be hit there and then? */
     foresee(x: number, y: number, ahead: number) {
-      const at = x - room * ROOM;
+      const at = x - leftOf(room);
       const tall = 44 * (LOOKS[ROOMS[room].id]?.scale ?? 1);
       return !!hazards.foresee({ x: at, y, tall }, ahead * pace());
     },
     /** For looking at one room without running there first. */
     warp(id: RoomId, col = 1, row = 1) {
       Object.assign(p, {
-        x: roomAt(id) * ROOM + col * TILE,
+        x: leftOf(roomAt(id)) + col * TILE,
         y: FLOOR[row],
         vx: 0,
       });
@@ -3242,7 +3278,7 @@ export function createGame({
           : from.way === "up"
             ? [343, 2]
             : [14, 0];
-      Object.assign(p, { x: at * ROOM + x, y: FLOOR[row], fell: FLOOR[row] });
+      Object.assign(p, { x: leftOf(at) + x, y: FLOOR[row], fell: FLOOR[row] });
       wipe = 0.5;
     },
     /** Slower, for a hand in front of the camera. */

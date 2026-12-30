@@ -125,34 +125,58 @@ export function irelandFar(ctx: Ctx, rand: Rand) {
     if (i % 4 === 0) rect(ctx, "#ffffff", 142 + i, 146 - up, 1, 7);
   }
 }
-export function irelandNear(ctx: Ctx) {
+/** Brick houses under a flat roof, a door each. */
+function terrace(
+  ctx: Ctx,
+  x: number,
+  w: number,
+  brick: string,
+  line: string,
+  doors: string[],
+): void {
   const y = FLOOR[1];
   const g = FLOOR[2];
-  const terrace = (
-    x: number,
-    w: number,
-    brick: string,
-    line: string,
-    doors: string[],
-  ) => {
-    rect(ctx, brick, x, y + SLAB, w, g - y - SLAB);
-    for (let j = y + SLAB + 3; j < g; j += 4) rect(ctx, line, x, j, w, 1);
-    const step = w / doors.length;
-    for (const [i, colour] of doors.entries()) {
-      const at = x + i * step;
-      for (const wx of [at + 5, at + step - 13]) {
-        rect(ctx, "#fff6e0", wx - 1, y + 11, 10, 15);
-        rect(ctx, "#2f3558", wx, y + 12, 8, 13);
-        rect(ctx, "#fff6e0", wx, y + 18, 8, 1);
-        rect(ctx, "#fff6e0", wx + 4, y + 12, 1, 13);
-      }
-      arch(ctx, "#fff6e0", "#ffe9a8", at + step / 2, g, 6, 29);
-      rect(ctx, colour, at + step / 2 - 6, g - 21, 12, 21);
-      rect(ctx, "#ffd23f", at + step / 2 - 1, g - 14, 2, 2);
+  rect(ctx, brick, x, y + SLAB, w, g - y - SLAB);
+  for (let j = y + SLAB + 3; j < g; j += 4) rect(ctx, line, x, j, w, 1);
+  const step = w / doors.length;
+  for (const [i, colour] of doors.entries()) {
+    const at = x + i * step;
+    for (const wx of [at + 5, at + step - 13]) {
+      rect(ctx, "#fff6e0", wx - 1, y + 11, 10, 15);
+      rect(ctx, "#2f3558", wx, y + 12, 8, 13);
+      rect(ctx, "#fff6e0", wx, y + 18, 8, 1);
+      rect(ctx, "#fff6e0", wx + 4, y + 12, 1, 13);
     }
-  };
-  terrace(0, 96, "#a8553f", "#8f4534", ["#2f5fc8", "#d8344a"]);
-  terrace(288, 96, "#a8553f", "#8f4534", ["#ffb03a", "#7a2a86"]);
+    arch(ctx, "#fff6e0", "#ffe9a8", at + step / 2, g, 6, 29);
+    rect(ctx, colour, at + step / 2 - 6, g - 21, 12, 21);
+    rect(ctx, "#ffd23f", at + step / 2 - 1, g - 14, 2, 2);
+  }
+}
+/** More of the street, under the roof the team is on. */
+export function irelandFront(ctx: Ctx, width: number) {
+  const from = ROOM;
+  const doors = ["#19b5a5", "#d8344a", "#2f5fc8", "#ffb03a", "#7a2a86"];
+  const houses = Math.round((width - from) / 48);
+  if (houses < 1) return;
+  const g = FLOOR[2];
+  terrace(
+    ctx,
+    from,
+    width - from,
+    "#b8604a",
+    "#99483a",
+    Array.from({ length: houses }, (_, i) => doors[i % doors.length]),
+  );
+  // The end of the house, so it reads as a wall from the street.
+  rect(ctx, "#571f3a", from, FLOOR[1] + SLAB, 3, g - FLOOR[1] - SLAB);
+  rect(ctx, "#a8485a", from, g, width - from, SLAB);
+  rect(ctx, "#ffc07a", from, g, width - from, 2);
+}
+export function irelandNear(ctx: Ctx, _: Rand, width: number) {
+  const y = FLOOR[1];
+  const g = FLOOR[2];
+  terrace(ctx, 0, 96, "#a8553f", "#8f4534", ["#2f5fc8", "#d8344a"]);
+  terrace(ctx, 288, 96, "#a8553f", "#8f4534", ["#ffb03a", "#7a2a86"]);
   // The pub in the middle.
   rect(ctx, "#c98a4a", 160, y + SLAB, 128, g - y - SLAB);
   for (let x = 170; x < 280; x += 24) {
@@ -174,6 +198,7 @@ export function irelandNear(ctx: Ctx) {
     [6, 26, 26],
     [170, 22, 18],
     [366, 16, 22],
+    ...(width > ROOM ? [[width - 60, 22, 24]] : []),
   ]) {
     rect(ctx, "#8f4534", x, y - h, w, h);
     rect(ctx, "#c97a5a", x - 1, y - h, w + 2, 3);

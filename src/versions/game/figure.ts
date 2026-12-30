@@ -227,6 +227,40 @@ export const people: Person[] = [
       shortsFar: "#342c40",
     },
   },
+];
+
+/** Credit Suisse, on the far side of the gate. */
+export const bankers: Person[] = [
+  {
+    name: "RUPEN",
+    look: {
+      skin: "#d8976a",
+      skinFar: "#a26a45",
+      hair: "#1a1016",
+      shirt: "#19b5a5",
+      shirtFar: "#0f7f7c",
+      shorts: "#3a3f5f",
+      shortsFar: "#282c46",
+    },
+  },
+  {
+    name: "TANJA",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#c48a62",
+      hair: "#c9a05a",
+      shirt: "#e0457b",
+      shirtFar: "#a32a5b",
+      shorts: "#2f3f8f",
+      shortsFar: "#1d2860",
+      long: true,
+      scale: 0.94,
+    },
+  },
+];
+
+/** Avaloq. */
+export const fintech: Person[] = [
   {
     name: "MICHAEL",
     look: {
@@ -237,6 +271,60 @@ export const people: Person[] = [
       shirtFar: "#b8501a",
       shorts: "#2f3f8f",
       shortsFar: "#1d2860",
+    },
+  },
+];
+
+/** On the beach in Mauritius. */
+export const islanders: Person[] = [
+  {
+    name: "BRON",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#a8552c",
+      shirt: "#7bd13c",
+      shirtFar: "#549428",
+      shorts: "#2f3f8f",
+      shortsFar: "#1d2860",
+    },
+  },
+  {
+    name: "MARC",
+    look: {
+      skin: "#e8a678",
+      skinFar: "#b5744f",
+      hair: "#4a2f24",
+      shirt: "#5b8cff",
+      shirtFar: "#3c62bd",
+      shorts: "#fff6e0",
+      shortsFar: "#cdb8a8",
+    },
+  },
+  {
+    name: "ARJON",
+    look: {
+      skin: "#e0a27a",
+      skinFar: "#ad754f",
+      hair: "#2b1a1f",
+      shirt: "#fff6e0",
+      shirtFar: "#cdb8a8",
+      shorts: "#e0457b",
+      shortsFar: "#a32a5b",
+    },
+  },
+  {
+    name: "FEMKE",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#c48a62",
+      hair: "#d8a860",
+      shirt: "#c79bff",
+      shirtFar: "#8f68c4",
+      shorts: "#19b5a5",
+      shortsFar: "#0f7f7c",
+      long: true,
+      scale: 0.94,
     },
   },
 ];
@@ -292,7 +380,7 @@ export const suited: Look = {
   shirtFar: "#1d2860",
 };
 
-/** Connor, Rob, Paul, Srini and Phil, in the order of `MCO`. */
+/** Connor, Rob, Paul, Srini, Phil, Angel and Brian, in the order of `MCO`. */
 export const teammates: Look[] = [
   {
     ...andras,
@@ -347,6 +435,28 @@ export const teammates: Look[] = [
     shirtFar: "#a32a5b",
     shorts: "#2f3f8f",
     shortsFar: "#1d2860",
+    beard: false,
+  },
+  {
+    ...andras,
+    skin: "#d8976a",
+    skinFar: "#a26a45",
+    hair: "#2b1a1f",
+    shirt: "#c79bff",
+    shirtFar: "#8f68c4",
+    shorts: "#3a3f5f",
+    shortsFar: "#282c46",
+    beard: false,
+  },
+  {
+    ...andras,
+    skin: "#f0b48a",
+    skinFar: "#bd7f58",
+    hair: "#8a5a34",
+    shirt: "#7bd13c",
+    shirtFar: "#549428",
+    shorts: "#4a4058",
+    shortsFar: "#342c40",
     beard: false,
   },
 ];

@@ -1,5 +1,5 @@
 import type { RoomId } from "./chapters";
-import { people } from "./figure";
+import { bankers, fintech, islanders, people } from "./figure";
 
 // Everything you can do on the way that isn't a fight, a drink or a link. All
 // of it is optional: running straight past works too.
@@ -10,14 +10,39 @@ export type Five = { room: RoomId; x: number; name: string };
 const line = (room: RoomId, names: string[], from: number, gap: number) =>
   names.map((name, i): Five => ({ room, x: from + i * gap, name }));
 
-/** Where the line of friends starts. */
+// Where people stand, and how far apart. The rooms below grow with these
+// lists: add a name and there's more floor.
+
+/** The line of friends in Switzerland. */
 export const LINE = 46;
 export const LINE_GAP = 33;
-
 /** The team at MCO, on the last roof. */
-export const MCO = ["CONNOR", "ROB", "PAUL", "SRINI", "PHIL"];
-export const CREW = 299;
-export const CREW_GAP = 18;
+export const MCO = ["CONNOR", "ROB", "PAUL", "SRINI", "PHIL", "ANGEL", "BRIAN"];
+export const CREW = 304;
+export const CREW_GAP = 34;
+/** Credit Suisse, past the vault. */
+export const VAULT = 400;
+export const VAULT_GAP = 38;
+/** Avaloq, past the last deadline. */
+export const RACK = 306;
+export const RACK_GAP = 34;
+/** Mauritius, between the granola and my family. */
+export const SAND = 208;
+export const SAND_GAP = 34;
+/** Where my family waits on the beach. */
+export const SHORE = SAND + islanders.length * SAND_GAP + 4;
+
+const TILE = 32;
+/** How many tiles wide a room has to be to reach this far. */
+const tiles = (to: number) => Math.max(12, Math.ceil(to / TILE));
+export const WIDTHS = {
+  people: tiles(LINE + people.length * LINE_GAP + 8),
+  creditsuisse: tiles(VAULT + bankers.length * VAULT_GAP),
+  // Here the climb out comes after the last of them.
+  avaloq: tiles(RACK + (fintech.length - 1) * RACK_GAP + 14 + TILE * 2),
+  mco: tiles(CREW + MCO.length * CREW_GAP),
+  tamarin: tiles(SHORE + 124),
+};
 
 const proper = (name: string) => name[0] + name.slice(1).toLowerCase();
 
@@ -28,11 +53,29 @@ export const FIVES: Five[] = [
     LINE,
     LINE_GAP,
   ),
+  ...line(
+    "creditsuisse",
+    bankers.map(({ name }) => proper(name)),
+    VAULT,
+    VAULT_GAP,
+  ),
+  ...line(
+    "avaloq",
+    fintech.map(({ name }) => proper(name)),
+    RACK,
+    RACK_GAP,
+  ),
   ...line("nbk", ["Mario"], 304, 0),
   ...line("mco", MCO.map(proper), CREW, CREW_GAP),
   ...line("motif", ["Mario"], 214, 0),
   ...line("wondr", [""], 242, 0),
   ...line("baubiber", ["Dori"], 258, 0),
+  ...line(
+    "tamarin",
+    islanders.map(({ name }) => proper(name)),
+    SAND,
+    SAND_GAP,
+  ),
 ];
 export const FRIENDS = FIVES.filter(({ room }) => room === "people").length;
 
@@ -103,9 +146,9 @@ export const OTHERS: { room: RoomId; x: number }[] = [
   { room: "baubiber", x: 170 },
   { room: "baubiber", x: 216 },
   { room: "baubiber", x: 366 },
-  { room: "tamarin", x: 212 },
-  { room: "tamarin", x: 229 },
-  { room: "tamarin", x: 266 },
+  { room: "tamarin", x: SHORE + 20 },
+  { room: "tamarin", x: SHORE + 37 },
+  { room: "tamarin", x: SHORE + 74 },
 ];
 
 /** Where I sit at the café, across the table from her. */
@@ -156,7 +199,7 @@ export const VOICES: Voice[] = [
     (what, i): Voice => ({
       room: what.room,
       x: what.x,
-      up: what.room === "mco" ? 74 : 60,
+      up: 60,
       lines: HELLO[i % HELLO.length],
       after: AGAIN,
       what,
@@ -205,7 +248,7 @@ export const VOICES: Voice[] = [
   },
   {
     room: "tamarin",
-    x: 229,
+    x: SHORE + 37,
     up: 38,
     lines: ["COME SURF WITH US!", "THE WAVES ARE GOOD!"],
   },

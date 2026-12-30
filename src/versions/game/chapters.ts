@@ -1,5 +1,6 @@
 import type { Board } from "./billboards";
 import type { Theme } from "./grid";
+import { SHORE, WIDTHS } from "./meets";
 
 // My life so far, one room at a time. The game runs through these in order.
 
@@ -57,7 +58,8 @@ type Room = {
   /** Where it plays, for the line under the picture. */
   place: string;
   text: string;
-  /** Three storeys of twelve tiles. The way through is never one straight
+  /** Three storeys of twelve tiles, or more where there are people to meet:
+   *  see `wider`. The way through is never one straight
    *  line: up, back, and down again.
    *  = floor   l loose   s spikes   b plate   g gate   m moving walkway
    *  f fence   # solid   . nothing */
@@ -78,6 +80,19 @@ const steel: Theme = {
   dark: "#0a2430",
   light: "#16495a",
 };
+
+/** The same room at another width, with the new columns put in at `at`: one
+ *  tile each for the three storeys. */
+const wider = (
+  map: Room["map"],
+  width: number,
+  fill: [string, string, string] = [".", "=", "#"],
+  at = map[0].length,
+) =>
+  map.map(
+    (row, i) =>
+      row.slice(0, at) + fill[i].repeat(width - row.length) + row.slice(at),
+  ) as Room["map"];
 
 export const ROOMS: Room[] = [
   {
@@ -165,12 +180,12 @@ export const ROOMS: Room[] = [
     title: "My friends",
     place: "Switzerland",
     text: "My friends. They're like family.",
-    map: ["............", ".===========", "===========."],
+    map: wider(["............", ".===========", "===========."], WIDTHS.people),
     exit: { way: "right", row: 1 },
     route: [
       [6, 2, "left"],
       [0, 2, "up"],
-      [11, 1, "right"],
+      [WIDTHS.people - 1, 1, "right"],
     ],
     theme: {
       face: "#7a5638",
@@ -258,12 +273,15 @@ export const ROOMS: Room[] = [
     title: "Credit Suisse",
     place: "Zurich, Switzerland",
     text: "Dinosaurs don't move. They do pay well.",
-    map: [".b=====.....", "=========g==", "############"],
+    map: wider(
+      [".b=====.....", "=========g==", "############"],
+      WIDTHS.creditsuisse,
+    ),
     exit: { way: "right", row: 1 },
     route: [
       [7, 1, "up"],
       [1, 0, "down"],
-      [11, 1, "right"],
+      [WIDTHS.creditsuisse - 1, 1, "right"],
     ],
     theme: {
       face: "#5f6f92",
@@ -279,11 +297,16 @@ export const ROOMS: Room[] = [
     title: "Avaloq",
     place: "Switzerland",
     text: "A fintech, and its deal team. Catch what you can.",
-    map: ["...........=", "===mmmmmm==#", "############"],
+    map: wider(
+      ["...........=", "===mmmmmm==#", "############"],
+      WIDTHS.avaloq,
+      [".", "=", "#"],
+      9,
+    ),
     exit: { way: "right", row: 0 },
     route: [
-      [10, 1, "up"],
-      [11, 0, "right"],
+      [WIDTHS.avaloq - 2, 1, "up"],
+      [WIDTHS.avaloq - 1, 0, "right"],
     ],
     theme: steel,
     things: [],
@@ -356,14 +379,14 @@ export const ROOMS: Room[] = [
     title: "MCO",
     place: "Ireland",
     text: "Helping MCO win, with awesome people. Take the rooftops.",
-    map: ["......===...", "===..===#===", "===========."],
+    map: wider(["......===...", "===..===#===", "===========."], WIDTHS.mco),
     exit: { way: "right", row: 1 },
     route: [
       [7, 2, "left"],
       [4, 2, "up"],
       [5.3, 1, "up"],
       [8.4, 0, "down"],
-      [11, 1, "right"],
+      [WIDTHS.mco - 1, 1, "right"],
     ],
     theme: {
       face: "#a8485a",
@@ -564,7 +587,10 @@ export const ROOMS: Room[] = [
     title: "Tamarin",
     place: "Tamarin, Mauritius",
     text: "Our home for now. We keep piling things up.",
-    map: ["............", "============", "############"],
+    map: wider(
+      ["............", "============", "############"],
+      WIDTHS.tamarin,
+    ),
     route: [],
     theme: {
       face: "#e8a95a",
@@ -594,7 +620,7 @@ export const ROOMS: Room[] = [
       },
       {
         kind: "end",
-        col: 6,
+        col: SHORE / 32 - 0.5,
         row: 1,
         text: "Dori, our three kids and a board. One wave first.",
       },

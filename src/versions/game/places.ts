@@ -373,16 +373,16 @@ export function officeNear(ctx: Ctx) {
   for (const a of [-0.7, -0.2, 0.3, 0.8])
     limb(ctx, "#3f8a4c", 373, y - 11, 373 + a * 13, y - 34, 2);
 }
-export function bankNear(ctx: Ctx) {
+export function bankNear(ctx: Ctx, _: Rand, width: number) {
   const y = FLOOR[1];
   const marble = "#d5dcec";
   const vein = "#aab6d0";
   // Windows from floor to ceiling, columns between them.
-  rect(ctx, marble, 0, 0, ROOM, 42);
-  rect(ctx, vein, 0, 40, ROOM, 2);
-  rect(ctx, marble, 0, y - 12, ROOM, 12);
-  rect(ctx, vein, 0, y - 12, ROOM, 1);
-  for (let x = 0; x <= ROOM; x += 64) {
+  rect(ctx, marble, 0, 0, width, 42);
+  rect(ctx, vein, 0, 40, width, 2);
+  rect(ctx, marble, 0, y - 12, width, 12);
+  rect(ctx, vein, 0, y - 12, width, 1);
+  for (let x = 0; x <= width; x += 64) {
     rect(ctx, marble, x - 8, 26, 16, y - 26);
     for (const i of [-5, 0, 5]) rect(ctx, vein, x + i, 48, 1, y - 60);
     rect(ctx, "#f4f7ff", x - 11, 42, 22, 5);
@@ -422,12 +422,12 @@ export function bankNear(ctx: Ctx) {
       2,
     );
 }
-export function factoryNear(ctx: Ctx) {
+export function factoryNear(ctx: Ctx, _: Rand, width: number) {
   const y = FLOOR[1];
   // An overhead rail the building blocks travel on, and a press at each end.
-  rect(ctx, "#14424f", 0, 24, ROOM, 5);
-  rect(ctx, "#1d5c66", 0, 24, ROOM, 1);
-  for (let x = 10; x < ROOM; x += 46) rect(ctx, "#1d5c66", x, 0, 2, 24);
+  rect(ctx, "#14424f", 0, 24, width, 5);
+  rect(ctx, "#1d5c66", 0, 24, width, 1);
+  for (let x = 10; x < width; x += 46) rect(ctx, "#1d5c66", x, 0, 2, 24);
   for (const x of [16, 292]) {
     rect(ctx, "#0c2c38", x, y - 74, 34, 74);
     rect(ctx, "#1d5c66", x, y - 74, 34, 2);
@@ -627,10 +627,10 @@ export function eveningFar(ctx: Ctx, rand: Rand) {
   hills(ctx, 106, 22, 60, "#3f2a70", "#5f3f8a");
   hills(ctx, 120, 14, 33, "#2a1c52", "#43306e");
 }
-export function eveningNear(ctx: Ctx, rand: Rand) {
+export function eveningNear(ctx: Ctx, rand: Rand, width: number) {
   const y = FLOOR[1];
-  for (const x of [2, 126, 254, 378]) rect(ctx, "#2a1830", x, 26, 4, y - 26);
-  for (let i = 0; i < ROOM; i++) {
+  for (let x = 2; x < width; x += 126) rect(ctx, "#2a1830", x, 26, 4, y - 26);
+  for (let i = 0; i < width; i++) {
     const sag = 30 + Math.sin((((i - 4) % 126) / 126) * Math.PI) * 13;
     rect(ctx, "#2a1830", i, sag, 1, 1);
     if (i % 14 === 7) {
@@ -644,8 +644,8 @@ export function eveningNear(ctx: Ctx, rand: Rand) {
       );
     }
   }
-  for (let i = 0; i < 46; i++) {
-    const x = rand() * ROOM;
+  for (let i = 0; i < width / 8.3; i++) {
+    const x = rand() * width;
     rect(ctx, "#1f4a4a", x, y - 4 - rand() * 9, 3, 13);
   }
 }

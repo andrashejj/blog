@@ -1,4 +1,5 @@
 import type { RoomId } from "./chapters";
+import { WIDTHS } from "./meets";
 import { type Ctx, arcRow, rect, sign } from "./pixels";
 
 // Things hidden in the rooms. Nobody mentions them on the way. You find one by
@@ -162,7 +163,7 @@ export const SECRETS: Secret[] = [
   {
     id: "dodo",
     room: "tamarin",
-    x: 372,
+    x: WIDTHS.tamarin * 32 - 12,
     y: 121,
     far: true,
     text: "A dodo. Mauritius kept one back.",
