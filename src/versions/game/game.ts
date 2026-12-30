@@ -8,6 +8,7 @@ import {
 import { ROOMS, type RoomId, type Thing } from "./chapters";
 import * as pose from "./figure";
 import { FINALE, createFinale } from "./finale";
+import { GADGETS, type Gadget, type GadgetId, hear } from "./gadgets";
 import { DRIFT, FAR_W, FLOOR, ROOM, STOREY, TILE, VIEW_H } from "./grid";
 import { type Bump, createHazards } from "./hazards";
 import {
@@ -101,7 +102,11 @@ type Mode =
   | "land"
   | "won";
 /** Anything with an action to it. */
-type Doable = Five | SpotId | "ball" | "cheer" | "mount";
+type Take = `take ${SecretId}`;
+type Doable = Five | SpotId | GadgetId | Take | "ball" | "cheer" | "mount";
+const EATEN: SecretId[] = ["rudi", "paprika", "redpill"];
+const gadgetOf = (what: unknown): Gadget | undefined =>
+  GADGETS.find(({ id }) => id === what);
 type Debris = {
   x: number;
   y: number;
@@ -403,7 +408,9 @@ export function createGame({
   const fives = new Map<Five, number>();
   const fived = new Map<Five, number>();
   /** How often each thing in a room has been done, and when last. */
-  const done: Partial<Record<SpotId, { times: number; at: number }>> = {};
+  const done: Partial<
+    Record<SpotId | GadgetId, { times: number; at: number }>
+  > = {};
   const ball = { x: BALL, y: FLOOR[1], vx: 0, vy: 0, turn: 0, lost: 0 };
   /** What's within reach right now. */
   let spot: Doable | null = null;
@@ -411,6 +418,10 @@ export function createGame({
     kind: "five",
     until: 0,
   };
+  /** Where he steps to, to make room for what he just used. */
+  let aside: number | null = null;
+  /** When he last used something. */
+  let tried = -99;
   /** Somebody you touched: he walks over and says hello. */
   let errand: { what: Doable; x: number } | null = null;
   /** People who were waved at from too far away. */
@@ -780,6 +791,10 @@ export function createGame({
       }
       return;
     }
+    if (aside !== null) {
+      if (keys.left || keys.right || Math.abs(aside - p.x) < 0.5) aside = null;
+      else p.x += (aside - p.x) * 0.2;
+    }
     if (raised) {
       const { five, until } = raised;
       const gap = Math.abs(five.x + leftOf(room) - p.x);
@@ -809,8 +824,8 @@ export function createGame({
     else raised = { five: what, until: clock + 0.3 };
   }
 
-  const times = (id: SpotId) => done[id]?.times ?? 0;
-  const since = (id: SpotId) => clock - (done[id]?.at ?? -99);
+  const times = (id: SpotId | GadgetId) => done[id]?.times ?? 0;
+  const since = (id: SpotId | GadgetId) => clock - (done[id]?.at ?? -99);
 
   function love(x: number, y: number, count: number) {
     for (let i = 0; i < count; i++)
@@ -909,8 +924,24 @@ export function createGame({
       say("She heard me.");
       return;
     }
-    const n = times(what);
-    done[what] = { times: n + 1, at: clock };
+    const gadget = gadgetOf(what);
+    if (gadget) {
+      use(gadget);
+      return;
+    }
+    const prize = SECRETS.find(({ id }) => what === `take ${id}`);
+    if (prize) {
+      tried = clock;
+      find(prize);
+      if (p.y - prize.y < 30) return;
+      // Up there, so he jumps for it.
+      p.fell = p.y;
+      p.vy = JUMP * 0.8;
+      enter("air");
+      return;
+    }
+    const n = times(what as SpotId);
+    done[what as SpotId] = { times: n + 1, at: clock };
     if (what !== "table") award(what, what === "pile" ? 50 : 150);
     if (what === "apuja" || what === "edesanya") {
       const [at, name] =
@@ -960,6 +991,50 @@ export function createGame({
     }
   }
 
+  /** Next to it instead of in front of it, so you can see what it does. */
+  function stepAside({ box: [from, , to] }: Gadget, x: number) {
+    if (to - from > 52) return null;
+    const left = leftOf(room);
+    const row = rowOf(p.y);
+    const sides = [left + from - 7, left + to + 7];
+    if (p.x > x) sides.reverse();
+    const stands = (at: number) =>
+      [-6, 0, 6].every((dx) => {
+        const col = colOf(at + dx);
+        return roomOf(col) === room && "=m".includes(tileAt(row, col));
+      });
+    return sides.find(stands) ?? null;
+  }
+
+  /** Whatever it is, it does its thing. */
+  function use(gadget: Gadget) {
+    const { id, lines, puff } = gadget;
+    const left = leftOf(room);
+    const n = times(id);
+    done[id] = { times: n + 1, at: clock };
+    tried = clock;
+    const x = left + (gadget.box[0] + gadget.box[2]) / 2;
+    if (Math.abs(p.vx) < 30 && Math.abs(x - p.x) < 40) {
+      gesture = { kind: "five", until: clock + 0.22 };
+      aside = stepAside(gadget, x);
+      const from = aside ?? p.x;
+      if (Math.abs(x - from) > 4) p.dir = x > from ? 1 : -1;
+    }
+    hear(synth, gadget.sound);
+    if (puff) burst(left + puff[0], puff[1], puff[2], puff[3]);
+    award(id, 30);
+    const line = lines[n % lines.length];
+    const rest = GADGETS.filter(({ room }) => room === gadget.room);
+    if (n || rest.some((one) => !times(one.id))) {
+      say(line);
+      return;
+    }
+    // The last one in this room.
+    award(`${gadget.room} gadgets`, 200);
+    synth.jingle([74, 78, 81, 86], 0.08);
+    say(`${line} That's everything in here.`);
+  }
+
   /** Level ground all the way there. */
   function clear(x: number) {
     const [from, to] = [colOf(p.x), colOf(x)].sort((a, b) => a - b);
@@ -990,6 +1065,7 @@ export function createGame({
   function find(secret: Secret) {
     award(secret, 250);
     used.add(secret);
+    tried = clock;
     const lasts = POWERS[secret.id];
     if (lasts) {
       powers.set(secret.id, clock + lasts);
@@ -1024,7 +1100,7 @@ export function createGame({
       if (secret.room !== ROOMS[room]?.id || secret.far) continue;
       if (secret.id === "mouse" || used.has(secret)) continue;
       const [w, h] = sizeOf(secret);
-      if (Math.abs(x - secret.x) > w / 2 + 7) continue;
+      if (Math.abs(x - secret.x) > w / 2 + 10) continue;
       if (p.y - 48 < secret.y && p.y > secret.y - h) find(secret);
     }
     // Stand in front of the gate for long enough and help arrives.
@@ -1077,6 +1153,7 @@ export function createGame({
   }
 
   function unlock(treasure: Treasure) {
+    tried = clock;
     const first = !treasures.has(treasure);
     opened.add(treasure);
     treasures.set(treasure, clock);
@@ -1133,6 +1210,19 @@ export function createGame({
     | { knock: true };
   /** Who or what is at this point in the room. */
   function under(x: number, y: number): Touched | null {
+    const first = someone(x, y);
+    if (first) return first;
+    // On a phone a tap on the run is a jump, whatever is behind it.
+    if (button() === "TAP" && Math.abs(p.vx) > 30) return null;
+    const gadget = GADGETS.find(({ room: where, box }) => {
+      const [from, top, to, bottom] = box;
+      return (
+        where === ROOMS[room]?.id && x > from && x < to && y > top && y < bottom
+      );
+    });
+    return gadget?.id ?? null;
+  }
+  function someone(x: number, y: number): Touched | null {
     const id = ROOMS[room]?.id;
     const up = FLOOR[1] - y;
     if (id === "eth") {
@@ -1143,7 +1233,11 @@ export function createGame({
     const secret = SECRETS.find((s) => {
       if (s.room !== id || s.id === "mouse") return false;
       const [w, h] = sizeOf(s);
-      return Math.abs(x - s.x) < w / 2 + 4 && y > s.y - h - 4 && y < s.y + 4;
+      // A finger is bigger than a pill.
+      const pad = button() === "TAP" ? 9 : 5;
+      return (
+        Math.abs(x - s.x) < w / 2 + pad && y > s.y - h - pad && y < s.y + pad
+      );
     });
     if (secret) return { secret };
     const one = hoard();
@@ -1205,6 +1299,11 @@ export function createGame({
       return true;
     }
     if (p.mode !== "ground") return true;
+    const gadget = gadgetOf(what);
+    if (gadget) {
+      if (since(gadget.id) > 0.3) use(gadget);
+      return true;
+    }
     if (what === "robot" || what === "wake" || what === "pile") {
       if (since(what) > 0.5) meet(what);
       return true;
@@ -1291,8 +1390,87 @@ export function createGame({
     }
   }
 
-  /** The nearest thing to do from here. */
+  /** The nearest thing to do from here. People come before things, until
+   *  you've said hello. */
   function seek(): Doable | null {
+    const prize = within();
+    // A secret you haven't had yet beats everything else around it.
+    if (prize && !used.has(prize)) return `take ${prize.id}`;
+    const who = company();
+    const gadget = tool();
+    if (!gadget || !who)
+      return who ?? gadget?.id ?? (prize ? `take ${prize.id}` : null);
+    if (who === "cheer") return gadget.id;
+    const x = p.x - leftOf(room);
+    const [at, met] =
+      typeof who === "object"
+        ? [who.x, fived.has(who)]
+        : who === "ball" || who === "mount"
+          ? [x, false]
+          : [
+              SPOTS.find(({ id }) => id === who)?.x ?? x,
+              times(who as SpotId) > 0,
+            ];
+    if (!met) return who;
+    // Once both have been done, whichever is closer.
+    const fresh = !times(gadget.id);
+    return fresh || Math.abs(gadget.x - x) < Math.abs(at - x) ? gadget.id : who;
+  }
+
+  /** A secret he can reach from here, on the floor or with a jump. The ones
+   *  that do something can be had again once they've worn off. */
+  function within(): Secret | undefined {
+    if (near?.kind === "potion" || raised) return undefined;
+    if (foes.some((f) => f.thing === near && f.x - p.x < 60)) return undefined;
+    if (button() === "TAP" && Math.abs(p.vx) > 30) return undefined;
+    const x = p.x - leftOf(room);
+    return SECRETS.find((secret) => {
+      if (secret.room !== ROOMS[room]?.id || secret.far) return false;
+      if (secret.id === "mouse" || has(secret.id)) return false;
+      if (used.has(secret) && !POWERS[secret.id]) return false;
+      const up = p.y - secret.y;
+      return (
+        up > -4 &&
+        up < 66 &&
+        Math.abs(x - secret.x) < sizeOf(secret)[0] / 2 + 13
+      );
+    });
+  }
+
+  /** Something to use, if he's standing at it. */
+  function tool(): Gadget | undefined {
+    if (near?.kind === "potion" || raised) return undefined;
+    if (foes.some((f) => f.thing === near && f.x - p.x < 60)) return undefined;
+    const x = p.x - leftOf(room);
+    const row = rowOf(p.y);
+    const id = ROOMS[room]?.id;
+    // A wall that sounds hollow wants a knock, not a button pressed next to it.
+    const one = hoard();
+    if (one && one.kind !== "air" && one.row === row)
+      if (Math.abs(x - one.x) < 12) return undefined;
+    const gadget = GADGETS.filter(
+      (g) =>
+        g.room === id &&
+        g.row === row &&
+        Math.abs(g.x - x) <
+          Math.max(g.reach ?? 14, Math.min(34, (g.box[2] - g.box[0]) / 2 + 10)),
+    ).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    if (!gadget || since(gadget.id) < 0.4) return undefined;
+    // On a phone the same tap jumps and climbs, so it only counts standing
+    // still, and only once at the foot of a climb.
+    if (button() === "TAP") {
+      if (Math.abs(p.vx) > 30) return undefined;
+      const climbs = ROOMS[room].route.some(
+        ([col, at, way]) =>
+          way === "up" && at === row && Math.abs((col + 0.5) * TILE - x) < 20,
+      );
+      if (climbs && times(gadget.id)) return undefined;
+    }
+    return gadget;
+  }
+
+  /** Whoever is here, and what they're up for. */
+  function company(): Doable | null {
     if (rowOf(p.y) !== 1 || near?.kind === "potion" || raised) return null;
     const rival = foes.find((f) => f.thing === near);
     if (rival && rival.x - p.x < 60) return null;
@@ -1633,7 +1811,7 @@ export function createGame({
     if (found === near) {
       spot = seek();
       if (spot && spot !== was) invite();
-      if (unread && !spot && clock > gesture.until + 1.2) {
+      if (unread && !spot && clock > Math.max(gesture.until + 1.2, tried + 2)) {
         say(unread.text, linkOf(unread));
         unread = null;
       }
@@ -1644,7 +1822,7 @@ export function createGame({
     spot = seek();
     if (spot && spot !== was) invite();
     if (!found) return;
-    if (spot && opens(found)) {
+    if (opens(found) && (spot || clock - tried < 2)) {
       unread = found;
       return;
     }
@@ -1662,6 +1840,8 @@ export function createGame({
   /** Says what the button does here, once the room's own line has had its
    *  moment. High fives explain themselves after the first. */
   function invite() {
+    // Let what just happened stand for a moment.
+    if (clock - tried < 2) return;
     if (clock - entered < 1.4 && Math.abs(p.vx) > 30) return;
     if (typeof spot === "object" && spot) {
       if (spot.room === "baubiber") say("Space to hug Dori.");
@@ -1671,6 +1851,11 @@ export function createGame({
     else if (spot === "cheer") {
       if (gesture.kind !== "cheer") say("Space to cheer her on.");
     } else {
+      if (`${spot}`.startsWith("take ")) say("Space to grab it.");
+      const gadget = gadgetOf(spot);
+      // On the way past, the key over his head is enough.
+      if (gadget && !times(gadget.id) && Math.abs(p.vx) < 60)
+        say(`Space to ${gadget.ask}.`);
       const at = SPOTS.find(({ id }) => id === spot);
       if (at && !times(at.id)) say(at.text);
     }
@@ -1696,6 +1881,7 @@ export function createGame({
     hazards.enter(ROOMS[room].id);
     leg = 0;
     raised = null;
+    aside = null;
     checkpoint = {
       x: Math.max(leftOf(room) + 14, Math.min(leftOf(room + 1) - 14, p.x)),
       y: p.y,
@@ -1995,8 +2181,9 @@ export function createGame({
         rect(ctx, led.colour, left + led.x, led.y, 2, 1);
       }
     }
+    // Eaten, until it wears off.
     for (const secret of SECRETS)
-      if (secret.room === id)
+      if (secret.room === id && !(EATEN.includes(secret.id) && has(secret.id)))
         drawSecret(
           ctx,
           secret,
@@ -2015,6 +2202,15 @@ export function createGame({
           opened.has(one) ? clock - (treasures.get(one) ?? 0) : undefined,
           rowOf(p.y) === one.row ? Math.abs(p.x - left - one.x) : 999,
         );
+    for (const gadget of GADGETS)
+      if (gadget.room === id)
+        gadget.draw?.({
+          ctx,
+          l: left,
+          n: times(gadget.id),
+          ago: since(gadget.id),
+          t,
+        });
     if (id === "people" && party("moon")) disco(ctx, left, t, FLOOR[1]);
     tiles(here, beat);
     for (const piece of falling)
@@ -2372,7 +2568,7 @@ export function createGame({
   function prompt(said: ReturnType<typeof bubble> | undefined) {
     const seated = p.mode === "sit" && times("table") < CLINKS;
     if (!seated && !(spot && p.mode === "ground")) return;
-    if (clock < gesture.until) return;
+    if (clock < Math.max(gesture.until, tried + 1.6)) return;
     const label = button();
     const k = small ? 2 : 1;
     const w = label.length * 4 * k + 5;
@@ -2762,7 +2958,7 @@ export function createGame({
     rect(ctx, busy ? "#7bd13c" : "#ff3b3b", x + dir * 18 - 1, g - 24, 3, 2);
     ctx.restore();
     const ground = FLOOR[2];
-    const quick = busy ? 4 : 1;
+    const quick = busy || since("use robot arms") < 1.6 ? 4 : 1;
     for (const [bx, lag] of [
       [236, 0],
       [276, 2],
@@ -2855,10 +3051,6 @@ export function createGame({
       );
       named({ name: MCO[i], look }, left + CREW + i * CREW_GAP, stance);
     });
-    // Somebody left a laptop on the chimney, still compiling.
-    rect(ctx, "#cfc6ff", left + 12, y - 28, 12, 2);
-    rect(ctx, "#8f86a8", left + 22, y - 36, 2, 9);
-    if (Math.floor(t * 4) % 3) rect(ctx, "#7bd13c", left + 21, y - 34, 1, 4);
   }
 
   /** Two people having lunch. */
@@ -3150,7 +3342,10 @@ export function createGame({
     leg = 0;
     waved.clear();
     errand = null;
-    for (const id of Object.keys(done) as SpotId[]) delete done[id];
+    tried = -99;
+    aside = null;
+    for (const id of Object.keys(done) as (SpotId | GadgetId)[])
+      delete done[id];
     Object.assign(ball, { x: BALL, y: FLOOR[1], vx: 0, vy: 0, lost: 0 });
     spot = null;
     hearts.length = 0;
