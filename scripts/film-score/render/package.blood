@@ -1,4 +1,4 @@
-/// Plays the film's score: real orchestra samples through the `audio` sampler, plus its trailer
+/// Plays the film's score: real piano and string samples through the `audio` sampler, plus its trailer
 /// drums, horns, risers and choir, and the synths and drum machine in `electro.blood`.
 Package {
     name: "render"
