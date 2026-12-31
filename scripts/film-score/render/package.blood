@@ -1,0 +1,7 @@
+/// Plays the film's score: real orchestra samples through the `audio` sampler, plus its trailer
+/// drums, horns, risers and choir.
+Package {
+    name: "render"
+    caps: [.Fs, .Env, .Stdio]
+    deps: [Dep { name: "audio", caps: [.Fs] }]
+}

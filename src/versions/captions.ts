@@ -1,8 +1,11 @@
 // What the teaser says, scene by scene. The page draws these over the film, so
 // changing one is a text edit. Up to two lines of about 27 characters.
 
+/** The film opens with sixteen seconds of its own, words and all. */
+export const OPENING = 16;
+
 export type Caption = {
-  /** Seconds into the film. The cuts are on whole beats, half a second each. */
+  /** Seconds into the film, after the opening. The cuts are on whole beats, half a second each. */
   from: number;
   to: number;
   lines: [string, string?];

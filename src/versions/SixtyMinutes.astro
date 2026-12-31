@@ -1,5 +1,5 @@
 ---
-import { captions } from "./captions";
+import { OPENING, captions } from "./captions";
 import { ROOMS } from "./game/chapters";
 import { SECRETS } from "./game/secrets";
 import { TREASURES } from "./game/treasures";
@@ -96,12 +96,12 @@ const pixels = (rows: string[]) =>
         muted
         playsinline
         preload='none'
-        aria-label='Teaser: I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Budapest where I met Dori, my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to Motif, Wondr, Baubiber, MCO, Flipp and Sunset Duckies all running at the same time, supercharged by AI agents, then surfing with my son and my family on the beach in Mauritius. The next stop: who knows, but it&#39;s gonna be awesome'
+        aria-label='Teaser: Andras Hejj presents. 20 years of building. One bank, extinct. One ship, sunk. My life so far. I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Budapest where I met Dori, my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to Motif, Wondr, Baubiber, MCO, Flipp and Sunset Duckies all running at the same time, supercharged by AI agents, then surfing with my son and my family on the beach in Mauritius. The next stop: who knows, but it&#39;s gonna be awesome'
       ></video>
       <div class='captions' data-captions>
         {
           captions.map(({ from, to, lines }) => (
-            <p data-from={from} data-to={to} hidden>
+            <p data-from={OPENING + from} data-to={OPENING + to} hidden>
               {lines.map((line) => <span>{line}</span>)}
             </p>
           ))
@@ -1224,6 +1224,7 @@ const pixels = (rows: string[]) =>
 </style>
 
 <script>
+  import { OPENING } from "./captions";
   import { createDrill } from "./game/drill";
   import { ROOMS } from "./game/chapters";
   import { type Key, type Result, type Stop, createGame } from "./game/game";
@@ -1411,7 +1412,7 @@ const pixels = (rows: string[]) =>
 
   // The teaser runs first, then hands over to the title at its last hit. The
   // video plays on unseen so its closing chord can ring out.
-  const TITLE_AT = 76;
+  const TITLE_AT = OPENING + 76;
   const teaser = $<HTMLVideoElement>("[data-teaser]");
   const unmute = $<HTMLButtonElement>("[data-unmute]");
   const teasing = () => box.classList.contains("teasing");

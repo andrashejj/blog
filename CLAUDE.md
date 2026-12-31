@@ -56,6 +56,10 @@ Content lives in:
 
 One theme everywhere: the game's dusk. Colours and type are tokens in `src/styles/global.css` (deep indigo, cream text, sun yellow, teal). Jacquard 24 is for short page names, VT323 for headings and labels (it runs small, so keep it at 1rem or more), Grenze (self-hosted, blackletter bones in a readable serif) for anything longer than a line. Every other page opens with `public/images/sunset-band.png`, drawn with the game's own scenery code. Every page closes on the same beach after dark (`public/images/dusk/`), with stars behind the text. Boxes and pictures get `.pixel-panel` or `.pixel-frame` (colour via `--frame`), section titles `.trail`, and rules are a line of waves. The printable worksheets stay on white, in Atkinson Hyperlegible Next. Product pictures for the homepage are in `public/images/work/`.
 
+### The film
+
+The homepage teaser is `public/videos/versions/`: two sizes for the page and one to share, with the captions burned in. Captions on the page are in `src/versions/captions.ts`. `scripts/film-intro.mjs` draws the 16-second opening and joins picture and sound, `scripts/film-score/` is the orchestral score and how to render it, and `scripts/film-parallel.mjs` made the six-strip shot.
+
 ### Aszófő booking pages
 
 `/aszofo` is a separate, trilingual (en/hu/de) booking-request site for the Balaton press house, with its own branding. Everything lives in `src/aszofo/` (config, copy, data, layout, components, client scripts) and `src/pages/aszofo/` (static public page; server-rendered guest page, host dashboard and API). Storage is Upstash Redis via REST, email is Resend. It is not linked from the blog and is excluded from the sitemap. See `src/aszofo/README.md`.
