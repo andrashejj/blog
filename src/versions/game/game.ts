@@ -57,6 +57,8 @@ import {
   TOUCH,
   VAULT,
   VAULT_GAP,
+  VINES,
+  VINES_GAP,
   VOICES,
   type Voice,
   WOKEN,
@@ -871,7 +873,7 @@ export function createGame({
       award(what, 100);
       const met = [...fived.keys()].filter(({ room }) => room === what.room);
       synth.jingle([74 + met.length, 81 + met.length], 0.05);
-      if (what.room === "baubiber") {
+      if (what.name === "Dori") {
         show("hug", 0.8);
         p.vx = 0;
         love((p.x + x) / 2, p.y - 44, 7);
@@ -892,6 +894,14 @@ export function createGame({
           );
         synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.07);
         say(`All ${FRIENDS}. They're like family.`);
+      } else if (what.room === "baubiber") {
+        const family = met.filter(({ name }) => name !== "Dori").length;
+        const all = pose.onodys.length;
+        say(
+          family === all
+            ? "The whole Onody family. Dori's side."
+            : `High five, ${what.name}. ${family} of ${all} Onodys.`,
+        );
       } else if (what.room === "people")
         say(`High five, ${what.name}. ${met.length} of ${FRIENDS}.`);
       else say(what.name ? `High five, ${what.name}.` : "High five.");
@@ -1844,7 +1854,7 @@ export function createGame({
     if (clock - tried < 2) return;
     if (clock - entered < 1.4 && Math.abs(p.vx) > 30) return;
     if (typeof spot === "object" && spot) {
-      if (spot.room === "baubiber") say("Space to hug Dori.");
+      if ("name" in spot && spot.name === "Dori") say("Space to hug Dori.");
       else if (!fived.size) say("Space to high-five.");
     } else if (spot === "ball") say("Space to kick it.");
     else if (spot === "mount") say("Space to get on and ride with her.");
@@ -3103,6 +3113,11 @@ export function createGame({
       -1,
     );
     glass(hx - 2, hy - 7);
+    // Dori is the first in this room, so her family starts at one.
+    pose.onodys.forEach((person, i) => {
+      const stance = greet("baubiber", i + 1, pose.idle(t + i * 1.3));
+      named(person, left + VINES + i * VINES_GAP, stance);
+    });
   }
 
   function glass(x: number, y: number) {

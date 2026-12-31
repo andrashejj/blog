@@ -443,7 +443,7 @@ function aszofoFar(ctx: Ctx, rand: Rand) {
     }
   }
 }
-function aszofoNear(ctx: Ctx, rand: Rand) {
+function aszofoNear(ctx: Ctx, rand: Rand, width: number) {
   const y = FLOOR[1];
   // The press house: white walls, a small window and a lot of thatch.
   rect(ctx, "#fff6e8", 226, y - 36, 112, 36);
@@ -495,6 +495,44 @@ function aszofoNear(ctx: Ctx, rand: Rand) {
     arch(ctx, "#765044", "#1d1218", x, FLOOR[2], 21, 46);
     barrel(ctx, x - 9, FLOOR[2]);
   }
+  // Past the house, vines on posts and lights strung between them.
+  const span = 78;
+  for (let x = 394; x < width; x += span) {
+    rect(ctx, "#6b4a2f", x, y - 80, 3, 80);
+    for (let i = 0; i < span && x + i < width; i++) {
+      const sag = y - 78 + Math.sin((i / span) * Math.PI) * 9;
+      rect(ctx, "#4a2a3c", x + i, sag, 1, 1);
+      if (i % 13 === 6)
+        rect(ctx, i % 2 ? "#ff9a4a" : "#ffe07a", x + i - 1, sag + 1, 3, 4);
+    }
+  }
+  for (let i = 0; i < (width - 394) / 3; i++)
+    rect(
+      ctx,
+      i % 3 ? "#5f8a44" : "#8fae50",
+      394 + rand() * (width - 394),
+      y - 4 - rand() * 12,
+      4,
+      3,
+    );
+}
+/** Under Dori's family the hill is solid. Same vineyard, more cellar doors. */
+function aszofoFront(ctx: Ctx, width: number) {
+  const { theme } = ROOMS[roomAt("baubiber")];
+  const top = FLOOR[1] + SLAB;
+  const foot = FLOOR[2] + SLAB;
+  rect(ctx, "#4f7a45", ROOM, top, width - ROOM, foot - top);
+  for (let y = top + 4; y < foot; y += 7)
+    for (let x = ROOM + 5 + ((y * 5) % 9); x < width - 6; x += 11) {
+      rect(ctx, "#6f9a48", x, y, 6, 2);
+      rect(ctx, "#3a5c3a", x + 2, y + 2, 1, 2);
+    }
+  rect(ctx, "#6b4a2f", ROOM, top, 3, foot - top);
+  for (let x = ROOM + 44; x < width - 24; x += 62) {
+    arch(ctx, "#765044", "#1d1218", x, FLOOR[2], 21, 46);
+    barrel(ctx, x - 9, FLOOR[2]);
+  }
+  for (let x = ROOM; x < width; x += TILE) slab(ctx, x, FLOOR[2], theme);
 }
 /** In front of whoever's sitting at it. */
 export function lunchTable(ctx: Ctx, x: number) {
@@ -525,7 +563,7 @@ const painters: Record<RoomId, Painter & { over?: boolean }> = {
   },
   motif: { far: cities.singaporeDawn, near: cities.motifNear },
   wondr: { far: cities.singaporeNight, near: cityNear },
-  baubiber: { far: aszofoFar, near: aszofoNear },
+  baubiber: { far: aszofoFar, near: aszofoNear, front: aszofoFront },
   people: { far: places.eveningFar, near: places.eveningNear },
   paddock: { far: paddockFar, near: paddockNear, over: true },
   tamarin: { far: tamarinFar, near: tamarinNear, over: true },

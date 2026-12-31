@@ -96,7 +96,7 @@ const pixels = (rows: string[]) =>
         muted
         playsinline
         preload='none'
-        aria-label='Teaser: I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Budapest where I met Dori, my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to surfing with my son and my family on the beach in Mauritius. The next stop: who knows, but it&#39;s gonna be awesome'
+        aria-label='Teaser: I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Budapest where I met Dori, my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to Motif, Wondr, Baubiber, MCO, Flipp and Sunset Duckies all running at the same time, supercharged by AI agents, then surfing with my son and my family on the beach in Mauritius. The next stop: who knows, but it&#39;s gonna be awesome'
       ></video>
       <div class='captions' data-captions>
         {
@@ -1411,7 +1411,7 @@ const pixels = (rows: string[]) =>
 
   // The teaser runs first, then hands over to the title at its last hit. The
   // video plays on unseen so its closing chord can ring out.
-  const TITLE_AT = 72;
+  const TITLE_AT = 76;
   const teaser = $<HTMLVideoElement>("[data-teaser]");
   const unmute = $<HTMLButtonElement>("[data-unmute]");
   const teasing = () => box.classList.contains("teasing");
