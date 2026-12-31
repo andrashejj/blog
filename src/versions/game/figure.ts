@@ -275,6 +275,95 @@ export const fintech: Person[] = [
   },
 ];
 
+/** The Onodys, Dori's family: the parents, then Zsofi, Robi with Anett, and
+ *  Peti with Panni. */
+export const onodys: Person[] = [
+  {
+    name: "ZSOFI",
+    look: {
+      ...wife,
+      hair: "#b9a9a4",
+      shirt: "#c79bff",
+      shirtFar: "#8f68c4",
+      shorts: "#c79bff",
+      shortsFar: "#8f68c4",
+      skirt: "#c79bff",
+    },
+  },
+  {
+    name: "TAMAS",
+    look: {
+      skin: "#eab08a",
+      skinFar: "#b87c58",
+      hair: "#a9a6b0",
+      shirt: "#5b8cff",
+      shirtFar: "#3a5fc0",
+      shorts: "#4a4058",
+      shortsFar: "#342c40",
+    },
+  },
+  {
+    name: "ZSOFI",
+    look: {
+      ...wife,
+      hair: "#6a4228",
+      shirt: "#ffd23f",
+      shirtFar: "#c99a1e",
+      shorts: "#ffd23f",
+      shortsFar: "#c99a1e",
+      skirt: "#ffd23f",
+    },
+  },
+  {
+    name: "ROBI",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#5a3a22",
+      shirt: "#19b5a5",
+      shirtFar: "#0f7f7c",
+      shorts: "#2f3f8f",
+      shortsFar: "#1d2860",
+    },
+  },
+  {
+    name: "ANETT",
+    look: {
+      ...wife,
+      hair: "#c9a05a",
+      shirt: "#ff7a2b",
+      shirtFar: "#b8501a",
+      shorts: "#ff7a2b",
+      shortsFar: "#b8501a",
+      skirt: "#ff7a2b",
+    },
+  },
+  {
+    name: "PETI",
+    look: {
+      skin: "#f0b48a",
+      skinFar: "#bd7f58",
+      hair: "#6a4228",
+      shirt: "#fff6e0",
+      shirtFar: "#cdb8a8",
+      shorts: "#7a2a86",
+      shortsFar: "#531a5c",
+    },
+  },
+  {
+    name: "PANNI",
+    look: {
+      ...wife,
+      hair: "#4a2f24",
+      shirt: "#7bd13c",
+      shirtFar: "#549428",
+      shorts: "#7bd13c",
+      shortsFar: "#549428",
+      skirt: "#7bd13c",
+    },
+  },
+];
+
 /** On the beach in Mauritius. */
 export const islanders: Person[] = [
   {

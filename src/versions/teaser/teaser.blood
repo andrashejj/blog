@@ -1,6 +1,7 @@
 // Source of public/videos/versions/teaser-{wide,tall}.mp4, for github.com/anomalyco/bloodshot at be0aff7.
 // Fill the @…@ slots. wide: W 1920, TITLE 300, NAMEY 310. tall: W 850, TITLE 178, NAMEY 240.
 // The footage is the game captured frame by frame at 60 fps and scaled up five times. Render with --no-verify.
+// The "all in parallel" shot at 0:55 is added afterwards, by scripts/film-parallel.mjs.
 // Captions aren't in the film: the page draws them, from src/versions/captions.ts.
 /// Sixty Minutes teaser. Real gameplay, cut on a 120 bpm grid: every jump, strike and signature lands on a beat.
 /// Stage coordinates equal output pixels. Five of them make one game pixel.

@@ -1,5 +1,5 @@
 import type { RoomId } from "./chapters";
-import { bankers, fintech, islanders, people } from "./figure";
+import { bankers, fintech, islanders, onodys, people } from "./figure";
 
 // Everything you can do on the way that isn't a fight, a drink or a link. All
 // of it is optional: running straight past works too.
@@ -26,6 +26,9 @@ export const VAULT_GAP = 38;
 /** Avaloq, past the last deadline. */
 export const RACK = 306;
 export const RACK_GAP = 34;
+/** Dori's family at the press house, past the wine. */
+export const VINES = 412;
+export const VINES_GAP = 34;
 /** Mauritius, between the granola and my family. */
 export const SAND = 208;
 export const SAND_GAP = 34;
@@ -41,6 +44,7 @@ export const WIDTHS = {
   // Here the climb out comes after the last of them.
   avaloq: tiles(RACK + (fintech.length - 1) * RACK_GAP + 14 + TILE * 2),
   mco: tiles(CREW + MCO.length * CREW_GAP),
+  baubiber: tiles(VINES + onodys.length * VINES_GAP),
   tamarin: tiles(SHORE + 124),
 };
 
@@ -70,6 +74,12 @@ export const FIVES: Five[] = [
   ...line("motif", ["Mario"], 214, 0),
   ...line("wondr", [""], 242, 0),
   ...line("baubiber", ["Dori"], 258, 0),
+  ...line(
+    "baubiber",
+    onodys.map(({ name }) => proper(name)),
+    VINES,
+    VINES_GAP,
+  ),
   ...line(
     "tamarin",
     islanders.map(({ name }) => proper(name)),
@@ -195,7 +205,7 @@ const HELLO = [
 const AGAIN = ["YEAH! AGAIN!", "ONE MORE!", "HA! AGAIN!"];
 
 export const VOICES: Voice[] = [
-  ...FIVES.filter(({ room }) => room !== "wondr" && room !== "baubiber").map(
+  ...FIVES.filter(({ name }) => name && name !== "Dori").map(
     (what, i): Voice => ({
       room: what.room,
       x: what.x,

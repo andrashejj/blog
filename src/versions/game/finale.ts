@@ -50,7 +50,9 @@ export function createFinale(synth: Synth, beach: Scenery) {
       280,
     ),
     ...row(
-      [...pose.people, ...pose.islanders].map(({ look }) => look),
+      [...pose.people, ...pose.onodys, ...pose.islanders].map(
+        ({ look }) => look,
+      ),
       back[1],
       256,
     ),

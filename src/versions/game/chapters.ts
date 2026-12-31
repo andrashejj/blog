@@ -471,11 +471,14 @@ export const ROOMS: Room[] = [
     title: "Baubiber",
     place: "Aszófő, Hungary",
     text: "Our cottage needed a builder. That became Baubiber, with Fabian and Christina.",
-    map: ["............", "===..=======", "===========."],
+    map: wider(
+      ["............", "===..=======", "===========."],
+      WIDTHS.baubiber,
+    ),
     exit: { way: "right", row: 1 },
     route: [
       [4, 2, "up"],
-      [11, 1, "right"],
+      [WIDTHS.baubiber - 1, 1, "right"],
     ],
     theme: {
       face: "#6b4a2f",
