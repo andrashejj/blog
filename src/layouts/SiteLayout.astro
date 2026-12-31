@@ -156,6 +156,11 @@ const year = new Date().getFullYear();
               </a>
             </div>
           </div>
+          {Astro.url.pathname === '/' && (
+            <p class='mt-4 font-mono text-lg text-muted'>
+              The voices in the film are singers from <a href='https://zenodo.org/records/10200775' target='_blank' rel='noreferrer'>VocalSet</a> (Wilkins, Seetharaman, Wahl and Pardo, 2018), cut up and put to a new tune. <a href='https://creativecommons.org/licenses/by/4.0/' target='_blank' rel='noreferrer'>CC BY 4.0</a>.
+            </p>
+          )}
         </div>
         </div>
       </footer>

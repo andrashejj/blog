@@ -591,6 +591,14 @@ patch(
     echo: 0.5,
   },
 );
+// Two singers and what they sing. `voice.mjs` turns it into sound.
+const voices = { vocals: [], chops: [] };
+track("vocals", "vocals.wav", -19, 0, 0.55, machine);
+put("vocals", "duck", 3);
+put("vocals", "echo", 0.4);
+track("chops", "chops.wav", -25, 0, 0.4, machine);
+put("chops", "duck", 4);
+put("chops", "echo", 0.55);
 // Two players come back from the opening for the quiet parts.
 track("grand", "UprightPiano.sfz", -21, 0, 0.5, { ...machine, how: "tight" });
 put("grand", "echo", 0.25);
@@ -598,8 +606,8 @@ fade("grand", [
   [41.9, 1],
   [42, -3],
   [48, -3],
-  [61.9, 5],
-  [69, 5],
+  [61.9, 2],
+  [69, 2],
   [75.9, 0],
 ]);
 track("strings", "ViolinEnsSusVib.sfz", -24, -0.1, 0.7, {
@@ -698,6 +706,47 @@ function tune(name, from, notes, { vel = 104, up = 0, tie = 0.88 } = {}) {
     if (midi) key(name, t, long * STEP * tie, midi + up, vel);
     t += long * STEP;
   }
+}
+/** A sung line, as [sixteenths, key, vowel]. Without a vowel it stays on the last
+ *  one. `f5` and `f8` are low voices, `f4` is a high one. */
+function sing(from, notes, options = {}) {
+  const { singer = "f5", pan = 0, gain = 1, up = 0, into = "vocals" } = options;
+  let t = from;
+  let vowel = "a";
+  const sung = [];
+  for (const [long, midi, next] of notes) {
+    vowel = next ?? vowel;
+    const at = t + INTRO;
+    const pitch = midi + up;
+    if (midi)
+      sung.push({ at, long: long * STEP, key: pitch, from: 72, vowel, vel: 1 });
+    t += long * STEP;
+  }
+  // The last one stops in time to breathe.
+  sung.at(-1).long -= 0.09;
+  voices[into].push({
+    ...{ singer, pan, gain, notes: sung },
+    ...{ attack: 0.07, release: 0.2, glide: 0.09, vibrato: 0.28 },
+  });
+}
+/** The same line by three people, one in the middle and one on each side. */
+function sung(from, notes, gain = 1) {
+  sing(from, notes, { gain });
+  sing(from + 0.012, notes, { singer: "f8", pan: -0.7, gain: gain * 0.5 });
+  sing(from + 0.021, notes, { singer: "f4", pan: 0.7, gain: gain * 0.45 });
+}
+/** A voice cut into pieces. Digits pick notes of the chord, as in `runs`. */
+function chopped(from, to, low, bar, vowel = "a") {
+  bars(from, to, bar, (t, mark, i, chordName) => {
+    const midi = tones(chordName, low, 9)[Number(mark)];
+    const at = t + INTRO;
+    const vel = i % 4 ? 0.75 : 1;
+    voices.chops.push({
+      ...{ singer: "f4", pan: i % 2 ? 0.4 : -0.4, gain: 1 },
+      notes: [{ at, long: STEP * 0.7, key: midi, from: 72, vowel, vel }],
+      ...{ attack: 0.006, release: 0.06, glide: 0.02, vibrato: 0 },
+    });
+  });
 }
 /** Opens or closes a filter, as [time, octaves] points. */
 const filter = (name, points) => {
@@ -846,6 +895,9 @@ gated(8, 13);
 runs("pluck", 8, 13, 69, RIPPLE, 96);
 tune("lead", 8, [...SONG.Dm, ...SONG.Bb, ...PART.C], { vel: 98 });
 
+const CHOPS = "0..0..2...1.0.2.";
+chopped(8, 12.75, 67, CHOPS);
+
 // ====================================================== 0:13 robots, thesis
 
 // The drums step out, the machines keep blinking.
@@ -885,6 +937,17 @@ chord("strings", 16.5, 1.5, [69, 72], 74);
 chord("strings", 18, 1, [67, 76], 74);
 note("low-strings", 16.5, 1.5, 53, 76);
 note("low-strings", 18, 1, 48, 76);
+sing(
+  16.5,
+  [
+    [4, 72, "u"],
+    [2, 69],
+    [2, 67, "o"],
+    [4, 65],
+    [8, 67, "u"],
+  ],
+  { gain: 0.6 },
+);
 gasp(19, 0.9, 50, -8);
 
 // ==================================================== 0:19 a dinosaur sleeps
@@ -968,6 +1031,7 @@ filter("chords", [
   [30.9, 0.4],
 ]);
 tune("lead", 29, [...PART.Bb, ...PART.C], { vel: 88 });
+chopped(27, 31, 67, CHOPS, "o");
 build(30.25, 31, 0.6);
 
 // ============================================================ 0:31 it sinks
@@ -1067,6 +1131,7 @@ bars(42, 48, "x..x..x...x..x..", (t, _, i, chordName) =>
   keys("grand", t, 0.3, VOICED[chordName].slice(1, 5), i % 16 ? 92 : 102),
 );
 runs("pluck", 42, 48, 69, RIPPLE, 92);
+chopped(45, 47.75, 67, CHOPS);
 tune("lead", 45, [...SONG.Bb, ...PART.C], { vel: 88 });
 
 // ============================================================ 0:48 signed
@@ -1097,6 +1162,22 @@ filter("chords", [
 gated(50, 55);
 runs("pluck", 50, 55, 69, RIPPLE, 96);
 tune("lead", 50, [...PART.Bb, ...PART.C, ...SONG.F, ...PART.C], { vel: 110 });
+sung(
+  50,
+  [
+    [4, 65, "o"],
+    [4, 69, "a"],
+    [4, 67],
+    [4, 72],
+    [6, 72, "a"],
+    [2, 69, "o"],
+    [4, 67],
+    [4, 65],
+    [4, 67, "a"],
+    [4, 72],
+  ],
+  0.85,
+);
 build(54.5, 55, 0.6);
 
 // ======================================================= 0:55 all at the same time
@@ -1112,6 +1193,7 @@ lush("warm", 56, 59);
 tops(56, 59, BUSY, 0.85);
 clap(56.5, 58.75, "x.......");
 build(56.25, 57, 0.8);
+chopped(56, 61.75, 67, CHOPS);
 // Supercharged.
 hit(57, { root: 22, big: 1 });
 lush("chords", 57, 59, { vel: 110 });
@@ -1164,6 +1246,40 @@ for (const [t, long, high, low] of [
   chord("strings", t, long, high, 70 + (t - 62) * 6);
   note("low-strings", t, long, low, 80);
 }
+// She carries it from here, first alone and then with company.
+sing(62, [
+  [6, 72, "u"],
+  [2, 69, "o"],
+  [4, 67],
+  [4, 65, "u"],
+]);
+sing(64, [
+  [6, 67, "o"],
+  [2, 64],
+  [4, 67, "a"],
+  [4, 72],
+]);
+const higher = [
+  [4, 65, "o"],
+  [4, 69, "a"],
+  [4, 65, "o"],
+  [4, 69, "a"],
+  [4, 67],
+  [3, 72],
+];
+sung(66, higher);
+sing(
+  66,
+  [
+    [4, 69, "o"],
+    [4, 72, "a"],
+    [4, 69, "o"],
+    [4, 74, "a"],
+    [4, 72],
+    [3, 76],
+  ],
+  { singer: "f4", pan: 0.35, gain: 0.45 },
+);
 choir(64, 1.9, [60, 67, 72], 0.4, 400);
 choir(66, 0.95, [62, 65, 69], 0.5, 200);
 choir(67, 0.95, [62, 65, 74], 0.55, 200);
@@ -1212,6 +1328,25 @@ tune("lead", 75, [
   [2, 85],
   [2, 88],
 ]);
+const SUNG = [
+  [6, 69, "a"],
+  [2, 67, "o"],
+  [4, 65],
+  [4, 67],
+  [6, 65, "a"],
+  [2, 67, "o"],
+  [4, 69, "a"],
+  [4, 72],
+  [4, 72],
+  [4, 69, "o"],
+  [4, 67, "a"],
+  [4, 72],
+  [2, 69],
+  [2, 73],
+  [2, 76],
+];
+sung(69, SUNG);
+chopped(69, 75.5, 72, CHOPS);
 choir(69, 1.95, [62, 69, 74], 0.45, 60);
 choir(71, 1.95, [62, 69, 74], 0.45, 60);
 choir(73, 0.95, [65, 72, 77], 0.5, 60);
@@ -1224,6 +1359,9 @@ riser(73, 75.75, -3);
 // ================================================================== 1:16 title
 
 // It lands in major, and rings.
+sung(76, [[19, 69, "a"]]);
+sing(76, [[19, 74, "a"]], { singer: "f4", pan: 0.4, gain: 0.5 });
+sing(76, [[19, 66, "o"]], { singer: "f8", pan: -0.4, gain: 0.5 });
 hit(76, { big: 1.4 });
 boom(76, 26, 1.1, 2400);
 filter("chords", [
@@ -1244,15 +1382,15 @@ choir(76, 2.4, [62, 66, 69, 74], 0.7, 60);
 
 // The plug: everything stops at -4, tails too, and comes back with the title.
 for (const [t, db] of [
-  [-16, -2],
-  [-12.05, -2],
-  [-12, 0],
-  [-4.03, 0.5],
+  [-16, -0.7],
+  [-12.05, -0.7],
+  [-12, 1.2],
+  [-4.03, 1.7],
   [-3.97, -60],
   [-3.62, -60],
   [-3.6, 0],
-  [-3.04, 0],
-  [-3, 1],
+  [-3.04, 0.6],
+  [-3, 1.7],
   [0, 0],
   [75.74, 0.5],
   [75.79, -40],
@@ -1272,8 +1410,8 @@ function write() {
   ];
   for (const [name, t] of Object.entries(tracks)) {
     if (!t.lines.length || name === "master-bus") continue;
-    const map =
-      t.instrument === "drums.sfz" ? `${out}/drums.sfz` : t.instrument;
+    const ours = /^drums\.sfz$|\.wav$/.test(t.instrument);
+    const map = ours ? `${out}/${t.instrument}` : t.instrument;
     lines.push(
       ["track", name, map, t.level, t.pan, t.send, t.how, t.cents, t.by].join(
         "|",
@@ -1282,6 +1420,11 @@ function write() {
     );
   }
   lines.push(...tracks["master-bus"].lines);
+  const seconds = END + INTRO;
+  writeFileSync(
+    `${out}/voices.json`,
+    JSON.stringify({ seconds, tracks: voices }),
+  );
   writeFileSync(`${out}/score.txt`, `${lines.join("\n")}\n`);
 }
 write();

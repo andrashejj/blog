@@ -4,6 +4,8 @@
 
 The recordings are [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), branch `SFZ`. They run to a few gigabytes, so they stay out of this repo.
 
+The voices are held notes from [VocalSet](https://zenodo.org/records/10200775) (Wilkins, Seetharaman, Wahl and Pardo, 2018), which is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `voice.mjs` cuts them up and sings the tune with them. The licence asks for a credit and a note that they were changed: the homepage has both in its footer, and a film shared anywhere else needs them too.
+
 ## Render it again
 
 You need Clang 16 or newer. In an empty folder, with `$BLOG` pointing here:
@@ -19,6 +21,7 @@ echo 'Workspace { toolchain: "0.0.23", members: ["pkg/audio", "render"] }' > des
 (cd desk && ../bloodshot/.toolchain/blood-*/bin/blood build render.main -o play --release)
 
 node "$BLOG/scripts/film-score/score.mjs" score
+node "$BLOG/scripts/film-score/voice.mjs" <VocalSet> score   # the unzipped download, 2.5 GB
 desk/play score/score.txt vsco score/score.wav   # a minute and a half
 
 node "$BLOG/scripts/film-michael.mjs" <ffmpeg> "$PWD/public/videos/versions" "$PWD/moved"   # Michael to Avaloq

@@ -4,7 +4,7 @@
 ///
 ///   length|seconds            loudness|LUFS|ceiling dBTP
 ///   track|name|instrument|LUFS|pan|reverb send|how|cents    an .sfz file, `synth`, `patch` or
-///                             `drums`. With `by` as how, LUFS is a plain gain in dB instead
+///                             `drums`, or a .wav as long as the film. With `by` as how, LUFS is a plain gain in dB instead
 ///   note|start|seconds|key|velocity|gain dB
 ///   level|time|dB             the track's fader, straight lines between points
 ///   patch|...                 the sound of a `patch` track, see `electro.blood`
@@ -190,6 +190,14 @@ fn play(track: Track, bank: audio.SfzBank, frames: u64) -> audio.Buffer needs { 
     out
 }
 
+/// A track that's already sound, from the start of the film: the voices.
+fn recording(track: Track, frames: u64) -> audio.Buffer needs { std.sys.Fs } fails { std.sys.IoError, audio.Error } {
+    let wav = audio.decode_wav(std.sys.Fs.read(track.instrument)?.view_of())?
+    let out = audio.Buffer.silent(RATE, frames)
+    for i in 0u64..std.num.min(out.samples.len(), wav.samples.len()) { out.samples[i] = wav.samples[i] }
+    out
+}
+
 fn synth(track: Track, seconds: f64) -> audio.Buffer fails { std.Malformed } {
     let score = audio.Score.new(audio.Groove.straight(120.0), audio.Key.d_minor(), ns(seconds))
     for cue in track.cues {
@@ -313,7 +321,7 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
         let hall: Vec<f32> = Vec.filled(frames * 2u64, 0.0f32)
         let back: Vec<f32> = Vec.filled(frames * 2u64, 0.0f32)
         for track in tracks {
-            let part = if track.instrument == "synth" { synth(track, seconds)? } else if track.instrument == "patch" { electric(track, track.patch[0], frames) } else if track.instrument == "drums" { machine(track, frames)? } else { play(track, load(track, args[1])?, frames) }
+            let part = if track.instrument == "synth" { synth(track, seconds)? } else if track.instrument == "patch" { electric(track, track.patch[0], frames) } else if track.instrument == "drums" { machine(track, frames)? } else if track.instrument.ends_with(".wav") { recording(track, frames)? } else { play(track, load(track, args[1])?, frames) }
             let was = audio.measure_lufs(part.samples.view_of(), RATE)
             let lift = if track.by { track.lufs } else if was.integrated_lufs > -90.0f32 { track.lufs - was.integrated_lufs } else { 0.0f32 }
             ride(mut part.samples, track.fader, lift.to_f64())
