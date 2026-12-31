@@ -1,22 +1,22 @@
 // Puts the opening in front of the film and the score under all of it.
 //
-//   node scripts/film-intro.mjs <ffmpeg> <films> <cut films> <score.wav> <Jacquard24.ttf> <out> [--shot]
+//   node scripts/film-intro.mjs <ffmpeg> <films> <shot films> <score.wav> <Jacquard24.ttf> <out> [--shot]
 //
 // The films are the ones from before the opening, at commit 2effba5, after
-// `film-michael.mjs` has been over them. The cut films are what
-// `film-cuts.mjs` then makes of those. The score comes from scripts/film-score. The font is Jacquard 24 from Google
+// `film-michael.mjs` has been over them. The shot films are what
+// `film-camera.mjs` then makes of those. The score comes from scripts/film-score. The font is Jacquard 24 from Google
 // Fonts. With --shot it stops after the opening itself.
 //
 // Sixteen seconds at 120 beats a minute: his name in the dark, three cards with
-// four glimpses of the film after each, a rush of pictures, a second of nothing,
+// a glimpse of the film after each, a few pictures, a second of nothing,
 // and then the title.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const [ffmpeg, old, cuts, score, jacquard, out, only] = process.argv.slice(2);
+const [ffmpeg, old, shots, score, jacquard, out, only] = process.argv.slice(2);
 if (!out)
   throw new Error(
-    "Usage: film-intro.mjs <ffmpeg> <old> <cuts> <score> <font> <out>",
+    "Usage: film-intro.mjs <ffmpeg> <old> <shots> <score> <font> <out>",
   );
 mkdirSync(out, { recursive: true });
 
@@ -127,30 +127,14 @@ function footage(from, long) {
  *  camera sees at twice the size, `pan` how far it drifts. The later ones are
  *  the whole picture. `colour` is how much of its own colour it has. */
 const glimpses = [
-  { at: 5, from: 27, x: 170, y: 88, pan: 14, colour: 0 },
-  { at: 5.25, from: 13.7, x: 110, y: 96, pan: -10, colour: 0 },
-  { at: 5.5, from: 37.8, x: 245, y: 92, pan: 10, colour: 0 },
-  { at: 5.75, from: 36, x: 100, y: 86, pan: -8, colour: 0 },
-  { at: 7, from: 20.2, x: 150, y: 92, pan: 12, colour: 0 },
-  { at: 7.25, from: 22, x: 130, y: 90, pan: -8, colour: 0 },
-  { at: 7.5, from: 24.2, x: 150, y: 78, pan: 0, colour: 0 },
-  { at: 7.75, from: 25.2, x: 140, y: 92, pan: 10, colour: 0 },
-  { at: 9, from: 30.2, x: 90, y: 94, pan: -10, colour: 0 },
-  { at: 9.25, from: 31.2, x: 96, y: 96, pan: -8, colour: 0 },
-  { at: 9.5, from: 31.7, x: 98, y: 100, pan: -6, colour: 0 },
-  { at: 9.75, from: 33.2, x: 60, y: 96, pan: 8, colour: 0 },
-  { at: 10, from: 39.6, x: 262, y: 92, pan: 8, colour: 0.25 },
-  { at: 10.25, from: 17.4, x: 160, y: 88, pan: -6, colour: 0.35 },
-  { at: 10.5, from: 9.6, x: 120, y: 88, pan: 8, colour: 0.45 },
-  { at: 10.75, from: 59.6, x: 190, y: 88, pan: -8, colour: 0.55 },
-  { at: 11, from: 45.7, x: 326, y: 84, pan: 6, colour: 0.65 },
-  { at: 11.25, from: 49, x: 204, y: 90, pan: -6, colour: 0.75 },
-  { at: 11.5, from: 58, colour: 0.9 },
-  { at: 11.75, from: 73.7, colour: 1 },
-].map((shot) => ({
-  ...{ ...shot, long: 0.25 },
-  frames: footage(shot.from, 0.25),
-}));
+  { at: 5, long: 1, from: 27, x: 170, y: 88, pan: 26, colour: 0 },
+  { at: 7, long: 1, from: 24.5, x: 150, y: 90, pan: 22, colour: 0 },
+  { at: 9, long: 1, from: 31.5, x: 90, y: 96, pan: -14, colour: 0 },
+  { at: 10, long: 0.5, from: 39.6, x: 262, y: 92, pan: 12, colour: 0.35 },
+  { at: 10.5, long: 0.5, from: 17.4, x: 150, y: 84, pan: -10, colour: 0.5 },
+  { at: 11, long: 0.5, from: 9.6, colour: 0.7 },
+  { at: 11.5, long: 0.5, from: 73.5, colour: 1 },
+].map((shot) => ({ ...shot, frames: footage(shot.from, shot.long) }));
 
 const TONES = [
   "#0b0618",
@@ -476,7 +460,7 @@ for (const { name, w, h, fps, crf } of only ? films.slice(1, 2) : films) {
   if (only) break;
   // The rest of the film goes in as it is, so it doesn't lose anything.
   const list = `${out}/${name}.txt`;
-  writeFileSync(list, `file '${opening}'\nfile '${cuts}/${name}.mp4'\n`);
+  writeFileSync(list, `file '${opening}'\nfile '${shots}/${name}.mp4'\n`);
   run([
     ...["-f", "concat", "-safe", "0", "-i", list, "-i", score],
     ...["-map", "0:v", "-map", "1:a", "-c:v", "copy"],
