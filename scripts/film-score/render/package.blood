@@ -1,5 +1,5 @@
 /// Plays the film's score: real orchestra samples through the `audio` sampler, plus its trailer
-/// drums, horns, risers and choir.
+/// drums, horns, risers and choir, and the synths and drum machine in `electro.blood`.
 Package {
     name: "render"
     caps: [.Fs, .Env, .Stdio]

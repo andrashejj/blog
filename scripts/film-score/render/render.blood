@@ -3,9 +3,17 @@
 /// The score is one event per line, fields split by `|` (written by `score.mjs`):
 ///
 ///   length|seconds            loudness|LUFS|ceiling dBTP
-///   track|name|instrument|LUFS|pan|reverb send|how|cents    an .sfz file, or `synth`
+///   track|name|instrument|LUFS|pan|reverb send|how|cents    an .sfz file, `synth`, `patch` or
+///                             `drums`. With `by` as how, LUFS is a plain gain in dB instead
 ///   note|start|seconds|key|velocity|gain dB
 ///   level|time|dB             the track's fader, straight lines between points
+///   patch|...                 the sound of a `patch` track, see `electro.blood`
+///   filter|time|octaves       opens or closes its filter
+///   bend|time|semitones       bends its pitch
+///   drum|start|sound|velocity|pan     kick, clap, snare, hat, open, crash or zap
+///   duck|dB                   how far the track gets out of the way of a kick
+///   echo|send                 how much of it goes to the echo
+///   kick|time                 when to get out of the way (before the first track)
 ///   boom, braam, riser, swell, voice, bass, kick, hat       for `synth` tracks
 ///   master|time|dB            the fader over everything, reverb included
 ///
@@ -36,6 +44,13 @@ struct Track {
     notes: Vec<Note>
     fader: Vec<Point>
     cues: Vec<Vec<str>>
+    patch: Vec<Patch>
+    filter: Vec<Point>
+    bend: Vec<Point>
+    duck: f64
+    echo: f32
+    /// The level is a gain, not a loudness to reach.
+    by: bool
 }
 
 fn num(fields: Vec<str>, i: u64) -> f64 fails { std.Malformed } { std.num.parse_f64(fields[i])? }
@@ -234,6 +249,7 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
         let ceiling: f32 = -1.5
         let tracks: Vec<Track> = []
         let master: Vec<Point> = []
+        let kicks: Vec<f64> = []
         for line in std.sys.Fs.read_text(args[0])?.lines() {
             if line.is_empty() { continue }
             let f = line.split("|")
@@ -246,6 +262,18 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
                 ceiling = small(f, 2u64)?
             } else if kind == "master" {
                 master.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
+            } else if kind == "kick" && last == 0u64 {
+                kicks.push(num(f, 1u64)?)
+            } else if kind == "patch" {
+                tracks[last - 1u64].patch.push(patch(f)?)
+            } else if kind == "filter" {
+                tracks[last - 1u64].filter.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
+            } else if kind == "bend" {
+                tracks[last - 1u64].bend.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
+            } else if kind == "duck" {
+                tracks[last - 1u64].duck = num(f, 1u64)?
+            } else if kind == "echo" {
+                tracks[last - 1u64].echo = small(f, 1u64)?
             } else if kind == "track" {
                 tracks.push(Track {
                     name: f[1].clone()
@@ -258,6 +286,12 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
                     notes: []
                     fader: []
                     cues: []
+                    patch: []
+                    filter: []
+                    bend: []
+                    duck: 0.0
+                    echo: 0.0
+                    by: f[8] == "by"
                 })
             } else if kind == "note" {
                 tracks[last - 1u64].notes.push(Note {
@@ -277,11 +311,13 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
         let frames = frame(seconds)
         let mix = audio.Buffer.silent(RATE, frames)
         let hall: Vec<f32> = Vec.filled(frames * 2u64, 0.0f32)
+        let back: Vec<f32> = Vec.filled(frames * 2u64, 0.0f32)
         for track in tracks {
-            let part = if track.instrument == "synth" { synth(track, seconds)? } else { play(track, load(track, args[1])?, frames) }
+            let part = if track.instrument == "synth" { synth(track, seconds)? } else if track.instrument == "patch" { electric(track, track.patch[0], frames) } else if track.instrument == "drums" { machine(track, frames)? } else { play(track, load(track, args[1])?, frames) }
             let was = audio.measure_lufs(part.samples.view_of(), RATE)
-            let lift = if was.integrated_lufs > -90.0f32 { track.lufs - was.integrated_lufs } else { 0.0f32 }
+            let lift = if track.by { track.lufs } else if was.integrated_lufs > -90.0f32 { track.lufs - was.integrated_lufs } else { 0.0f32 }
             ride(mut part.samples, track.fader, lift.to_f64())
+            if track.duck > 0.0 { pump(mut part.samples, kicks, track.duck) }
             say("${track.name}: ${was.integrated_lufs} LUFS as recorded, moved ${lift} dB")
             // Balance, not a pan: the recordings already have their own width.
             let l = if track.pan > 0.0f32 { 1.0f32 - track.pan } else { 1.0f32 }
@@ -295,9 +331,23 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
                 mix.samples[i * 2u64 + 1u64] = mix.samples[i * 2u64 + 1u64] + b
                 hall[i * 2u64] = hall[i * 2u64] + a * track.send
                 hall[i * 2u64 + 1u64] = hall[i * 2u64 + 1u64] + b * track.send
+                back[i * 2u64] = back[i * 2u64] + a * track.echo
+                back[i * 2u64 + 1u64] = back[i * 2u64 + 1u64] + b * track.echo
             }
             if args.len() > 3u64 { std.sys.Fs.write("${args[3]}/${track.name}.wav", audio.encode_wav_f32(part)?)? }
         }
+
+        // Three sixteenths, from side to side, and a little of it in the hall.
+        let echo = audio.PingPongDelay.new(375.0, 0.45)
+        for i in 0u64..frames {
+            let (a, b) = echo.step(back[i * 2u64], back[i * 2u64 + 1u64])
+            back[i * 2u64] = a
+            back[i * 2u64 + 1u64] = b
+            hall[i * 2u64] = hall[i * 2u64] + a * 0.2f32
+            hall[i * 2u64 + 1u64] = hall[i * 2u64 + 1u64] + b * 0.2f32
+        }
+        pump(mut back, kicks, 5.0)
+        for i in 0u64..(frames * 2u64) { mix.samples[i] = mix.samples[i] + back[i] }
 
         let space = audio.HouseholderFdnReverb.new(2.3, 26.0, 0.5)
         space.set_size(1.15)

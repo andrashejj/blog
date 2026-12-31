@@ -2,8 +2,8 @@
 //
 //   node scripts/film-intro.mjs <ffmpeg> <old films> <score.wav> <Jacquard24.ttf> <out> [--shot]
 //
-// The old films are the ones from before the opening, at commit 2effba5. The
-// score comes from scripts/film-score. The font is Jacquard 24 from Google
+// The old films are the ones from before the opening, at commit 2effba5,
+// after `film-michael.mjs` has been over them. The score comes from scripts/film-score. The font is Jacquard 24 from Google
 // Fonts. With --shot it stops after the opening itself.
 //
 // Sixteen seconds at 120 beats a minute: his name in the dark, three cards with

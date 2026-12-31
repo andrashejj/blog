@@ -426,7 +426,8 @@ export const surf: Tune = {
   drums: "k.hhS.h.k.hhS.hh",
 };
 
-const KEY = "andras-versions-sound";
+// The name changed with the music: whoever muted the old tune gets to hear this.
+const KEY = "andras-film-sound";
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 export class Synth {

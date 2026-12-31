@@ -119,6 +119,7 @@ const pixels = (rows: string[]) =>
           <a href='#about'>Explore</a>
         </p>
       </div>
+      <button type='button' class='aloud' data-aloud>Play with sound</button>
       <p class='reel chips' data-reel>
         <button type='button' data-restart>
           <svg viewBox={`0 0 ${icons.restart[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.restart)} /></svg>
@@ -513,6 +514,51 @@ const pixels = (rows: string[]) =>
   }
   .game:not(.teasing) :is(video, .reel, .captions) {
     display: none;
+  }
+  /* The browser wants a click before it plays anything out loud. Until then
+     the beach is there, not a black box. */
+  .aloud {
+    position: absolute;
+    inset: 46% 0 0;
+    width: fit-content;
+    height: fit-content;
+    margin: auto;
+    padding: 0.35em 0.8em 0.4em;
+    background: #ffd23f;
+    box-shadow:
+      inset -4px -4px 0 #e4860c,
+      inset 4px 4px 0 #fff0a8;
+    font: 400 clamp(2rem, 4vw, 3.4rem) / 1 var(--font-display);
+    color: #1a0d14;
+    white-space: nowrap;
+    animation: beckon 1s steps(2) infinite;
+  }
+  .aloud:hover {
+    background: #fff4d6;
+  }
+  .game:not(.waiting) .aloud {
+    display: none;
+  }
+  .waiting video {
+    visibility: hidden;
+  }
+  .waiting .reel :is([data-restart], [data-unmute]) {
+    display: none;
+  }
+  .narrow.waiting canvas {
+    visibility: visible;
+  }
+  .chips .hushed {
+    background: #ffd23f;
+    color: #1a0d14;
+  }
+  .chips .hushed svg {
+    fill: #1a0d14;
+  }
+  @keyframes beckon {
+    50% {
+      transform: translateY(-6px);
+    }
   }
   .reel {
     position: absolute;
@@ -1428,6 +1474,7 @@ const pixels = (rows: string[]) =>
   function reveal(landed: boolean) {
     if (!teasing()) return;
     const refocus = box.contains(document.activeElement);
+    hush(false);
     box.classList.remove("teasing");
     box.classList.toggle("revealed", landed);
     if (!landed || teaser.muted) release();
@@ -1448,7 +1495,7 @@ const pixels = (rows: string[]) =>
   $("[data-skip]").addEventListener("click", () => reveal(false));
   $("[data-restart]").addEventListener("click", () => {
     if (silenced) {
-      silenced = false;
+      hush(false);
       teaser.muted = false;
       label(unmute, true, "Mute", "Sound");
     }
@@ -1456,7 +1503,7 @@ const pixels = (rows: string[]) =>
     teaser.play().catch(giveUp);
   });
   unmute.addEventListener("click", () => {
-    silenced = false;
+    hush(false);
     teaser.muted = !teaser.muted;
     synth.remember(!teaser.muted);
     showSound();
@@ -1467,20 +1514,58 @@ const pixels = (rows: string[]) =>
 
   /** The browser wouldn't play it out loud before the first click or key. */
   let silenced = false;
+  /** So it hasn't started yet, and asks for one. */
+  let waiting = false;
+  let patience: ReturnType<typeof setTimeout> | undefined;
+  function hush(blocked: boolean) {
+    silenced = waiting = blocked;
+    clearTimeout(patience);
+    box.classList.toggle("waiting", waiting);
+    unmute.classList.toggle("hushed", silenced);
+    if (!blocked) return;
+    teaser.pause();
+    teaser.muted = true;
+    label(unmute, false, "Mute", "Play with sound");
+    patience = setTimeout(quietly, 8000);
+  }
+  /** Nobody pressed anything, so it starts without. */
+  function quietly() {
+    if (!onScreen || document.hidden) {
+      patience = setTimeout(quietly, 2000);
+      return;
+    }
+    waiting = false;
+    box.classList.remove("waiting");
+    teaser.play().catch(giveUp);
+    hurry();
+  }
   function loud(event: Event) {
     if (!silenced || !teasing()) return;
     // These buttons have their own idea of what happens next.
-    if ((event.target as Element).closest?.("button, a")) return;
-    silenced = false;
+    if ((event.target as Element).closest?.("button:not([data-aloud]), a")) return;
+    // Space would scroll the film away just as it starts.
+    if ((event as KeyboardEvent).key === " ") event.preventDefault();
+    hush(false);
     teaser.muted = false;
-    if (teaser.currentTime < 6) teaser.currentTime = 0;
+    if (teaser.currentTime < OPENING) teaser.currentTime = 0;
     label(unmute, true, "Mute", "Sound");
-    teaser.play().catch(() => {
-      teaser.muted = true;
-      silenced = true;
-      label(unmute, false, "Mute", "Sound");
-      teaser.play().catch(giveUp);
+    // Some keys don't count as asking for it.
+    start();
+    hurry();
+  }
+  /** Out loud if the browser lets us. */
+  function start() {
+    teaser.play().catch((error) => {
+      const blocked = (error as Error).name === "NotAllowedError";
+      if (!blocked || teaser.muted) return giveUp(error);
+      hush(true);
     });
+  }
+  // A slow connection gets the title instead of a black box.
+  function hurry() {
+    setTimeout(() => {
+      if (teasing() && !waiting && teaser.currentTime === 0) reveal(false);
+    }, 8000);
   }
   addEventListener("click", loud);
   addEventListener("keydown", loud);
@@ -1495,7 +1580,7 @@ const pixels = (rows: string[]) =>
     const at = teaser.currentTime;
     teaser.src = film();
     teaser.currentTime = at;
-    teaser.play().catch(giveUp);
+    if (!waiting) start();
   }
   // Swapping films also cuts off the first one's play(), which is fine.
   const giveUp = (error: unknown) => {
@@ -1512,28 +1597,19 @@ const pixels = (rows: string[]) =>
       .connection?.saveData;
     if (reduced || saver || location.hash || asked()) return reveal(false);
     // Out loud, unless you turned that off last time.
-    roll(!synth.on, true);
-    // A slow connection gets the title instead of a black box.
-    setTimeout(() => {
-      if (teasing() && teaser.currentTime === 0) reveal(false);
-    }, 8000);
+    roll(!synth.on);
+    hurry();
   }
-  function roll(muted: boolean, unasked = false) {
+  function roll(muted: boolean) {
+    teaser.preload = "auto";
     teaser.src = film();
     // Safari only autoplays when the property is set, not just the attribute.
     teaser.muted = muted;
     label(unmute, !muted, "Mute", "Sound");
     box.classList.remove("revealed");
     box.classList.add("teasing");
-    silenced = false;
-    teaser.play().catch((error) => {
-      if (!unasked || muted || (error as Error).name !== "NotAllowedError")
-        return giveUp(error);
-      silenced = true;
-      teaser.muted = true;
-      label(unmute, false, "Mute", "Sound");
-      teaser.play().catch(giveUp);
-    });
+    hush(false);
+    start();
     watch();
   }
   // Asked for, so with sound. Browsers skip the film for all sorts of reasons
@@ -1863,7 +1939,7 @@ const pixels = (rows: string[]) =>
   const idleCheck = () => {
     const live = onScreen && !document.hidden;
     if (teasing()) {
-      if (live) teaser.play().catch(giveUp);
+      if (live && !waiting) start();
       else teaser.pause();
     } else if (!live) teaser.pause();
     // Nobody wants a camera left on behind their back.
