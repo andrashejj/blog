@@ -98,7 +98,7 @@ const VT = new URL("../public/fonts/VT323-Regular.ttf", import.meta.url)
   .pathname;
 const name = words("Andras Hejj", jacquard, 72);
 const presents = words("presents", VT, 32);
-const title = [words("My life", jacquard, 96), words("so far", jacquard, 96)];
+const title = [words("This is", jacquard, 96), words("who I am", jacquard, 96)];
 const cards = [
   { at: 4, lines: ["20 years", "of building."] },
   { at: 6, lines: ["One bank,", "extinct."] },

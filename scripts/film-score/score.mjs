@@ -441,7 +441,7 @@ put("hits", "boom", time(-3.6), 28, 0.55, 240);
 put("hits", "boom", time(-3.32), 26, 0.4, 200);
 note("bass-drum", -3.6, 0.5, DRUM.bass, 46);
 
-// "My life so far."
+// "This is who I am."
 slam(-3, { root: 26, big: 1.3, gong: true });
 boom(-3, 24, 1.2, 2200);
 braam(-3, 2.6, 26, 1.1, 60, 0);
