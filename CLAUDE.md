@@ -58,7 +58,7 @@ One theme everywhere: the game's dusk. Colours and type are tokens in `src/style
 
 ### The film
 
-The homepage teaser is `public/videos/versions/`: two sizes for the page and one to share, with the captions burned in. Captions on the page are in `src/versions/captions.ts`. `scripts/film-intro.mjs` draws the 16-second opening and joins picture and sound, `scripts/film-score/` is the score (warm melodic trance with sampled singers, who are credited in the homepage footer) and how to render it, `scripts/film-michael.mjs` moved Michael from the friends to Avaloq in the footage, and `scripts/film-parallel.mjs` made the six-strip shot.
+The homepage teaser is `public/videos/versions/`: two sizes for the page and one to share, with the captions burned in. Captions on the page are in `src/versions/captions.ts`. `scripts/film-intro.mjs` draws the 16-second opening and joins picture and sound, `scripts/film-score/` is the score (melodic house around a CC BY vocal by Snowflake, who is credited in the homepage footer) and how to render it, `scripts/film-cuts.mjs` cuts the film fast (its shot list says where the camera looks and when) and draws the captions into the one to share, `scripts/film-michael.mjs` moved Michael from the friends to Avaloq in the footage, and `scripts/film-parallel.mjs` made the six-strip shot.
 
 ### Aszófő booking pages
 

@@ -1,5 +1,5 @@
 // The film's score, written out note by note. Prints the event list that
-// `render/render.blood` plays, and the lines `voice.mjs` sings.
+// `render/render.blood` plays, and says which of her lines `vocal.mjs` puts where.
 //
 //   node scripts/film-score/score.mjs <out folder>
 //
@@ -103,15 +103,12 @@ function choir(t, long, keys, vel = 0.7, attack = 160) {
 // --------------------------------------------------------------- harmony
 
 const CHORD = {
-  Dm: [2, 5, 9],
-  Bb: [10, 2, 5],
-  F: [5, 9, 0],
+  Am: [9, 0, 4],
+  // The bass has the F. Up here it would only get in her way.
+  F: [9, 0, 7],
   C: [0, 4, 7],
-  Gm: [7, 10, 2],
-  // F with its third at the bottom.
-  Fa: [5, 9, 0],
 };
-const BASS = { Dm: 38, Bb: 34, F: 29, C: 36, Gm: 31, Fa: 33 };
+const BASS = { Am: 33, F: 29, C: 36 };
 /** The chord's notes from `low` upwards, as many as asked for. */
 function tones(name, low, count) {
   const found = [];
@@ -122,55 +119,51 @@ function tones(name, low, count) {
 
 /** [from, chord], to the end of the last one. */
 const harmony = [
-  [-16, "Dm"],
-  [-10, "Bb"],
-  [-8, "Gm"],
-  [-6, "C"],
-  [-3, "Dm"],
-  [0, "Bb"],
-  [2, "Fa"],
-  [4, "Gm"],
-  [6, "C"],
-  [8, "Bb"],
-  [10, "Fa"],
-  [12, "C"],
-  [13, "Dm"],
-  [15, "C"],
-  [16.5, "Bb"],
-  [18.5, "C"],
-  [19, "Dm"],
-  [26, "Bb"],
-  [28, "Fa"],
-  [30, "C"],
-  [31, "Dm"],
-  [34, "Bb"],
-  [35, "C"],
-  [36, "Dm"],
-  [36.5, "C"],
-  [37, "Dm"],
-  [39, "Bb"],
-  [41, "C"],
-  [42, "F"],
-  [44, "Gm"],
-  [46, "Bb"],
-  [48, "C"],
-  [49.66, "Bb"],
-  [52, "Fa"],
-  [54, "C"],
-  [55, "Dm"],
-  [57, "Bb"],
-  [58, "C"],
-  [59, "Fa"],
-  [61, "C"],
-  [62, "Bb"],
-  [64, "Fa"],
-  [66, "Gm"],
-  [68, "C"],
-  [69, "Bb"],
-  [71, "Fa"],
-  [73, "Gm"],
-  [75, "C"],
-  [76, "F"],
+  [-16, "Am"],
+  [-12, "F"],
+  [-8, "Am"],
+  [-4, "F"],
+  [-2, "C"],
+  [0, "Am"],
+  [2, "F"],
+  [4, "C"],
+  [6, "Am"],
+  [8, "F"],
+  [10, "Am"],
+  [12, "F"],
+  [14, "C"],
+  [16, "Am"],
+  [18, "F"],
+  [19, "Am"],
+  [21, "F"],
+  [23, "Am"],
+  [26, "C"],
+  [28, "F"],
+  [30, "Am"],
+  [32, "F"],
+  [34, "C"],
+  [36, "F"],
+  [38, "Am"],
+  [40, "F"],
+  [42, "C"],
+  [44, "Am"],
+  [46, "F"],
+  [49, "F"],
+  [51, "C"],
+  [53, "F"],
+  [55, "Am"],
+  [57, "F"],
+  [59, "Am"],
+  [61, "F"],
+  [62, "C"],
+  [64, "F"],
+  [66, "Am"],
+  [68, "F"],
+  [70, "C"],
+  [72, "F"],
+  [74, "Am"],
+  [75, "F"],
+  [76, "C"],
 ].map(([from, name], i, all) => ({ from, to: all[i + 1]?.[0] ?? END, name }));
 const during = (from, to) =>
   harmony
@@ -197,8 +190,8 @@ function patch(name, sound, lufs, { pan = 0, send = 0, duck = 0, echo = 0 }) {
 /** Fills the gaps between the kicks. */
 patch(
   "bass",
-  [3, 6, 0.15, 0.1, 1.1, 210, 1.5, 0.12, 0.8, 0.004, 0.25, 0.7, 0.06, 1.3],
-  -20.5,
+  [2, 5, 0.1, 0.3, 1, 240, 2, 0.1, 1.1, 0.003, 0.2, 0.6, 0.05, 1.6],
+  -19,
   {
     duck: 9,
   },
@@ -216,19 +209,19 @@ patch(
 /** The wall of saws, wide and bright. */
 patch(
   "chords",
-  [7, 16, 1, 0, 0, 3000, 1.2, 0.8, 0.7, 0.02, 0.9, 0.85, 0.45, 1],
-  -20.5,
+  [7, 16, 1, 0, 0, 2400, 1.2, 0.8, 0.7, 0.02, 0.9, 0.85, 0.4, 1],
+  -23.5,
   {
     duck: 12,
     send: 0.4,
     echo: 0.12,
   },
 );
-/** The same chords, opening and closing in sixteenths. */
+/** Short chords, and the echo does the rest. */
 patch(
-  "gate",
-  [7, 14, 1, 0.1, 0, 1200, 2, 0.08, 0.8, 0.003, 0.12, 0.35, 0.08, 1],
-  -26,
+  "stab",
+  [6, 14, 1, 0.15, 0, 1100, 2.2, 0.1, 1, 0.002, 0.16, 0, 0.12, 1.1],
+  -24.5,
   {
     duck: 6,
     send: 0.3,
@@ -237,8 +230,8 @@ patch(
 );
 patch(
   "warm",
-  [7, 12, 1, 0.1, 0.1, 1000, 0.6, 1.2, 0.7, 0.35, 1, 0.95, 1, 1],
-  -21.5,
+  [7, 12, 1, 0.1, 0.1, 900, 0.5, 1.2, 0.7, 0.25, 1, 0.95, 0.8, 1],
+  -24,
   {
     duck: 7,
     send: 0.6,
@@ -247,8 +240,8 @@ patch(
 /** Short and glassy, and the echo does the rest. */
 patch(
   "pluck",
-  [3, 7, 0.8, 0.15, 0.3, 1100, 2.8, 0.07, 1, 0.003, 0.22, 0, 0.2, 1],
-  -24,
+  [3, 8, 0.7, 0.3, 0.3, 900, 3, 0.07, 1.4, 0.002, 0.2, 0, 0.18, 1.1],
+  -22,
   {
     duck: 4,
     send: 0.4,
@@ -270,46 +263,28 @@ patch(
 /** The tune. */
 patch(
   "lead",
-  [5, 12, 0.7, 0.1, 0.1, 3200, 1, 0.5, 0.8, 0.02, 0.5, 0.85, 0.3, 1.1],
-  -21.5,
+  [3, 8, 0.6, 0.4, 0.2, 1800, 1.8, 0.15, 1, 0.004, 0.3, 0.3, 0.25, 1.1],
+  -24,
   {
     duck: 5,
     send: 0.45,
     echo: 0.5,
   },
 );
-// Two singers and what they sing. `voice.mjs` turns it into sound.
+// The singer, and which bits of her go where. `vocal.mjs` turns it into sound.
 const voices = { vocals: [], chops: [] };
-track("vocals", "vocals.wav", -18.5, 0, 0.55, machine);
-put("vocals", "duck", 3);
-put("vocals", "echo", 0.4);
-track("chops", "chops.wav", -27, 0, 0.4, machine);
+track("vocals", "vocals.wav", -16.5, 0, 0.38, machine);
+put("vocals", "duck", 1.5);
+put("vocals", "echo", 0.28);
+track("chops", "chops.wav", -25, 0, 0.4, machine);
 put("chops", "duck", 4);
 put("chops", "echo", 0.55);
 // And three people with real instruments.
 track("grand", "UprightPiano.sfz", -20, 0, 0.5, { ...machine, how: "tight" });
 put("grand", "echo", 0.25);
 fade("grand", [
-  [-12.1, 1],
-  [-12, 5],
-  [-4, 5],
-  [-3, 1],
-  [0, 1],
-  [7.9, 1],
-  [8, 5],
-  [12.9, 5],
-  [16.4, 1.5],
-  [25.9, 1],
-  [26, 5],
-  [30.9, 5],
-  [31, 1],
-  [41.9, 1],
-  [42, 0],
-  [48, 0],
-  [59, 4],
-  [61.9, 4],
-  [62, 1],
-  [75.9, -1],
+  [18.9, 1],
+  [19, 0],
 ]);
 track("strings", "ViolinEnsSusVib.sfz", -24, -0.1, 0.7, {
   ...slow,
@@ -321,8 +296,8 @@ track("low-strings", "CelloEnsSusVib.sfz", -26, 0.15, 0.5, {
   loose: 0,
   by: "",
 });
-track("thump", "drums", -19, 0, 0, machine);
-track("claps", "drums", -23.5, 0, 0.28, machine);
+track("thump", "drums", -17.5, 0, 0, machine);
+track("claps", "drums", -23, 0, 0.28, machine);
 track("tops", "drums", -24.5, 0, 0.06, machine);
 track("crashes", "drums", -28, 0, 0.45, machine);
 
@@ -408,50 +383,6 @@ function tune(name, from, notes, { vel = 104, up = 0, tie = 0.88 } = {}) {
     t += long * STEP;
   }
 }
-/** A sung line, as [sixteenths, key, vowel]. Without a vowel it stays on the last
- *  one. `f5` and `f8` are low voices, `f4` is a high one. */
-function sing(from, notes, options = {}) {
-  const { singer = "f5", pan = 0, gain = 1, up = 0, into = "vocals" } = options;
-  let t = from;
-  let vowel = "a";
-  const sung = [];
-  for (const [long, midi, next] of notes) {
-    vowel = next ?? vowel;
-    const at = t + INTRO;
-    const pitch = midi + up;
-    // Both are notes the singers really held. Reaching up from the low one
-    // makes the top of the tune go thin.
-    const from = pitch > 74 ? 77 : 72;
-    if (midi)
-      sung.push({ at, long: long * STEP, key: pitch, from, vowel, vel: 1 });
-    t += long * STEP;
-  }
-  // The last one stops in time to breathe.
-  sung.at(-1).long -= 0.09;
-  voices[into].push({
-    ...{ singer, pan, gain, notes: sung },
-    ...{ attack: 0.07, release: 0.2, glide: 0.09, vibrato: 0.28 },
-  });
-}
-/** The same line by three people, one in the middle and one on each side. */
-function sung(from, notes, gain = 1) {
-  sing(from, notes, { gain });
-  sing(from + 0.012, notes, { singer: "f8", pan: -0.7, gain: gain * 0.5 });
-  sing(from + 0.021, notes, { singer: "f4", pan: 0.7, gain: gain * 0.45 });
-}
-/** A voice cut into pieces. Digits pick notes of the chord, as in `runs`. */
-function chopped(from, to, low, bar, vowel = "a") {
-  bars(from, to, bar, (t, mark, i, chordName) => {
-    const midi = tones(chordName, low, 9)[Number(mark)];
-    const at = t + INTRO;
-    const vel = i % 4 ? 0.75 : 1;
-    voices.chops.push({
-      ...{ singer: "f4", pan: i % 2 ? 0.4 : -0.4, gain: 1 },
-      notes: [{ at, long: STEP * 0.7, key: midi, from: 72, vowel, vel }],
-      ...{ attack: 0.006, release: 0.06, glide: 0.02, vibrato: 0 },
-    });
-  });
-}
 /** Opens or closes a filter, as [time, octaves] points. */
 const filter = (name, points) => {
   for (const [t, octaves] of points) put(name, "filter", time(t), octaves);
@@ -467,79 +398,25 @@ function hit(t, { root = 26, big = 1 } = {}) {
 
 /** The bass leaves the beat to the kick. */
 const ROLL = ".xxx.xxx.xxx.xxo";
-/** Longer notes that leave more air. */
-const DEEP = "..X...x...X...xo";
 const OFF = "..O...O...O...O.";
 const BUSY = "xoOoxoOoxoOoxoOo";
-const RIPPLE = "0.2.4.1.3.5.2.4.";
-const FLOW = "0241352413524635";
-/** Where the bits of voice go. */
-const SCRAPS = "0..0..2.....1.2.";
+/** Threes against the fours, which is what makes it roll. */
+const ARP = "0.24.13.52.40.31";
+/** The bass answers the kick. */
+const OFFBEAT = "..Xo..X...Xo..Xo";
+const CHOPS = "0..2..4...2..0..";
 
 /** Chords the way hands would play them, close together and with the notes in
  *  between that make them ache a little. */
 const VOICED = {
-  Dm: [50, 57, 62, 65, 69, 72],
-  Bb: [46, 58, 62, 65, 69, 72],
-  F: [41, 57, 60, 65, 69, 72],
-  Fa: [45, 57, 60, 65, 69, 72],
-  C: [48, 60, 62, 67, 72, 76],
-  Gm: [43, 58, 62, 65, 70, 74],
+  Am: [45, 57, 60, 64, 67, 72],
+  F: [41, 57, 60, 64, 67, 72],
+  C: [48, 55, 60, 64, 67, 74],
 };
 function lush(name, from, to, { vel = 100, skip = 1, count = 5 } = {}) {
   for (const c of during(from, to)) {
     const all = VOICED[c.name].slice(skip, skip + count);
     keys(name, c.from, c.to - c.from - 0.02, all, vel);
-  }
-}
-/** The same chords in sixteenths. */
-function gated(from, to, bar = "x.xx.xx.x.xx.xxx", vel = 100) {
-  bars(from, to, bar, (t, mark, i, chordName) => {
-    const all = VOICED[chordName].slice(1, 5);
-    keys("gate", t, STEP * 0.75, all, vel - (i % 4 ? 10 : 0));
-  });
-}
-
-// The tune, one bar at a time. Every bar is five notes, the last one held, so
-// "this is who I am" fits on it. It's the only tune there is: the title is
-// sung on it, a piano takes it over, and everybody has it at the surf.
-const SONG = {
-  Bb: [[2], [2, 69], [2, 72], [2, 74], [2, 72], [6, 69]],
-  Fa: [[2], [2, 69], [2, 72], [2, 77], [2, 74], [6, 72]],
-  Gm: [[2], [2, 70], [2, 72], [2, 74], [2, 77], [6, 74]],
-  C: [[2], [2, 74], [2, 72], [2, 69], [2, 67], [6, 67]],
-};
-/** Half a bar that climbs into whatever comes next. */
-const CLIMB = [
-  [2, 72],
-  [2, 74],
-  [2, 76],
-];
-const VOWELS = ["u", "o", "a", "o", "a"];
-/** A bar of the tune with vowels on it. */
-const words = (bar) => {
-  let n = 0;
-  return bar.map(([long, midi]) => (midi ? [long, midi, VOWELS[n++]] : [long]));
-};
-/** One bar of singing. The rest at the start is a breath. */
-const verse = (t, name, options) => sing(t, words(SONG[name]), options);
-const everyone = (t, name, gain) => sung(t, words(SONG[name]), gain);
-/** The tune on the piano, soft, with the pedal down. */
-const played = (t, name, { vel = 82, up = 12 } = {}) =>
-  tune("grand", t, SONG[name], { vel, up, tie: 1.5 });
-/** Left hand: the root, and the chord rolled slowly over it. */
-function hands(from, to, vel = 62) {
-  for (const c of during(from, to)) {
-    const all = VOICED[c.name];
-    key("grand", c.from, c.to - c.from, all[0], vel + 6);
-    for (let i = 1; c.from + i * 0.25 < c.to - 0.01; i++)
-      key(
-        "grand",
-        c.from + i * 0.25,
-        Math.min(0.7, c.to - c.from - i * 0.25),
-        all[1 + ((i * 2) % 3)],
-        vel - 8,
-      );
   }
 }
 /** Strings that hold two notes of the chord, and the cellos its root. */
@@ -557,9 +434,70 @@ function bows(from, to, vel = 70, up = 0) {
   }
 }
 
+// ================================================================ the song
+
+// "Straight to the Light" by Snowflake runs at half the film's speed and starts
+// a bar at 0.72 seconds and every two after that. So each of her lines can move
+// by whole seconds, and the chords under it are the ones she sang to.
+const BAR = 0.72;
+/** Her words between two times in the song, `moved` that many seconds. */
+function she(from, to, moved, { gain = 1, pan = 0 } = {}) {
+  const at = from - BAR + moved + INTRO;
+  voices.vocals.push({ from, to, at, gain, pan });
+}
+/** Bits of her voice as a rhythm. Digits pick notes of the chord. */
+function chopped(from, to, low, bar, vel = 1) {
+  bars(from, to, bar, (t, mark, i, chordName) => {
+    voices.chops.push({
+      at: t + INTRO,
+      key: tones(chordName, low, 9)[Number(mark)],
+      long: STEP * (i % 4 ? 1.1 : 1.6),
+      vel: (i % 4 ? 0.75 : 1) * vel,
+      pan: i % 2 ? 0.4 : -0.3,
+    });
+  });
+}
+
+/** The hook on the synth, for when she isn't singing. Two bars. */
+const HOOK = [
+  [3, 76],
+  [3, 79],
+  [2, 81],
+  [3, 79],
+  [5, 76],
+  [3, 76],
+  [3, 79],
+  [2, 84],
+  [3, 81],
+  [5, 79],
+];
+/** Short chords between the beats. */
+function stabs(from, to, vel = 96) {
+  bars(from, to, "..x..x....x..x..", (t, _, i, chordName) =>
+    keys(
+      "stab",
+      t,
+      0.16,
+      VOICED[chordName].slice(1, 6),
+      i % 16 === 2 ? vel : vel - 10,
+    ),
+  );
+}
+/** Everything a house record needs to keep walking. */
+function groove(
+  from,
+  to,
+  { vel = 1, hats = BUSY, bass = OFFBEAT, claps = true } = {},
+) {
+  thump(from, to, FOUR, vel);
+  if (claps) clap(from, to, undefined, 0.8 * vel);
+  tops(from, to, hats, 0.8 * vel);
+  if (bass) bassline(from, to, bass, { vel: 104 });
+}
+
 // ================================================================ opening
 
-// Dark. A heartbeat, a chord that's barely there, and his name on the piano.
+// His name in the dark. A heartbeat, a pad, and her.
 for (const [t, vel] of [
   [-16, 0.4],
   [-15, 0.45],
@@ -569,210 +507,152 @@ for (const [t, vel] of [
   boom(t + 0.02, 28, vel, 260);
   boom(t + 0.3, 26, vel * 0.7, 220);
 }
-lush("warm", -15.9, -12, { vel: 84 });
+lush("warm", -15.9, -4, { vel: 92 });
 filter("warm", [
-  [-16, -2.6],
-  [-12.1, -1.2],
-  [-12, -0.8],
-  [-6, 0],
-  [-4.1, 1.4],
-  [-3, 0.4],
-  [-0.5, -1.2],
+  [-16, -2.4],
+  [-12, -0.9],
+  [-4.1, 1.2],
+  [-3, 0],
+  [8, 0],
 ]);
-note("strings", -14.5, 2.5, 81, 46);
-key("grand", -15, 2, 62, 66);
-key("grand", -15, 2, 69, 74);
-key("grand", -14.5, 1.6, 72, 68);
-// "Presents."
-key("grand", -13.5, 1.5, 65, 66);
-key("grand", -13.5, 1.5, 74, 74);
-gasp(-12, 1.6, 57, -9);
+// "Something stirs inside, gratitude replacing pride. You've been lifted up."
+she(122.7, 126.2, -138);
+she(126.75, 131.1, -138);
+she(131.2, 134.05, -138);
+runs("pluck", -14, -12, 57, ARP, 78);
+gasp(-12, 1.6, 57, -10);
 
-// Three cards. Each is a deep note and a chord that opens a little further, and
-// the pictures in between get the piano. A pulse starts and doesn't stop.
+// The cards come with the beat, and it doesn't let go again.
 [-12, -10, -8].forEach((t, i) => {
-  boom(t, [31, 34, 31][i], 0.75 + i * 0.05, 1100);
-  crash(t, 0.35 + i * 0.1);
-  filter("chords", [
-    [t, -0.8 + i * 0.4],
-    [t + 1.4, -2.4 + i * 0.4],
-    [t + 1.95, -2.4 + i * 0.4],
-  ]);
-  key("grand", t + 1, 0.9, [81, 82, 84][i], 80 + i * 4);
-  key("grand", t + 1.5, 0.6, [77, 77, 79][i], 74 + i * 4);
+  boom(t, 31, 0.7, 900);
+  crash(t, 0.4 + i * 0.1);
 });
-lush("chords", -12, -6, { vel: 88 });
-lush("warm", -12, -4, { vel: 94 });
-runs("pluck", -12, -8, 62, RIPPLE, 88);
-runs("pluck", -8, -4, 62, FLOW, 94);
+runs("pluck", -12, -4, 57, ARP, 92);
 filter("pluck", [
-  [-12, -2],
-  [-8, -0.6],
+  [-16, -2.4],
+  [-12, -1.6],
   [-4.1, 1],
-  [-4, -2],
+  [-4, 0],
+  [0, -0.4],
 ]);
-bassline(-10, -4, "x.x.x.x.x.x.x.x.", { vel: 84 });
+thump(-12, -5, FOUR, 0.7);
+tops(-10, -4, OFF, 0.5);
+bassline(-10, -4, OFFBEAT, { vel: 92 });
 filter("bass", [
-  [-10, -1.4],
+  [-10, -1.2],
   [-4.1, 0.6],
-  [-3, -0.4],
-  [0, 0],
+  [-3, 0],
 ]);
-thump(-10, -6, FOUR, 0.6);
-tops(-10, -8, OFF, 0.35);
-tops(-8, -4, "o.x.o.x.o.x.o.x.", 0.5);
-chopped(-8, -4, 65, SCRAPS, "o");
-
-// The pictures rush, and everything opens up. Then the plug comes out.
-thump(-6, -5, FOUR, 0.75);
-thump(-5, -4, "x.x.x.x.", 0.75);
-lush("chords", -6, -4, { vel: 100 });
-filter("chords", [
-  [-6, -1],
+tops(-8, -4, "x.oxx.oxx.oxx.ox", 0.4);
+clap(-8, -5, undefined, 0.6);
+stabs(-8, -4, 84);
+filter("stab", [
+  [-8, -1.4],
   [-4.1, 1],
-  [-3.9, 0],
+  [-3, 0],
 ]);
-bows(-6, -4, 84, 12);
 build(-6, -4, 0.7);
-riser(-8, -4, -6);
-gasp(-4, 1, 60, -8);
+riser(-8, -4, -7);
 
 // Nothing. One heartbeat.
 boom(-3.6, 28, 0.5, 240);
 boom(-3.32, 26, 0.35, 200);
 
-// "This is who I am." The tune, for the first time, on those five notes.
-hit(-3, { root: 26, big: 1 });
-lush("chords", -3, -0.6, { vel: 104 });
+// "This is who I am." The drop.
+hit(-3, { root: 24, big: 1.1 });
+groove(-3, 0, { claps: false });
+lush("chords", -3, 0, { vel: 104 });
 filter("chords", [
   [-3, 0.6],
-  [-0.6, -2],
+  [-0.1, -0.8],
 ]);
-lush("warm", -3, 0, { vel: 104 });
-key("bass", -3, 2.2, 26, 104);
-keys("grand", -3, 2.4, [38, 50, 57], 92);
-const named = [...SONG.Bb.slice(0, -1), [13, 69]];
-tune("grand", -3, named, { vel: 100, up: 12, tie: 1.2 });
-sung(-3, words(named), 0.95);
-bows(-3, -0.3, 84);
-choir(-3, 2.2, [57, 62, 65, 69], 0.5, 80);
-[74, 77, 81, 86].forEach((midi, i) =>
-  key("pluck", -1.25 + i * 0.25, 0.2, midi, 84 - i * 8),
-);
+lush("warm", -3, 0);
+runs("pluck", -3, 0, 57, ARP, 100);
+chopped(-3, 0, 60, "0..2..4...2.0.2.");
+build(-0.75, 0, 0.5);
 
 // =================================================== 0:00  where I'm from
 
-// The title rings out and there's a piano. Nothing else is in a hurry.
-boom(0, 29, 0.6, 1800);
-lush("warm", 0, 8, { vel: 92 });
-filter("warm", [
-  [0, -1.2],
-  [7.9, 0.4],
-  [13, 0.4],
-]);
-hands(0, 8);
-played(0, "Bb");
-played(2, "Fa");
-played(4, "Gm");
-played(6, "C");
-bows(4, 8, 60);
-thump(4, 7.75, FOUR, 0.55);
-runs("pluck", 4, 8, 62, RIPPLE, 84);
-filter("pluck", [
-  [0, -2],
-  [4, -2],
-  [7.9, -0.4],
-  [12.9, 0.2],
-]);
-tops(6, 7.75, OFF, 0.4);
-riser(6, 7.95, -12);
+hit(0, { big: 0.7 });
+groove(0, 7.75);
+lush("warm", 0, 8, { vel: 96 });
+stabs(0, 8);
+runs("pluck", 0, 8, 57, ARP, 98);
+filter("pluck", [[7.9, 0.4]]);
+tune("lead", 0, HOOK, { vel: 92 });
+chopped(4, 6, 60, CHOPS);
+crash(3, 0.4);
+crash(5, 0.4);
 
 // ============================================================ 0:08 friends
 
-// The beat walks in, and one voice in the distance.
-crash(8, 0.5);
-boom(8, 29, 0.5, 1200);
-thump(8, 12.75, FOUR, 0.8);
-clap(8, 13, undefined, 0.5);
-tops(8, 13, OFF, 0.6);
-tops(10, 13, "o.x.o.x.o.x.o.x.", 0.35);
-bassline(8, 13, DEEP);
-lush("warm", 8, 13, { vel: 100 });
-lush("chords", 8, 13, { vel: 74 });
-filter("chords", [
-  [8, -1.6],
-  [12.9, -0.4],
+// "You've been lifted up by the arms of a friend."
+she(33.1, 40.4, -26);
+crash(8, 0.7);
+groove(8, 13);
+lush("warm", 8, 13);
+stabs(8, 13, 88);
+runs("pluck", 8, 13, 57, ARP, 86);
+filter("pluck", [
+  [8, -0.4],
+  [12.9, 0.4],
 ]);
-runs("pluck", 8, 13, 62, RIPPLE, 92);
-played(8, "Bb", { vel: 88 });
-played(10, "Fa", { vel: 88 });
-verse(10, "Fa", { singer: "f4", gain: 0.35, pan: 0.3 });
 
 // ====================================================== 0:13 robots, thesis
 
-// The drums step out, the machines keep blinking.
-crash(13, 0.3);
-lush("warm", 13, 16.5, { vel: 96 });
-runs("pluck", 13, 16.5, 62, FLOW, 92);
-runs("sparkle", 13, 16.5, 81, "..3..1..4..2..5.", 92);
-filter("pluck", [
-  [13, 0.2],
-  [16.4, -1.2],
-  [16.5, -1],
-]);
-thump(13, 16, "x.......x.......", 0.55);
-tops(13, 16.5, OFF, 0.35);
-bows(15, 16.5, 62);
+// The bass steps out and the machines blink.
+crash(13, 0.4);
+groove(13, 15.75, { bass: "", claps: false, vel: 0.8 });
+lush("warm", 13, 19, { vel: 96 });
+runs("pluck", 13, 16.5, 57, ARP, 98);
+runs("sparkle", 13, 16, 81, "..3..1..4..2..5.", 96);
+chopped(14, 15.5, 60, CHOPS, 0.8);
 
 // ================================================================ 0:16 Dori
 
-// Everything stops for her. A piano, and the tune sung for the first time.
-lush("warm", 16.5, 19, { vel: 90 });
-hands(16.5, 19, 58);
-bows(16.5, 19, 66);
-verse(16.5, "Bb", { gain: 0.8 });
+// "The coldest soul can feel the glow of love." Everything else holds still.
+she(70.4, 73.4, -54);
+keys("grand", 16, 2, [33, 45, 60, 64, 67], 74);
+keys("grand", 18, 1, [29, 41, 57, 60, 67], 74);
+filter("pluck", [
+  [16, 0],
+  [16.4, -1.4],
+  [18.9, -1.4],
+]);
+riser(17.5, 19, -10);
 
 // ==================================================== 0:19 a dinosaur sleeps
 
-// It breathes in, it breathes out. The filter is its chest.
+// "A heavy burden weighs you down."
+she(24.45, 29.66, -5);
+boom(19, 31, 0.7, 900);
+thump(19, 23.75, "x.......x.......", 0.8);
 for (const [t, long] of [
   [19, 1.9],
   [21, 1.9],
   [23, 0.95],
 ]) {
-  keys("deep", t, long, [38, 45], 96);
+  const root = t === 21 ? 29 : 33;
+  keys("deep", t, long, [root, root + 12], 100);
   filter("deep", [
     [t, -2],
-    [t + 0.8, 0.4],
-    [t + 1.5 * (long / 1.9), -1.6],
+    [t + 0.8, 0.6],
+    [t + 1.5 * (long / 1.9), -1.4],
     [t + long, -2],
   ]);
-  boom(t, 31, 0.5, 700);
 }
-runs("sparkle", 19, 23.5, 74, "0.....3.....1...", 84);
-for (const [t, midi] of [
-  [19.5, 81],
-  [20.5, 77],
-  [21.5, 76],
-  [22.5, 74],
-])
-  key("grand", t, 0.95, midi, 72);
-note("strings", 21, 1.5, 69, 58);
-note("strings", 22.5, 1.5, 74, 68);
-riser(22, 24, -8);
+lush("warm", 19, 24, { vel: 84 });
+runs("sparkle", 19, 23.5, 69, "0.....3.....1...", 88);
+tops(21, 23.75, OFF, 0.5);
+build(22.5, 24, 0.7);
+riser(22, 24, -7);
 
-// Extinct. It falls a long way.
-hit(24, { big: 0.9 });
+// Extinct.
+hit(24, { root: 28, big: 1.1 });
+keys("deep", 24, 1.5, [21, 33], 116);
 filter("deep", [
-  [24, 0.8],
-  [25.6, -2.6],
-]);
-keys("deep", 24, 1.5, [26, 38], 112);
-keys("chords", 24, 1.5, VOICED.Dm, 100);
-filter("chords", [
-  [24, 0.4],
-  [25.7, -3.4],
-  [25.9, -2],
+  [24, 1],
+  [25.6, -2.4],
 ]);
 bend("deep", [
   [24.3, 0],
@@ -780,322 +660,219 @@ bend("deep", [
   [25.9, -12],
   [26, 0],
 ]);
-gasp(26, 0.9, 58, -9);
+keys("chords", 24, 1.5, VOICED.Am, 104);
+filter("chords", [
+  [24, 0.5],
+  [25.7, -3],
+  [25.9, -1.4],
+]);
+gasp(26, 0.9, 57, -8);
 
 // ============================================================= 0:26 fintech
 
-// Night drive. Deep and steady, with the city going by.
-crash(26, 0.5);
-thump(26, 30.75, FOUR, 0.85);
-bassline(26, 31, DEEP);
-lush("warm", 26, 31, { vel: 96 });
-runs("pluck", 26, 31, 62, FLOW, 94);
+// "Time is turning, pushing you through this endless night, with hope emerging,
+// pulling your heart to the light."
+she(40.7, 55.7, -14);
+crash(26, 0.7);
+groove(26, 31);
+lush("warm", 26, 42);
+runs("pluck", 26, 31, 57, ARP, 92);
 filter("pluck", [
-  [26, -1],
-  [30.9, 0.4],
+  [26, -0.8],
+  [30.9, 0.5],
 ]);
-tops(26, 31, OFF, 0.6);
-clap(28, 30.5, undefined, 0.55);
-lush("chords", 28, 31, { vel: 78 });
+stabs(28, 31, 88);
+
+// The ship goes down in the endless night. No kick, everything under water.
+boom(31, 28, 0.9, 1800);
+runs("pluck", 31, 34, 57, ARP, 86);
+filter("pluck", [
+  [31, 0.3],
+  [32.5, -2],
+  [33.2, -2],
+  [33.9, 0],
+]);
+filter("warm", [
+  [30.9, 0.2],
+  [32, -1.2],
+  [33.9, 0.6],
+  [42, 0.2],
+]);
+keys("deep", 31, 1, [36, 48], 100);
+keys("deep", 32, 1.8, [29, 41], 100);
+filter("deep", [
+  [30.9, 0],
+  [33.8, -1.6],
+]);
+tops(33, 34, "x.x.x.x.xxxxxxxx", 0.4);
+riser(32, 33.95, -7);
+
+// Hope emerges.
+crash(34, 0.8);
+groove(34, 36.75);
+lush("chords", 34, 36.9, { vel: 88 });
 filter("chords", [
-  [28, -1.8],
-  [30.9, -0.2],
+  [34, -1.2],
+  [36.9, 0],
 ]);
-played(28, "Fa", { vel: 90 });
-chopped(28, 31, 65, SCRAPS, "o");
-
-// ============================================================ 0:31 it sinks
-
-// The whole record slows down and goes under water.
-boom(31, 31, 0.8, 1600);
-keys("chords", 31, 2.7, VOICED.Dm, 104);
-filter("chords", [
-  [31, 0.2],
-  [33.6, -3.6],
-  [34, -1.6],
-]);
-key("bass", 31, 2.7, 38, 108);
-for (const name of ["chords", "bass"])
-  bend(name, [
-    [31.1, 0],
-    [33.6, -12],
-    [33.9, -12],
-    [34, 0],
-  ]);
-[81, 77, 74, 69, 65, 62, 57].forEach((midi, i) =>
-  key("grand", 31.5 + i * 0.25, 0.8, midi, 86 - i * 4),
-);
-riser(33, 34, -12);
-
-// ========================================================= 0:34 and turns
-
-// Back up to the light, one chord at a time.
-crash(34, 0.5);
-lush("warm", 34, 36.9);
-lush("chords", 34, 36.9, { vel: 92 });
-filter("chords", [[36.8, 0]]);
-bows(34, 36.9, 80);
-bassline(34, 36.75, DEEP);
-thump(34, 36.25, FOUR, 0.8);
-runs("pluck", 34, 36.9, 65, FLOW, 94);
-tune(
-  "grand",
-  34,
-  [
-    [4, 81],
-    [4, 86],
-    [4, 84],
-    [4, 88],
-    [4, 89],
-    [4, 91],
-  ],
-  {
-    vel: 98,
-    tie: 1.1,
-  },
-);
-build(35.5, 36.75, 0.5);
-riser(34.5, 36.9, -7);
+runs("pluck", 34, 37, 57, ARP, 96);
+build(36, 36.75, 0.5);
 
 // ============================================================== 0:37 a fight
 
-// It pushes, but it doesn't shout.
-hit(37, { big: 0.7 });
-thump(37, 41.75);
-clap(37, 41.75, undefined, 0.7);
-tops(37, 41.75, BUSY, 0.6);
-bassline(37, 42, ROLL);
-lush("warm", 37, 42);
-lush("chords", 37, 42, { vel: 92 });
+hit(37, { big: 0.8 });
+groove(37, 41.75, { bass: ROLL });
+stabs(37, 42, 98);
+lush("chords", 37, 42, { vel: 90 });
 filter("chords", [
-  [37, -0.6],
+  [37, -0.4],
   [41.9, 0.2],
 ]);
-runs("pluck", 37, 42, 69, FLOW, 96);
-filter("pluck", [
-  [37, 0.2],
-  [41.9, 0.6],
-]);
-chopped(37, 41.75, 65, SCRAPS);
-tune("lead", 39, SONG.Bb, { vel: 84 });
-tune(
-  "lead",
-  41,
-  [
-    [4, 72],
-    [4, 76],
-  ],
-  { vel: 84 },
-);
+runs("pluck", 37, 42, 57, ARP, 98);
+runs("sparkle", 38, 42, 81, "0.3.1.4.2.5.3.1.", 88);
 
 // ============================================ 0:42 a table by the lake, a pub
 
-// The sun is out. Piano in the middle of the dance floor.
-crash(42, 0.6);
-thump(42, 47.75, FOUR, 0.85);
-clap(42, 48, undefined, 0.6);
-tops(42, 48, "x.Oox.Oox.Oox.Oo", 0.5);
-bassline(42, 48, "..x..x.x..x..xo.");
+// The sun is out. Piano house.
+crash(42, 0.8);
+groove(42, 47.75, { hats: "x.Oox.Oox.Oox.Oo" });
 lush("warm", 42, 48);
 bars(42, 48, "x..x..x...x..x..", (t, _, i, chordName) =>
-  keys("grand", t, 0.4, VOICED[chordName].slice(1, 5), i % 16 ? 80 : 90),
+  keys("grand", t, 0.3, VOICED[chordName].slice(1, 6), i % 16 ? 88 : 98),
 );
-runs("pluck", 42, 48, 69, RIPPLE, 88);
-played(44, "Gm", { vel: 96 });
-played(46, "Bb", { vel: 96 });
+runs("pluck", 42, 48, 69, ARP, 84);
+tune("lead", 44, HOOK, { vel: 90 });
+chopped(42, 47.75, 60, CHOPS);
 
 // ============================================================ 0:48 signed
 
 // Hold it, hold it.
-keys("chords", 48, 1.5, VOICED.C, 96);
+keys("chords", 48, 1.5, VOICED.F, 98);
 filter("chords", [
   [47.9, -2],
-  [49.5, 0.6],
+  [49.5, 0.8],
 ]);
-lush("warm", 48, 49.5);
-runs("pluck", 48, 49.5, 69, FLOW, 94);
-build(48.5, 49.5, 0.6);
+runs("pluck", 48, 49.5, 57, ARP, 98);
+build(48, 49.5, 0.7);
 riser(47.5, 49.62, -6);
-hit(49.66, { root: 22, big: 0.8 });
-keys("chords", 49.66, 0.32, VOICED.Bb, 106);
-key("bass", 49.66, 0.3, 34, 110);
+hit(49.66, { root: 24, big: 0.9 });
+keys("chords", 49.66, 0.3, VOICED.F, 108);
+key("bass", 49.66, 0.28, 29, 112);
 
-// Happy campers, singing.
-thump(50, 54.75);
-clap(50, 55, undefined, 0.8);
-tops(50, 55, BUSY, 0.7);
-bassline(50, 55, ROLL);
+// "Straight to the light."
+she(107.2, 109.6, -57);
+she(110.05, 112.1, -57);
+groove(50, 54.75, { bass: ROLL });
 lush("warm", 50, 55);
-lush("chords", 50, 55, { vel: 96 });
+stabs(50, 55, 98);
+lush("chords", 50, 55, { vel: 92 });
 filter("chords", [
-  [50, -0.4],
-  [55, 0.2],
+  [50, -0.2],
+  [55, 0.4],
 ]);
-runs("pluck", 50, 55, 69, RIPPLE, 92);
-everyone(50, "Bb", 0.8);
-everyone(52, "Fa", 0.8);
-tune(
-  "lead",
-  54,
-  [
-    [4, 72],
-    [4, 76],
-  ],
-  { vel: 84 },
-);
+runs("pluck", 50, 55, 57, ARP, 96);
+chopped(54, 55, 60, CHOPS);
 
 // ======================================================= 0:55 all at the same time
 
 // Six things, one more every other beat or sooner, each in its own place.
-crash(55, 0.5);
-thump(55, 58.75, FOUR, 0.9);
-bassline(55, 59, ROLL);
-runs("pluck", 55.25, 59, 62, FLOW, 98);
+crash(55, 0.7);
+thump(55, 58.75);
+bassline(55, 59, ROLL, { vel: 104 });
+runs("pluck", 55.25, 59, 57, ARP, 100);
 runs("sparkle", 55.5, 59, 81, "0.3.1.4.2.5.3.1.", 96);
-gated(55.75, 59, undefined, 88);
-lush("warm", 56, 59);
-tops(56, 59, BUSY, 0.65);
-chopped(56, 59, 65, SCRAPS);
+stabs(55.75, 59, 98);
+tops(56, 59, BUSY, 0.8);
+chopped(56.25, 60.75, 60, CHOPS);
+lush("warm", 56.5, 62);
 build(56.25, 57, 0.5);
 // Supercharged.
-hit(57, { root: 22, big: 0.8 });
-clap(57, 58.75, undefined, 0.8);
-lush("chords", 57, 59, { vel: 100 });
-tune(
-  "lead",
-  57,
-  [
-    [4, 74],
-    [4, 77],
-    [4, 76],
-    [4, 79],
-  ],
-  { vel: 94 },
-);
+hit(57, { root: 24, big: 0.9 });
+clap(57, 58.75);
+tune("lead", 57, HOOK, { vel: 100 });
 
 // ============================================================ 0:59 on a horse
 
-crash(59, 0.5);
-thump(59, 61.5, FOUR, 0.9);
-clap(59, 61.5, undefined, 0.7);
-tops(59, 61.75, BUSY, 0.6);
-bassline(59, 61.5, ROLL);
-lush("warm", 59, 62);
-lush("chords", 59, 61.9, { vel: 90 });
-filter("chords", [
-  [59, 0.2],
-  [61.9, -1.6],
-]);
-runs("pluck", 59, 61.9, 69, RIPPLE, 92);
+crash(59, 0.7);
+groove(59, 61.75, { bass: ROLL });
+stabs(59, 62, 94);
+runs("pluck", 59, 62, 57, ARP, 96);
 filter("pluck", [
-  [59, 0.6],
-  [61.9, -1.6],
+  [61, 0.4],
+  [62, -1.6],
 ]);
-played(59, "Fa", { vel: 98 });
 
 // ============================================================= 1:02 the beach
 
-// All the room in the world. She sings it once through, over a piano. The
-// strings find her, then the others do, and the tide comes in under them.
-crash(62, 0.4);
-boom(62, 29, 0.6, 1800);
-lush("warm", 62, 68.85, { vel: 100 });
+// The last chorus, and for half of it there's only her, a piano and the sea.
+she(158.75, 174.9, -96);
+crash(62, 0.5);
+boom(62, 28, 0.6, 1800);
+lush("warm", 62, 69, { vel: 100 });
 filter("warm", [
-  [61.9, 0.4],
-  [62, -0.9],
+  [61.9, 0.2],
+  [62, -1],
   [66, 0],
   [68.8, 1.6],
+  [76, 1],
+  [78.8, -1],
 ]);
-hands(62, 68.75, 64);
-bows(64, 66, 66);
-bows(66, 68.85, 86);
-verse(62, "Bb");
-verse(64, "Fa");
-sing(64, [[8], [8, 69, "u"]], { singer: "f8", pan: -0.45, gain: 0.4 });
-everyone(66, "Gm", 0.95);
-sing(66, [[2], [2, 74, "u"], [2, 77, "o"], [2, 77], [2, 81, "a"], [6, 77]], {
-  ...{ singer: "f4", pan: 0.35, gain: 0.35 },
-});
-const rising = CLIMB.map(([long, midi], i) => [long, midi, "oaa"[i]]);
-sung(68, rising, 1);
-tune("grand", 68, CLIMB, { vel: 100, up: 12, tie: 1.3 });
-choir(66, 1.9, [62, 65, 70], 0.4, 400);
-choir(68, 0.75, [64, 67, 72], 0.5, 200);
-runs("pluck", 65, 68.75, 69, FLOW, 92);
+for (const c of during(62, 69)) {
+  key("grand", c.from, c.to - c.from, BASS[c.name], 72);
+  keys("grand", c.from, c.to - c.from, VOICED[c.name].slice(1, 5), 68);
+}
+bows(65, 69, 78);
+runs("pluck", 65, 69, 57, ARP, 92);
 filter("pluck", [
-  [62, -2.4],
-  [65, -2.4],
-  [68.7, 0.8],
+  [65, -2],
+  [68.8, 0.8],
+  [69, 0.5],
 ]);
-lush("chords", 66, 68.75, { vel: 92 });
-filter("chords", [
-  [62, -2.8],
-  [66, -2.8],
-  [68.7, 0.8],
-]);
-build(67, 68.75, 0.7);
+thump(66, 68, FOUR, 0.6);
+tops(67, 68.75, "x.x.x.x.x.x.x.x.", 0.5);
+build(67, 68.75, 0.8);
 riser(65, 68.85, -4);
 
 // =================================================================== 1:09 surf
 
-// This is what it was all saving up for.
-hit(69, { big: 1.3 });
-thump(69, 75.5);
-clap(69, 75.5, "....o.......o...");
-tops(69, 75.5, BUSY, 0.9);
-bassline(69, 75.7, ROLL, { vel: 110 });
+// "With hope emerging, pulling your heart." She has company now: herself, from
+// two other choruses.
+she(90.9, 97.1, -20, { gain: 0.45, pan: -0.7 });
+she(150.5, 157.1, -80, { gain: 0.45, pan: 0.7 });
+hit(69, { root: 24, big: 1.3 });
+groove(69, 75.5, { bass: ROLL, vel: 1.1 });
 lush("warm", 69, 75.72, { vel: 110 });
-lush("chords", 69, 75.72, { vel: 114, skip: 0, count: 6 });
+lush("chords", 69, 75.72, { vel: 112, skip: 1, count: 5 });
 filter("chords", [
-  [69, 0.7],
+  [69, 0.6],
   [75.7, 1.3],
 ]);
-gated(69, 75.7, undefined, 92);
-filter("gate", [
-  [69, 0],
-  [75.7, 0.8],
-]);
-runs("pluck", 69, 75.7, 69, FLOW, 100);
-runs("sparkle", 71, 75.7, 81, "0.3.1.4.2.5.3.1.", 98);
-bows(69, 75.7, 100, 12);
-[
-  [69, "Bb"],
-  [71, "Fa"],
-  [73, "Gm"],
-].forEach(([t, name], i) => {
-  everyone(t, name, 1);
-  tune("lead", t, SONG[name], { vel: 104, tie: 0.96 });
-  tune("lead", t, SONG[name], { vel: 88, up: 12, tie: 0.96 });
-  choir(t, 1.95, VOICED[name].slice(2, 5), 0.45, 60);
-  if (i) crash(t, 0.6);
-});
-sung(75, rising, 1);
-tune("lead", 75, CLIMB, { vel: 106 });
-tune("lead", 75, CLIMB, { vel: 92, up: 12 });
-chopped(71, 75, 72, SCRAPS);
+stabs(69, 75.7, 108);
+runs("pluck", 69, 75.7, 57, ARP, 104);
+runs("sparkle", 69, 75.7, 81, "0.3.1.4.2.5.3.1.", 98);
+bows(69, 75.7, 96, 12);
+chopped(69, 75.5, 60, CHOPS, 0.9);
+tune("lead", 71, HOOK, { vel: 84 });
+crash(71, 0.6);
+crash(73, 0.6);
 build(74.5, 75.75, 0.9);
-riser(73, 75.75, -4);
+riser(73, 75.75, -5);
 
 // ================================================================== 1:16 title
 
-// Home, and it rings.
-sung(76, [[19, 77, "a"]], 0.9);
-sing(76, [[19, 72, "o"]], { singer: "f8", pan: -0.4, gain: 0.5 });
-sing(76, [[19, 69, "o"]], { pan: 0.3, gain: 0.5 });
-hit(76, { root: 24, big: 1 });
-boom(76, 29, 0.6, 2400);
+// "Light."
+hit(76, { root: 24, big: 1.1 });
+boom(76, 36, 0.6, 2400);
+keys("chords", 76, 2.6, VOICED.C, 112);
 filter("chords", [
-  [76, 1.2],
+  [76, 1.1],
   [78.6, -1.8],
 ]);
-keys("chords", 76, 2.6, VOICED.F, 116);
 lush("warm", 76, 78.8);
-key("bass", 76, 2.2, 29, 110);
-keys("grand", 76, 2.8, [41, 53, 60, 69, 72, 77], 104);
-chord("strings", 76, 2.6, [72, 77], 98);
-note("low-strings", 76, 2.6, 53, 96);
-choir(76, 2.4, [60, 65, 69, 72], 0.6, 60);
-[77, 81, 84, 89, 93, 96].forEach((midi, i) =>
+key("bass", 76, 2.2, 36, 108);
+keys("grand", 76, 2.8, [36, 48, 60, 64, 67, 74], 104);
+chord("strings", 76, 2.6, [67, 76], 92);
+[72, 76, 79, 84, 88, 91].forEach((midi, i) =>
   key("pluck", 76.25 + i * STEP * 2, 0.2, midi, 98 - i * 6),
 );
 
@@ -1138,10 +915,7 @@ function write() {
   }
   lines.push(...tracks["master-bus"].lines);
   const seconds = END + INTRO;
-  writeFileSync(
-    `${out}/voices.json`,
-    JSON.stringify({ seconds, tracks: voices }),
-  );
+  writeFileSync(`${out}/voices.json`, JSON.stringify({ seconds, ...voices }));
   writeFileSync(`${out}/score.txt`, `${lines.join("\n")}\n`);
 }
 write();
