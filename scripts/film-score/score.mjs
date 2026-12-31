@@ -307,7 +307,8 @@ const harmony = [
   [16.5, "F"],
   [18, "C"],
   [19, "Dm"],
-  [28, "Bb"],
+  [28, "F"],
+  [29, "Bb"],
   [30, "C"],
   [31, "Dm"],
   [34, "Bb"],
@@ -333,7 +334,8 @@ const harmony = [
   [61, "C"],
   [62, "F"],
   [64, "C"],
-  [66, "Bb"],
+  [66, "Dm"],
+  [67, "Bb"],
   [68, "C"],
   [69, "Dm"],
   [71, "Bb"],
@@ -505,75 +507,115 @@ function patch(name, sound, lufs, { pan = 0, send = 0, duck = 0, echo = 0 }) {
   put(name, "duck", duck);
   put(name, "echo", echo);
 }
-/** Rolls along under everything. */
+/** Fills the gaps between the kicks. */
 patch(
   "bass",
-  [3, 12, 0.25, 0.35, 0.8, 210, 2.8, 0.09, 1.3, 0.002, 0.18, 0.6, 0.03, 2.2],
-  -21.5,
-  { duck: 11 },
+  [3, 9, 0.2, 0.25, 0.9, 230, 2.4, 0.08, 1, 0.002, 0.16, 0.6, 0.03, 1.6],
+  -21,
+  {
+    duck: 9,
+  },
 );
-/** The rude one, for the fight and the dinosaur. */
+/** The dark one, for the dinosaur and the fight. */
 patch(
   "growl",
-  [5, 24, 0.5, 0.6, 0.6, 340, 3.4, 0.13, 3.2, 0.002, 0.3, 0.7, 0.04, 4.5],
-  -19.5,
-  { duck: 8, send: 0.05 },
+  [5, 20, 0.5, 0.5, 0.6, 300, 3, 0.14, 2.4, 0.002, 0.3, 0.7, 0.05, 3],
+  -21,
+  {
+    duck: 9,
+    send: 0.12,
+  },
 );
-/** One saw and a filter that whistles. */
-patch(
-  "acid",
-  [1, 0, 0, 0.1, 0.25, 260, 3.3, 0.1, 9, 0.002, 0.2, 0.5, 0.03, 3],
-  -22.5,
-  { duck: 6, send: 0.08, echo: 0.15, pan: 0.1 },
-);
-/** The wall of saws. */
+/** The wall of saws, wide and bright. */
 patch(
   "chords",
-  [7, 32, 0.95, 0, 0, 2900, 2.4, 0.35, 0.8, 0.004, 0.5, 0.8, 0.14, 1.2],
-  -20,
-  { duck: 12, send: 0.22, echo: 0.08 },
+  [7, 22, 1, 0, 0, 3000, 2, 0.6, 0.7, 0.006, 0.6, 0.85, 0.28, 1],
+  -19.5,
+  {
+    duck: 12,
+    send: 0.4,
+    echo: 0.12,
+  },
 );
+/** The same chords, opening and closing in sixteenths. */
 patch(
-  "stabs",
-  [7, 26, 0.9, 0.2, 0, 1900, 3, 0.09, 1.1, 0.002, 0.16, 0.35, 0.07, 1.6],
-  -21.5,
-  { duck: 5, send: 0.25, echo: 0.22 },
+  "gate",
+  [7, 18, 1, 0.1, 0, 1500, 2.6, 0.08, 0.9, 0.002, 0.12, 0.35, 0.05, 1.1],
+  -24,
+  {
+    duck: 6,
+    send: 0.3,
+    echo: 0.25,
+  },
 );
 patch(
   "warm",
-  [6, 20, 0.95, 0.15, 0, 620, 1, 0.9, 0.7, 0.35, 1, 0.9, 0.5, 1],
-  -24,
-  { duck: 7, send: 0.45 },
+  [7, 14, 1, 0.1, 0, 760, 0.8, 1.2, 0.7, 0.4, 1, 0.95, 0.8, 1],
+  -23.5,
+  {
+    duck: 7,
+    send: 0.6,
+  },
 );
-patch(
-  "arp",
-  [2, 9, 0.6, 0.5, 0, 950, 3.2, 0.07, 1.9, 0.002, 0.11, 0.15, 0.06, 1.3],
-  -24.5,
-  { duck: 5, send: 0.18, echo: 0.4, pan: -0.15 },
-);
-patch(
-  "bleep",
-  [1, 0, 0, 1, 0, 2600, 1.6, 0.04, 1.4, 0.001, 0.06, 0.1, 0.03, 1],
-  -28,
-  { duck: 3, send: 0.2, echo: 0.45, pan: 0.3 },
-);
+/** Short and glassy, and the echo does the rest. */
 patch(
   "pluck",
-  [3, 8, 0.7, 0.3, 0.5, 1000, 3, 0.05, 1, 0.002, 0.2, 0, 0.16, 1],
-  -23.5,
-  { duck: 3, send: 0.35, echo: 0.4 },
+  [4, 9, 0.8, 0.25, 0.15, 900, 3.6, 0.06, 1.2, 0.002, 0.17, 0, 0.14, 1.1],
+  -22.5,
+  {
+    duck: 4,
+    send: 0.4,
+    echo: 0.6,
+    pan: -0.1,
+  },
+);
+patch(
+  "sparkle",
+  [2, 7, 0.9, 0.7, 0, 2400, 2, 0.05, 1, 0.001, 0.1, 0, 0.1, 1],
+  -28,
+  {
+    duck: 3,
+    send: 0.45,
+    echo: 0.6,
+    pan: 0.25,
+  },
 );
 /** The tune. */
 patch(
   "lead",
-  [5, 16, 0.45, 0.35, 0, 2800, 1.9, 0.22, 1.5, 0.004, 0.25, 0.7, 0.09, 1.8],
-  -20,
-  { duck: 4, send: 0.25, echo: 0.3 },
+  [7, 17, 0.75, 0.12, 0, 3400, 1.5, 0.4, 0.9, 0.008, 0.4, 0.8, 0.2, 1.3],
+  -19.5,
+  {
+    duck: 5,
+    send: 0.45,
+    echo: 0.5,
+  },
 );
-track("thump", "drums", -18.5, 0, 0, machine);
-track("claps", "drums", -21.5, 0, 0.16, machine);
-track("tops", "drums", -25, 0, 0.05, machine);
-track("crashes", "drums", -26, 0, 0.3, machine);
+// Two players come back from the opening for the quiet parts.
+track("grand", "UprightPiano.sfz", -21, 0, 0.5, { ...machine, how: "tight" });
+put("grand", "echo", 0.25);
+fade("grand", [
+  [41.9, 1],
+  [42, -3],
+  [48, -3],
+  [61.9, 5],
+  [69, 5],
+  [75.9, 0],
+]);
+track("strings", "ViolinEnsSusVib.sfz", -24, -0.1, 0.7, {
+  ...slow,
+  loose: 0,
+  by: "",
+});
+track("low-strings", "CelloEnsSusVib.sfz", -26, 0.15, 0.5, {
+  ...slow,
+  loose: 0,
+  by: "",
+});
+track("thump", "drums", -18, 0, 0, machine);
+track("claps", "drums", -22, 0, 0.28, machine);
+track("tops", "drums", -25, 0, 0.06, machine);
+track("crashes", "drums", -25.5, 0, 0.45, machine);
 
 const kicks = [];
 /** A bar of sixteenths as text, over and over. Calls back for each that isn't
@@ -614,8 +656,6 @@ function tops(from, to, bar, vel = 0.8) {
 }
 const crash = (t, vel = 1) =>
   put("crashes", "drum", time(t), "crash", vel, 0.05);
-const zap = (t, vel = 0.8, pan = 0) =>
-  put("crashes", "drum", time(t), "zap", vel, pan);
 /** Snares that crowd together and stop just short of `to`. */
 function build(from, to, loud = 1) {
   const long = to - from;
@@ -651,20 +691,6 @@ function runs(name, from, to, low, bar, vel = 96, held = 0.8) {
     key(name, t, STEP * held, midi, vel - (i % 4 ? 12 : 0));
   });
 }
-/** Short chords on a rhythm. */
-function chop(name, from, to, bar, { low = 57, count = 4, vel = 104 } = {}) {
-  bars(from, to, bar, (t, mark, _, chordName) => {
-    const held = mark === "X" ? 2.6 : 1.1;
-    keys(name, t, STEP * held, tones(chordName, low, count), vel);
-  });
-}
-/** Long chords, a new one whenever the harmony moves. */
-function hold(name, from, to, { low = 57, count = 4, vel = 100 } = {}) {
-  for (const c of during(from, to)) {
-    const all = tones(c.name, low, count);
-    keys(name, c.from, c.to - c.from - 0.01, all, vel);
-  }
-}
 /** A tune as [sixteenths, key], or [sixteenths] for a rest. */
 function tune(name, from, notes, { vel = 104, up = 0, tie = 0.88 } = {}) {
   let t = from;
@@ -686,150 +712,179 @@ function hit(t, { root = 26, big = 1 } = {}) {
   crash(t, big);
 }
 
-const ROLL = "x.xxx.xxx.xxx.xo";
+/** The bass leaves the beat to the kick. */
+const ROLL = ".xxx.xxx.xxx.xxo";
 const OFF = "..O...O...O...O.";
 const BUSY = "xoOoxoOoxoOoxoOo";
-const CHOP = "x..x..x...x.x...";
+const RIPPLE = "0.2.4.1.3.5.2.4.";
+const FLOW = "0241352413524635";
 
-// The hook, a bar at a time.
-const HOOK = {
+/** Chords the way hands would play them, close together and with the notes in
+ *  between that make them ache a little. */
+const VOICED = {
+  Dm: [50, 57, 62, 65, 69, 72],
+  Bb: [46, 58, 62, 65, 69, 74],
+  F: [53, 57, 60, 67, 72, 77],
+  C: [48, 60, 62, 67, 72, 76],
+  A: [45, 57, 61, 64, 69, 76],
+  D: [50, 57, 62, 66, 69, 76],
+};
+function lush(name, from, to, { vel = 100, skip = 1, count = 5 } = {}) {
+  for (const c of during(from, to)) {
+    const all = VOICED[c.name].slice(skip, skip + count);
+    keys(name, c.from, c.to - c.from - 0.02, all, vel);
+  }
+}
+/** The same chords in sixteenths. */
+function gated(from, to, bar = "x.xx.xx.x.xx.xxx", vel = 100) {
+  bars(from, to, bar, (t, mark, i, chordName) => {
+    const all = VOICED[chordName].slice(1, 5);
+    keys("gate", t, STEP * 0.75, all, vel - (i % 4 ? 10 : 0));
+  });
+}
+
+// The anthem. Long notes that lean on the chord and let go of it.
+const SONG = {
   Dm: [
-    [3, 74],
-    [3, 74],
-    [2, 77],
-    [4, 76],
-    [2, 72],
-    [2, 74],
+    [6, 81],
+    [2, 79],
+    [4, 77],
+    [4, 79],
   ],
   Bb: [
-    [3, 74],
-    [3, 77],
+    [6, 77],
     [2, 79],
     [4, 81],
-    [2, 79],
-    [2, 77],
+    [4, 84],
   ],
   F: [
-    [3, 81],
-    [3, 81],
-    [2, 84],
-    [4, 81],
-    [2, 79],
-    [2, 77],
+    [6, 84],
+    [2, 81],
+    [4, 79],
+    [4, 77],
   ],
   C: [
-    [3, 79],
-    [3, 79],
+    [6, 79],
     [2, 76],
     [4, 79],
-    [4, 76],
+    [4, 84],
   ],
 };
-const HALF = {
-  Bb: [
-    [3, 77],
-    [3, 77],
-    [2, 81],
+const PART = {
+  Dm: [
+    [4, 77],
+    [4, 81],
   ],
-  C: [
-    [3, 79],
-    [3, 76],
-    [2, 79],
+  Bb: [
+    [4, 77],
+    [4, 81],
   ],
   F: [
-    [3, 81],
-    [3, 81],
-    [2, 84],
+    [4, 84],
+    [4, 81],
+  ],
+  C: [
+    [4, 79],
+    [4, 84],
   ],
   A: [
-    [3, 81],
-    [3, 81],
+    [2, 81],
     [2, 85],
+    [4, 88],
   ],
 };
 
 // =================================================== 0:00  where I'm from
 
-// The beat walks in, and the filters open all the way to the friends.
+// Out of the title and straight into the night. Everything opens slowly.
 hit(0, { big: 0.7 });
-thump(0, 7.5);
+thump(0, 7.75);
 bassline(0, 8, ROLL);
 filter("bass", [
-  [0, -1.2],
+  [0, -1],
   [7.9, 0.2],
 ]);
-runs("arp", 0, 8, 57, "0213021402130415");
-filter("arp", [
-  [0, -1.6],
-  [7.9, 1],
-  [8, 0.2],
+runs("pluck", 0, 8, 62, RIPPLE, 100);
+filter("pluck", [
+  [0, -1.8],
+  [7.9, 0.8],
+  [8, 0.3],
 ]);
-tops(1, 8, OFF, 0.7);
-hold("warm", 3, 8);
-clap(3.5, 7.5, "x.......");
-tops(5, 7.5, "xo..xo..xo..xo..", 0.5);
-crash(3, 0.35);
-crash(5, 0.35);
-chop("stabs", 5, 8, "..........X.....");
-build(7, 8, 0.8);
-riser(6, 8, -6);
+lush("warm", 0, 8, { vel: 96 });
+filter("warm", [
+  [0, -1],
+  [7.9, 0.8],
+  [16.4, 0.4],
+]);
+tops(1, 7.75, OFF, 0.7);
+clap(2.5, 7.5, "x.......", 0.8);
+tops(4, 7.75, "xo.oxo.oxo.oxo.o", 0.45);
+crash(3, 0.3);
+crash(5, 0.3);
+gated(5, 8, undefined, 84);
+filter("gate", [
+  [5, -1.6],
+  [7.9, 0.6],
+]);
+build(7, 7.9, 0.7);
+riser(5.5, 7.95, -5);
 
 // ============================================================ 0:08 friends
 
 hit(8, { big: 0.9 });
 thump(8, 12.75);
 clap(8, 13);
-tops(8, 13, BUSY);
+tops(8, 13, BUSY, 0.8);
 bassline(8, 13, ROLL);
-filter("bass", [
-  [8, 0.4],
-  [13, 0.4],
-]);
-chop("stabs", 8, 13, CHOP);
-hold("chords", 8, 13, { vel: 84 });
+filter("bass", [[13, 0.3]]);
+lush("chords", 8, 13, { vel: 92 });
 filter("chords", [
-  [8, -0.8],
-  [12.9, 0.4],
+  [8, -0.6],
+  [12.9, 0.5],
 ]);
-tune("lead", 8, HOOK.Dm);
-tune("lead", 10, HOOK.Bb);
-tune("lead", 12, HALF.C);
-runs("arp", 10, 13, 69, "0213021402130415", 84);
+gated(8, 13);
+runs("pluck", 8, 13, 69, RIPPLE, 96);
+tune("lead", 8, [...SONG.Dm, ...SONG.Bb, ...PART.C], { vel: 98 });
 
 // ====================================================== 0:13 robots, thesis
 
-// Only machines, talking.
-crash(13, 0.4);
-runs("bleep", 13, 16.5, 81, "0.31.2.40.5.1.3.", 104);
-runs("bleep", 14, 16.5, 69, ".0..3..1..2..0.4", 90);
-bassline(13, 16.5, "x..x..x.o..x..7.", { name: "acid", vel: 104, up: 12 });
-filter("acid", [
-  [13, -0.6],
-  [16.4, 0.9],
-  [26, -1.2],
+// The drums step out, the machines keep blinking.
+crash(13, 0.6);
+lush("warm", 13, 16.5, { vel: 100 });
+runs("pluck", 13, 16.5, 62, FLOW, 98);
+runs("sparkle", 13, 16.5, 81, "..3..1..4..2..5.", 104);
+filter("pluck", [
+  [13, 0.4],
+  [16.4, -0.8],
+  [16.5, 0],
 ]);
-thump(13, 16.4, "x.....x.x.....x.", 0.85);
-clap(13, 16.5, "....x.......x..s", 0.7);
-tops(13, 16.5, "xoxoxoxoxoxoxoxo", 0.6);
+bassline(13, 16.5, "..x...x...x...x.");
+tops(13, 16.5, "x.o.x.o.x.o.x.o.", 0.45);
+thump(13, 16, FOUR, 0.7);
 
 // ================================================================ 0:16 Dori
 
-// The machines go quiet for a moment.
-hold("warm", 16.5, 19, { low: 53, count: 5, vel: 108 });
+// Only a piano, and strings that hold their breath.
+lush("warm", 16.5, 19, { vel: 92 });
+keys("grand", 16.5, 1.45, [41, 53, 60], 74);
+keys("grand", 18, 0.95, [36, 48, 55], 72);
 tune(
-  "pluck",
+  "grand",
   16.5,
   [
-    [4, 81],
-    [2, 84],
-    [4, 88],
-    [2, 86],
-    [2, 84],
-    [6, 79],
+    [4, 84],
+    [2, 81],
+    [2, 79],
+    [4, 77],
+    [4, 79],
+    [4, 76],
   ],
-  { vel: 100 },
+  { vel: 92, tie: 1.3 },
 );
-runs("pluck", 16.5, 19, 57, "0...2...3...2...", 70);
+chord("strings", 16.5, 1.5, [69, 72], 74);
+chord("strings", 18, 1, [67, 76], 74);
+note("low-strings", 16.5, 1.5, 53, 76);
+note("low-strings", 18, 1, 48, 76);
 gasp(19, 0.9, 50, -8);
 
 // ==================================================== 0:19 a dinosaur sleeps
@@ -844,69 +899,92 @@ for (const [t, long] of [
   key("growl", t, long, 38, 88);
   filter("growl", [
     [t, -2.4],
-    [t + 0.8, 0.3],
+    [t + 0.8, 0.1],
     [t + 1.5 * (long / 1.9), -2],
     [t + long, -2.4],
   ]);
   boom(t, 31, 0.7, 700);
 }
-tops(19, 23, "x...o...x...o...", 0.55);
-runs("bleep", 19.25, 23, 74, "0.......1.......", 80);
-for (const t of [20, 22]) {
-  key("pluck", t, 0.3, 74, 84);
-  key("pluck", t + 0.25, 0.3, 80, 84);
-}
-thump(21, 23.75, "x...............", 0.7);
-build(22.5, 24, 0.8);
+runs("sparkle", 19, 23.5, 74, "0.....3.....1...", 92);
+for (const [t, midi] of [
+  [19.5, 77],
+  [20.5, 76],
+  [21.5, 74],
+  [22.5, 73],
+])
+  key("grand", t, 0.8, midi, 78);
+note("strings", 21, 1.5, 69, 60);
+note("strings", 22.5, 1.5, 70, 78);
+thump(21, 23.75, "x.......x.......", 0.65);
+build(22.5, 24, 0.7);
 riser(22, 24, -4);
 
-// Extinct. Somebody pulls the plug.
+// Extinct. It falls a long way.
 hit(24, { big: 1.3 });
-braam(24, 1.4, 26, 0.9, 60, 1);
+braam(24, 1.4, 26, 0.8, 60, 0);
 filter("growl", [
-  [24, 1],
+  [24, 0.8],
   [25.6, -3],
   [36.9, -0.4],
 ]);
-keys("growl", 24, 1.5, [26, 38, 50], 118);
+keys("growl", 24, 1.5, [26, 38], 118);
+filter("chords", [
+  [24, 0.8],
+  [25.7, -3.4],
+  [25.9, 0],
+]);
+keys("chords", 24, 1.5, VOICED.Dm, 112);
 bend("growl", [
-  [24.15, 0],
-  [25.6, -24],
-  [25.9, -24],
+  [24.3, 0],
+  [25.6, -12],
+  [25.9, -12],
   [26, 0],
 ]);
 gasp(26, 0.9, 55, -5);
 
 // ============================================================= 0:26 fintech
 
-// A conveyor belt, and an acid line that opens up along it.
-crash(26, 0.6);
-thump(26, 31);
-bassline(26, 31, "xxoxx7xox5xxo7xo", { name: "acid", vel: 108, up: 12 });
-filter("acid", [[30.9, 1.3]]);
-bassline(26, 31, "..x...x...x...x.");
-tops(26, 31, OFF, 0.75);
-clap(27, 31);
+// Night drive. A new layer at every station of the belt.
+crash(26, 0.7);
+thump(26, 30.75);
+bassline(26, 31, ROLL, { vel: 104 });
+runs("pluck", 26, 31, 62, FLOW, 100);
+filter("pluck", [
+  [26, -0.8],
+  [30.9, 0.8],
+]);
+tops(26, 31, OFF, 0.8);
+clap(27, 30.5);
+gated(27, 31);
+filter("gate", [
+  [27, -1],
+  [30.9, 0.8],
+]);
 tops(28, 31, "xo.oxo.oxo.oxo.o", 0.5);
-runs("arp", 28, 31, 69, "0213021402130415", 88);
-chop("stabs", 29, 31, CHOP);
-build(30.5, 31, 0.6);
+runs("sparkle", 28, 31, 81, "..3..1..4..2..5.", 100);
+lush("chords", 28, 31, { vel: 80 });
+filter("chords", [
+  [28, -1.6],
+  [30.9, 0.4],
+]);
+tune("lead", 29, [...PART.Bb, ...PART.C], { vel: 88 });
+build(30.25, 31, 0.6);
 
 // ============================================================ 0:31 it sinks
 
 // The whole record slows down and goes under water.
 hit(31, { big: 0.7 });
-keys("chords", 31, 2.7, [50, 57, 62, 65, 69], 112);
+keys("chords", 31, 2.7, VOICED.Dm, 112);
 bend("chords", [
   [31.1, 0],
-  [33.6, -17],
-  [33.9, -17],
+  [33.6, -12],
+  [33.9, -12],
   [34, 0],
 ]);
 filter("chords", [
   [31, 0.6],
   [33.6, -3.6],
-  [34, -1.4],
+  [34, -1.6],
 ]);
 key("bass", 31, 2.7, 38, 112);
 bend("bass", [
@@ -916,210 +994,228 @@ bend("bass", [
   [34, 0],
 ]);
 [86, 81, 77, 74, 69, 65, 62, 57].forEach((midi, i) =>
-  key("pluck", 31.5 + i * 0.25, 0.2, midi, 96 - i * 5),
+  key("pluck", 31.5 + i * 0.25, 0.2, midi, 96 - i * 4),
 );
 riser(33, 34, -8);
 
 // ========================================================= 0:34 and turns
 
-// Back up, every bar higher than the last.
-crash(34, 0.6);
-hold("chords", 34, 36.75, { low: 58, count: 5 });
+// Back up to the light, one chord at a time.
+crash(34, 0.7);
+lush("chords", 34, 36.75);
+lush("warm", 34, 36.75);
 filter("chords", [[36.7, 1]]);
-thump(34, 36.5);
-bassline(34, 36.75, "xxxxxxxxxxxxxxxx");
-runs("arp", 34, 36.75, 70, "0123456701234567", 92);
-tune("lead", 34, [
-  [3, 74],
-  [3, 77],
-  [2, 82],
-  [3, 76],
-  [3, 79],
-  [2, 84],
-  [3, 81],
-  [3, 84],
-]);
+thump(34, 36.25);
+bassline(34, 36.5, ROLL);
+runs("pluck", 34, 36.75, 65, FLOW, 100);
+tune(
+  "lead",
+  34,
+  [
+    [4, 77],
+    [4, 79],
+    [4, 79],
+    [4, 81],
+    [2, 84],
+    [4, 86],
+  ],
+  { vel: 100 },
+);
 tops(34, 36.5, OFF, 0.8);
 build(35, 36.75);
-riser(34.5, 36.8, -3);
+riser(34.5, 36.85, -3);
 
 // ============================================================== 0:37 a fight
 
+// The hardest it gets, and still a tune on top.
 hit(37, { big: 1.2 });
-braam(37, 0.9, 26, 0.8, 50, 1);
-thump(37, 41.5, "x...x...x...x.o.");
+thump(37, 41.5);
 clap(37, 41.5, "....o.......o...");
-tops(37, 41.5, "xoOoxoOoxoOoxxOx", 0.85);
-bassline(37, 41.75, "x..xx.o.x.7x.5o.", { name: "growl", vel: 116 });
-bassline(37, 41.75, "x..xx.o.x.7x.5o.", { name: "acid", vel: 92, up: 24 });
+tops(37, 41.5, BUSY, 0.9);
+bassline(37, 41.75, ROLL, { name: "growl", vel: 114 });
+bassline(37, 41.75, ROLL, { vel: 104 });
 filter("growl", [
-  [37, 0.2],
+  [37, 0],
   [41.7, 1.2],
 ]);
-filter("acid", [
-  [37, 0],
-  [41.7, 1],
+lush("chords", 37, 41.75, { vel: 96 });
+filter("chords", [
+  [37, -0.2],
+  [41.7, 0.8],
 ]);
-chop("stabs", 37, 41.5, "X.....x...X.....", { vel: 112 });
-// Shots, from one side and then the other.
-for (let i = 0; i < 9; i++) zap(37.25 + i * 0.5, 0.7, i % 2 ? 0.6 : -0.6);
-tune("lead", 39, [
-  [3, 77],
-  [3, 77],
-  [2, 81],
-  [3, 79],
-  [3, 79],
-  [2, 84],
-  [2, 85],
-  [2, 81],
-  [2, 85],
-]);
-build(41.25, 42);
+gated(37, 41.75, "xx.xx.xxxx.xx.xx", 106);
+runs("sparkle", 37, 41.75, 81, "0.3.1.4.2.5.3.1.", 104);
+tune("lead", 37, [...SONG.Dm, ...PART.Bb, ...PART.C, ...PART.A], { vel: 110 });
+crash(39, 0.5);
+build(41, 42);
+riser(40.5, 41.95, -5);
 
 // ============================================ 0:42 a table by the lake, a pub
 
-// Sun's out: disco.
-crash(42, 0.6);
+// The sun is out. Piano in the middle of the dance floor.
+crash(42, 0.7);
 thump(42, 47.75, FOUR, 0.9);
-clap(42, 48, "....x.......x...", 0.8);
-tops(42, 48, "x.Oox.Oox.Oox.Oo", 0.75);
-bassline(42, 48, "x.o.x.oox.o.xoo.");
+clap(42, 48, undefined, 0.8);
+tops(42, 48, "x.Oox.Oox.Oox.Oo", 0.7);
+bassline(42, 48, "..x..x.x..x..xo.");
 filter("bass", [
   [42, 0.2],
-  [48, 0.6],
+  [48, 0.5],
 ]);
-filter("stabs", [
-  [41.9, 0],
-  [42, -1],
-  [47.9, 0.6],
-  [48, 0],
-]);
-chop("stabs", 42, 48, "..x..x....x..x..", { low: 60 });
-runs("pluck", 42, 45, 69, "0.2.4.2.1.3.2.4.", 92);
-tune("pluck", 45, HOOK.Bb, { vel: 108 });
-tune("pluck", 47, HALF.C, { vel: 108 });
-runs("arp", 45, 48, 69, "0213021402130415", 84);
+lush("warm", 42, 48);
+bars(42, 48, "x..x..x...x..x..", (t, _, i, chordName) =>
+  keys("grand", t, 0.3, VOICED[chordName].slice(1, 5), i % 16 ? 92 : 102),
+);
+runs("pluck", 42, 48, 69, RIPPLE, 92);
+tune("lead", 45, [...SONG.Bb, ...PART.C], { vel: 88 });
 
 // ============================================================ 0:48 signed
 
 // Hold it, hold it.
-thump(48, 49, "x.x.x.x.");
 filter("chords", [
-  [36.9, 0],
-  [48, -1.6],
+  [47.9, -2],
   [49.5, 1.2],
 ]);
-hold("chords", 48, 49.5, { low: 57, count: 5 });
-runs("arp", 48, 49.5, 69, "0123012301230123", 92);
+keys("chords", 48, 1.5, VOICED.A, 104);
+runs("pluck", 48, 49.5, 69, FLOW, 100);
 build(48, 49.5);
-riser(48, 49.6, -3);
+riser(47.5, 49.62, -2);
 hit(49.66, { root: 22, big: 1.1 });
-keys("chords", 49.66, 0.32, [46, 58, 62, 65, 70, 74], 120);
+keys("chords", 49.66, 1.3, VOICED.Bb, 116);
 key("bass", 49.66, 0.3, 34, 116);
+key("lead", 49.66, 0.32, 77, 108);
 
 thump(50, 54.75);
 clap(50, 55);
-tops(50, 55, BUSY);
-bassline(50, 55, ROLL);
-hold("chords", 50, 55, { count: 5, vel: 96 });
+tops(50, 55, BUSY, 0.9);
+bassline(50, 55, ROLL, { vel: 104 });
+lush("chords", 51, 55, { vel: 106 });
 filter("chords", [
-  [50, 0.3],
-  [55, 0.6],
+  [50, 0.4],
+  [55, 0.8],
 ]);
-chop("stabs", 50, 55, CHOP);
-tune("lead", 50, [...HALF.Bb, ...HALF.C, ...HOOK.F, ...HALF.C]);
-runs("arp", 52, 55, 69, "0213021402130415", 88);
-build(54.5, 55, 0.7);
+gated(50, 55);
+runs("pluck", 50, 55, 69, RIPPLE, 96);
+tune("lead", 50, [...PART.Bb, ...PART.C, ...SONG.F, ...PART.C], { vel: 110 });
+build(54.5, 55, 0.6);
 
 // ======================================================= 0:55 all at the same time
 
-// Six things, one more every beat, each with its own line and its own place.
-crash(55, 0.6);
+// Six things, one more every other beat or sooner, each in its own place.
+crash(55, 0.7);
 thump(55, 58.75);
 bassline(55, 59, ROLL);
-runs("arp", 55.25, 59, 69, "0213021402130415", 100);
-runs("bleep", 55.5, 59, 81, "0.31.2.40.5.1.3.", 108);
-bassline(55.75, 59, "xxoxx7xox5xxo7xo", { name: "acid", vel: 100, up: 12 });
-runs("pluck", 56, 59, 74, "..2..4..1..3..5.", 100);
+runs("pluck", 55.25, 59, 62, FLOW, 102);
+runs("sparkle", 55.5, 59, 81, "0.3.1.4.2.5.3.1.", 108);
+gated(55.75, 59);
+lush("warm", 56, 59);
 tops(56, 59, BUSY, 0.85);
-chop("stabs", 56.25, 59, CHOP);
 clap(56.5, 58.75, "x.......");
-build(56.5, 57, 0.8);
+build(56.25, 57, 0.8);
 // Supercharged.
 hit(57, { root: 22, big: 1 });
-hold("chords", 57, 59, { count: 5 });
-tune("lead", 57, [...HALF.Bb, ...HALF.C], { up: 0 });
-tune("lead", 57, [...HALF.Bb, ...HALF.C], { up: 12, vel: 80 });
-build(58.5, 59, 0.8);
+lush("chords", 57, 59, { vel: 110 });
+tune("lead", 57, [...PART.Bb, ...PART.C], { vel: 112 });
+tune("lead", 57, [...PART.Bb, ...PART.C], { up: 12, vel: 78 });
 
 // ============================================================ 0:59 on a horse
 
-crash(59, 0.6);
+crash(59, 0.7);
 thump(59, 61.75);
-clap(59, 62);
-tops(59, 62, "xooxxooxxooxxoox", 0.8);
-bassline(59, 62, "x.xxx.xxx.xxx.xx");
-hold("chords", 59, 62, { vel: 88 });
-tune("lead", 59, [...HOOK.F, ...HALF.C]);
-runs("arp", 59, 62, 69, "0213021402130415", 84);
+clap(59, 61.5);
+tops(59, 61.75, BUSY, 0.85);
+bassline(59, 61.75, ROLL);
+lush("chords", 59, 61.9, { vel: 100 });
+gated(59, 61.75);
+tune("lead", 59, [...SONG.F, ...PART.C], { vel: 106 });
 
 // ============================================================= 1:02 the beach
 
-// Breathe. Warm chords, a tune you could whistle, and then the tide comes in.
-crash(62, 0.5);
+// The kick is gone and there's all the room in the world. Piano, strings, a few
+// voices. Then the tide comes in.
+crash(62, 0.8);
+boom(62, 29, 0.7, 1800);
 filter("warm", [
-  [61.9, 0],
-  [62, 0.2],
+  [61.9, 0.2],
+  [62, -0.4],
   [68.9, 1.8],
 ]);
-hold("warm", 62, 69, { low: 53, count: 5, vel: 112 });
-runs("pluck", 62, 68, 65, "0..2..4.3..2..1.", 88);
-tune("pluck", 62, [...HOOK.F, ...HOOK.C, ...HOOK.Bb], { vel: 112 });
-key("bass", 62, 1.9, 41, 80);
-key("bass", 64, 1.9, 36, 80);
-tops(63, 66, OFF, 0.5);
-thump(64, 68, FOUR, 0.75);
-bassline(66, 68.75, "..x...x...x...x.", { vel: 96 });
-filter("bass", [
-  [62, -0.8],
-  [68.7, 0.4],
-]);
-clap(66, 68, "....x.......x...", 0.6);
-runs("arp", 65, 68.75, 69, "0213021402130415", 96);
-filter("arp", [
-  [61.9, 0.2],
-  [65, -1.4],
+lush("warm", 62, 68.9, { vel: 108 });
+for (const [t, low] of [
+  [62, 41],
+  [64, 36],
+  [66, 38],
+  [67, 34],
+  [68, 36],
+])
+  keys("grand", t, 0.98, [low, low + 12], 78);
+bars(62, 68, "..x...x...x...x.", (t, _, i, chordName) =>
+  key("grand", t, 0.4, VOICED[chordName][1 + (((i / 4) % 3) | 0)], 66),
+);
+const wide = [...SONG.F, ...SONG.C, ...PART.Dm, ...PART.Bb, ...PART.C];
+tune("grand", 62, wide, { vel: 100, tie: 1.2 });
+for (const [t, long, high, low] of [
+  [62, 2, [72, 77], 53],
+  [64, 2, [72, 76], 48],
+  [66, 1, [74, 77], 50],
+  [67, 1, [74, 81], 46],
+  [68, 0.85, [76, 84], 48],
+]) {
+  chord("strings", t, long, high, 70 + (t - 62) * 6);
+  note("low-strings", t, long, low, 80);
+}
+choir(64, 1.9, [60, 67, 72], 0.4, 400);
+choir(66, 0.95, [62, 65, 69], 0.5, 200);
+choir(67, 0.95, [62, 65, 74], 0.55, 200);
+choir(68, 0.8, [64, 67, 72], 0.6, 200);
+runs("pluck", 64, 68.75, 69, FLOW, 100);
+filter("pluck", [
+  [62, -2],
+  [64, -2],
   [68.7, 1.2],
   [69, 0.5],
 ]);
-build(67, 68.75);
-riser(66, 68.85, -2);
+lush("chords", 66, 68.75, { vel: 96 });
+filter("chords", [
+  [62, 0.6],
+  [65.9, -2.6],
+  [68.7, 1],
+]);
+build(66.5, 68.75);
+riser(65, 68.85, -1);
 
 // =================================================================== 1:09 surf
 
-// Everything we have.
+// Hands in the air.
 hit(69, { big: 1.3 });
 thump(69, 75.25);
 clap(69, 75.5, "....o.......o...");
-tops(69, 75.5, BUSY, 0.95);
+tops(69, 75.5, BUSY, 1);
 bassline(69, 75.7, ROLL, { vel: 110 });
-hold("chords", 69, 75.72, { count: 6, vel: 110 });
+lush("chords", 69, 75.72, { vel: 114, skip: 0, count: 6 });
 filter("chords", [
-  [69, 0.6],
-  [75.7, 1.3],
+  [69, 0.7],
+  [75.7, 1.4],
 ]);
-chop("stabs", 69, 75.7, CHOP);
-const last = [...HOOK.Dm, ...HOOK.Bb, ...HALF.F, ...HALF.C];
-tune("lead", 69, last, { vel: 114 });
-tune("lead", 69, last, { vel: 88, up: 12 });
+gated(69, 75.7, "xxxxxxxxxxxxxxxx", 100);
+filter("gate", [
+  [69, 0.4],
+  [75.7, 1],
+]);
+runs("pluck", 69, 75.7, 69, FLOW, 104);
+runs("sparkle", 71, 75.7, 81, "0.3.1.4.2.5.3.1.", 104);
+const last = [...SONG.Dm, ...SONG.Bb, ...PART.F, ...PART.C];
+tune("lead", 69, last, { vel: 116, tie: 0.96 });
+tune("lead", 69, last, { vel: 92, up: 12, tie: 0.96 });
 tune("lead", 75, [
   [2, 81],
   [2, 85],
-  [1, 88],
-  [0.8, 93],
+  [2, 88],
 ]);
-runs("arp", 69, 75.7, 69, "0213021402130415", 100);
-runs("bleep", 71, 75.7, 81, "0.31.2.40.5.1.3.", 96);
+choir(69, 1.95, [62, 69, 74], 0.45, 60);
+choir(71, 1.95, [62, 69, 74], 0.45, 60);
+choir(73, 0.95, [65, 72, 77], 0.5, 60);
+choir(74, 0.95, [64, 72, 76], 0.5, 60);
 crash(71, 0.6);
 crash(73, 0.6);
 build(74.5, 75.75);
@@ -1127,18 +1223,21 @@ riser(73, 75.75, -3);
 
 // ================================================================== 1:16 title
 
+// It lands in major, and rings.
 hit(76, { big: 1.4 });
 boom(76, 26, 1.1, 2400);
-braam(76, 2, 26, 0.8, 50, 0);
 filter("chords", [
   [76, 1.6],
-  [78.6, -2],
+  [78.6, -1.6],
 ]);
-keys("chords", 76, 2.6, [50, 57, 62, 66, 69, 74, 76], 122);
-key("bass", 76, 2.2, 38, 116);
-keys("lead", 76, 0.5, [74, 86], 112);
-[74, 78, 81, 86, 90, 93].forEach((midi, i) =>
-  key("pluck", 76 + i * STEP, 0.2, midi, 104 - i * 6),
+keys("chords", 76, 2.6, VOICED.D, 120);
+keys("lead", 76, 1, [78, 90], 104);
+key("bass", 76, 2.2, 38, 112);
+keys("grand", 76, 2.8, [38, 50, 57, 66, 74, 78], 112);
+chord("strings", 76, 2.6, [74, 78], 104);
+choir(76, 2.4, [62, 66, 69, 74], 0.7, 60);
+[78, 81, 86, 90, 93, 98].forEach((midi, i) =>
+  key("pluck", 76.25 + i * STEP * 2, 0.2, midi, 104 - i * 6),
 );
 
 // ----------------------------------------------------------- the big faders

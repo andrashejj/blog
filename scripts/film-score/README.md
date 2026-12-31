@@ -1,6 +1,6 @@
 # The film's score
 
-`score.mjs` is the music, written out note by note and timed to the cuts. `render/` is a small [Blood](https://github.com/anomalyco/blood) program that plays it, with the audio library behind [bloodshot](https://github.com/anomalyco/bloodshot) and recordings of a real orchestra. The orchestra has the opening to itself. From the first scene on it's electronic, on synths and a drum machine made from scratch in `render/electro.blood`. The opening is drawn by `scripts/film-intro.mjs`, which also puts picture and sound together.
+`score.mjs` is the music, written out note by note and timed to the cuts. `render/` is a small [Blood](https://github.com/anomalyco/blood) program that plays it, with the audio library behind [bloodshot](https://github.com/anomalyco/bloodshot) and recordings of a real orchestra. The orchestra has the opening to itself. From the first scene on it's uplifting trance, on synths and a drum machine made from scratch in `render/electro.blood`, with a piano and strings back for the quiet parts. The opening is drawn by `scripts/film-intro.mjs`, which also puts picture and sound together.
 
 The recordings are [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), branch `SFZ`. They run to a few gigabytes, so they stay out of this repo.
 
