@@ -244,7 +244,7 @@ function tamarinNear(ctx: Ctx, rand: Rand, width: number) {
     rect(ctx, "#fff0c0", rand() * width, FLOOR[1] + 4 + rand() * 50, 2, 1);
 }
 
-function switzerlandFar(ctx: Ctx, rand: Rand) {
+export function switzerlandFar(ctx: Ctx, rand: Rand) {
   dither(ctx, 0, 0, FAR_W, 112, [
     "#4a5fc0",
     "#7f8fe0",
@@ -286,7 +286,7 @@ function switzerlandFar(ctx: Ctx, rand: Rand) {
       1,
     );
 }
-function switzerlandNear(ctx: Ctx) {
+export function switzerlandNear(ctx: Ctx) {
   const y = FLOOR[1];
   // Old town houses, then the clock tower with its blue and white roof.
   for (const [x, w, h, wall, roof] of [

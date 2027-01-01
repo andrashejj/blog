@@ -18,18 +18,18 @@ import {
   sign,
 } from "../../src/versions/game/pixels";
 
-const W = 384;
-const TOP = 16;
-const END = 184;
+export const W = 384;
+export const TOP = 16;
+export const END = 184;
 /** Where people stand. The captions go below. */
-const F = 136;
+export const F = 136;
 
 const { figure } = people;
-const big = (look: Look, scale = 1.4): Look => ({
+export const big = (look: Look, scale = 1.4): Look => ({
   ...look,
   scale: (look.scale ?? 1) * scale,
 });
-const me = people.andras;
+export const me = people.andras;
 /** The client whose idea it is. */
 const client: Look = {
   skin: "#c98a5e",
@@ -42,7 +42,13 @@ const client: Look = {
   long: true,
   scale: 0.96,
 };
-const disc = (ctx: Ctx, colour: string, x: number, y: number, r: number) => {
+export const disc = (
+  ctx: Ctx,
+  colour: string,
+  x: number,
+  y: number,
+  r: number,
+) => {
   for (let j = -r; j <= r; j++)
     rect(ctx, colour, x - arcRow(r, j), y + j, arcRow(r, j) * 2, 1);
 };
@@ -82,7 +88,7 @@ const pop = (t: number, from: number) => {
 const hop = (t: number, high: number) =>
   Math.abs(Math.sin(t * 2 * Math.PI)) * high;
 const between = (a: number, b: number, k: number) => a + (b - a) * k;
-function blend(a: Pose, b: Pose, k: number): Pose {
+export function blend(a: Pose, b: Pose, k: number): Pose {
   const two = (key: "thighs" | "shins" | "arms" | "hands") =>
     [0, 1].map((i) => between(a[key][i], b[key][i], k)) as [number, number];
   return {
@@ -150,7 +156,7 @@ function confetti(ctx: Ctx, t: number, many: number) {
 }
 const wide = (text: string, size: number) => (text.length * 4 - 1) * size;
 
-function bubble(
+export function bubble(
   ctx: Ctx,
   lines: string[],
   x: number,
@@ -280,7 +286,13 @@ function wing(
   }
 }
 /** The idea, once it's real: a box, with what everyone added to it. */
-function thing(ctx: Ctx, x: number, base: number, k: number, parts: Parts) {
+export function thing(
+  ctx: Ctx,
+  x: number,
+  base: number,
+  k: number,
+  parts: Parts,
+) {
   const s = Math.round(18 * k);
   const { wings = 0, wheels = 0, lamp = 0, flap = 1, face } = parts;
   const y = base - Math.round(3 * k * wheels);
@@ -317,7 +329,12 @@ function thing(ctx: Ctx, x: number, base: number, k: number, parts: Parts) {
   rect(ctx, INK, x - 3 * k, y - 6 * k, 6 * k, 1.4 * k);
   for (const at of [-4, 3]) rect(ctx, INK, x + at * k, y - 7.4 * k, k, 1.4 * k);
 }
-const EVERYTHING: Parts = { wings: 2, wheels: 1, lamp: 1, face: "awake" };
+export const EVERYTHING: Parts = {
+  wings: 2,
+  wheels: 1,
+  lamp: 1,
+  face: "awake",
+};
 const blinks = (t: number) => t % 2.6 < 0.12;
 /** Up in the air. */
 const flying = (t: number): Parts => ({
@@ -504,7 +521,7 @@ function theTalk(ctx: Ctx, t: number) {
 
 // --------------------------------------------------------- around the world
 
-function theWorld(ctx: Ctx, t: number) {
+export function theWorld(ctx: Ctx, t: number, box = false) {
   const rand = seeded(31);
   // The world turns under it, from Europe to India and on.
   const turn = between(26, -32, clamp(t / 6));
@@ -595,7 +612,9 @@ function theWorld(ctx: Ctx, t: number) {
     if (y > TOP + 1 && n < t * 14) rect(ctx, "#ffd98a", x, y, 3, 1);
   }
   const [px, py] = at(ahead, high(ahead));
-  plane(ctx, px + 12, py + 2, 1.2, -Math.sin((ahead * Math.PI) / 180) * 0.6);
+  if (box) thing(ctx, px + 12, py + 14, 1.2, flying(t));
+  else
+    plane(ctx, px + 12, py + 2, 1.2, -Math.sin((ahead * Math.PI) / 180) * 0.6);
 }
 
 // --------------------------------------------------------- India
@@ -1236,7 +1255,7 @@ function beaver(ctx: Ctx, x: number, base: number, t: number) {
   for (const at of [-8, 2]) rect(ctx, "#5a3626", x + at, base - 2, 6, 2);
 }
 
-function theHouse(ctx: Ctx, t: number) {
+export function theHouse(ctx: Ctx, t: number) {
   const OFF = 6.5;
   /** Him, in the middle of something, until he hears about the waves. */
   const busy = (n: number, pose: Pose, x: number, base: number) => {
@@ -1447,7 +1466,7 @@ function theHouse(ctx: Ctx, t: number) {
 
 // --------------------------------------------------------- the waves
 
-function surfboard(
+export function surfboard(
   ctx: Ctx,
   x: number,
   y: number,
@@ -1468,7 +1487,7 @@ function surfboard(
 }
 
 /** Down the beach, all of them, and two of them don't stop. */
-function theRun(ctx: Ctx, t: number) {
+export function theRun(ctx: Ctx, t: number) {
   backdrop(ctx, "beach", (ctx) => {
     sunset(ctx, W, 92);
     disc(ctx, "#fff0a8", 92, 80, 20);
