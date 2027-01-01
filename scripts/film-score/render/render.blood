@@ -1,56 +1,44 @@
-/// render <score.txt> <samples folder> <out.wav> [stems folder]
+/// render <score.txt> <out.wav> [stems folder]
 ///
 /// The score is one event per line, fields split by `|` (written by `score.mjs`):
 ///
 ///   length|seconds            loudness|LUFS|ceiling dBTP
-///   track|name|instrument|LUFS|pan|reverb send|how|cents    an .sfz file, `synth`, `patch` or
-///                             `drums`, or a .wav as long as the film. With `by` as how, LUFS is a plain gain in dB instead
-///   note|start|seconds|key|velocity|gain dB
+///   kick|time                 when to get out of the way (before the first track)
+///   track|name|instrument|level|pan|hall|plate|echo|duck
+///                             the instruments are in `electro.blood`. The level is a loudness in
+///                             LUFS, or a plain gain in dB for `effects`
+///   note|start|seconds|key|velocity
 ///   level|time|dB             the track's fader, straight lines between points
-///   patch|...                 the sound of a `patch` track, see `electro.blood`
 ///   filter|time|octaves       opens or closes its filter
 ///   bend|time|semitones       bends its pitch
-///   drum|start|sound|velocity|pan     kick, clap, snare, hat, open, crash or zap
-///   duck|dB                   how far the track gets out of the way of a kick
-///   echo|send                 how much of it goes to the echo
-///   kick|time                 when to get out of the way (before the first track)
-///   boom, braam, riser, swell, voice, bass, kick, hat       for `synth` tracks
+///   drum|start|sound|velocity     kick, rim, snare, clap, tom, hat, open or crash
+///   boom|..., riser|...       for `effects`
 ///   master|time|dB            the fader over everything, reverb included
 ///
 /// Every track is first brought to its own loudness, so the mix is written in LUFS and not in
-/// whatever level each instrument was recorded at.
+/// whatever level each instrument happens to have.
 namespace render
 
-const RATE: u32 = 48000u32
-
 @derive(Copy)
-struct Note { at: f64, long: f64, key: u8, vel: u8, gain: f32 }
+struct Note { at: f64, long: f64, key: u8, vel: f32 }
 
 @derive(Copy)
 struct Point { at: f64, db: f64 }
 
-@derive(Copy)
-struct Event { order: u64, note: u64 }
-
 struct Track {
     name: str
     instrument: str
-    lufs: f32
+    level: f32
     pan: f32
-    send: f32
-    /// `tight` starts on the hit, `speak` lets the note bloom for 60 ms, else as recorded.
-    how: str
-    cents: f32
+    hall: f32
+    plate: f32
+    echo: f32
+    duck: f64
     notes: Vec<Note>
     fader: Vec<Point>
     cues: Vec<Vec<str>>
-    patch: Vec<Patch>
     filter: Vec<Point>
     bend: Vec<Point>
-    duck: f64
-    echo: f32
-    /// The level is a gain, not a loudness to reach.
-    by: bool
 }
 
 fn num(fields: Vec<str>, i: u64) -> f64 fails { std.Malformed } { std.num.parse_f64(fields[i])? }
@@ -78,11 +66,11 @@ fn fader_db(points: Vec<Point>, t: f64) -> f64 {
 
 fn ride(mut samples: Vec<f32>, points: Vec<Point>, gain_db: f64) {
     let frames = samples.len() / 2u64
-    let from = audio.db_to_lin((fader_db(points, 0.0) + gain_db).to_f32())
+    let from = sounds.db_to_lin((fader_db(points, 0.0) + gain_db).to_f32())
     let i: u64 = 0u64
     while i < frames {
         let n = std.num.min(48u64, frames - i)
-        let to = audio.db_to_lin((fader_db(points, (i + n).to_f64() / 48000.0) + gain_db).to_f32())
+        let to = sounds.db_to_lin((fader_db(points, (i + n).to_f64() / 48000.0) + gain_db).to_f32())
         for k in 0u64..n {
             let g = from + (to - from) * k.to_f32() / n.to_f32()
             samples[(i + k) * 2u64] = samples[(i + k) * 2u64] * g
@@ -93,165 +81,36 @@ fn ride(mut samples: Vec<f32>, points: Vec<Point>, gain_db: f64) {
     }
 }
 
-/// Where a recording speaks, and how loud it is over its loudest third of a second.
-fn listen(wav: audio.Buffer) -> (u64, f32) {
-    let step = (wav.sample_rate / 100u32).to_u64()
-    let count = wav.frames() / step
-    let power: Vec<f64> = []
-    for i in 0u64..count {
-        let sum: f64 = 0.0
-        for k in 0u64..(step * 2u64) {
-            let x = wav.samples[i * step * 2u64 + k].to_f64()
-            sum += x * x
-        }
-        power.push(sum / (step * 2u64).to_f64())
+/// Adds as much of `part` to `bus` as fits.
+fn add(mut bus: sounds.AudioBuffer, part: sounds.AudioBuffer, l: f32, r: f32) {
+    let frames = std.num.min(bus.frames(), part.frames())
+    for i in 0u64..frames {
+        bus.samples[i * 2u64] = bus.samples[i * 2u64] + part.samples[i * 2u64] * l
+        bus.samples[i * 2u64 + 1u64] = bus.samples[i * 2u64 + 1u64] + part.samples[i * 2u64 + 1u64] * r
     }
-    let peak: f64 = 1.0e-12
-    let most: f64 = 1.0e-12
-    for i in 0u64..count {
-        if power[i] > peak { peak = power[i] }
-        let sum: f64 = 0.0
-        for k in i..std.num.min(i + 30u64, count) { sum += power[k] }
-        if sum / 30.0 > most { most = sum / 30.0 }
-    }
-    let onset: u64 = 0u64
-    while onset < count && power[onset] < peak * 0.12 { onset += 1u64 }
-    (onset * step, audio.lin_to_db(std.f64.sqrt(most)))
-}
-
-/// Loads an instrument, but only the recordings its notes can reach.
-fn load(track: Track, root: str) -> audio.SfzBank needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, audio.Error } {
-    let own = "$root/${track.instrument}"
-    let path = if std.sys.Fs.exists(own)? { own } else { track.instrument.clone() }
-    let def = audio.parse_sfz(std.sys.Fs.read_text(path)?)
-    let samples: Vec<audio.Buffer> = []
-    for s in 0u64..def.sample_paths.len() {
-        let used = false
-        for r in 0u64..def.regions.len() {
-            if def.regions[r].sample_id != s { continue }
-            for note in track.notes {
-                if note.key >= def.regions[r].lokey && note.key <= def.regions[r].hikey { used = true }
-            }
-        }
-        if !used {
-            samples.push(audio.Buffer.silent(RATE, 0u64))
-            continue
-        }
-        let wav = audio.decode_wav(std.sys.Fs.read("$root/${def.sample_paths[s]}")?.view_of())?
-        let (onset, level) = listen(wav)
-        let lead = wav.sample_rate.to_u64() * (if track.how == "tight" { 3u64 } else { 60u64 }) / 1000u64
-        for r in 0u64..def.regions.len() {
-            if def.regions[r].sample_id != s { continue }
-            // The recordings differ by up to 15 dB from one key to the next.
-            def.regions[r].volume = -20.0f32 - level
-            def.regions[r].tune = def.regions[r].tune + track.cents
-            if track.how != "" && onset > lead {
-                def.regions[r].offset = onset - lead
-                if track.how == "speak" { def.regions[r].ampeg_attack = 0.025f32 }
-            }
-        }
-        samples.push(move wav)
-    }
-    audio.SfzBank.new(move def, move samples)
-}
-
-fn play(track: Track, bank: audio.SfzBank, frames: u64) -> audio.Buffer needs { std.sys.Stdio } {
-    let out = audio.Buffer.silent(RATE, frames)
-    let player = audio.SfzPlayer.new(RATE, 160u64, 11u64)
-    // Everything that happens, in order. A key is let go before it's struck again.
-    let events: Vec<Event> = []
-    for i in 0u64..track.notes.len() {
-        let note = track.notes[i]
-        events.push(Event { order: frame(note.at) * 2u64 + 1u64, note: i })
-        events.push(Event { order: frame(note.at + note.long) * 2u64, note: i })
-    }
-    events.sort_by(|a: Event, b: Event| -> Ordering {
-        if a.order < b.order { return Ordering.Less }
-        if a.order > b.order { return Ordering.Greater }
-        Ordering.Equal
-    })
-    let at: u64 = 0u64
-    for event in events {
-        let when = event.order / 2u64
-        let on = event.order % 2u64 == 1u64
-        if when > at {
-            player.render_stereo_add(bank, mut out.samples, at, when - at)
-            at = when
-        }
-        let note = track.notes[event.note]
-        if on {
-            let started = player.note_on(bank, audio.SfzNote { key: note.key, vel: note.vel, gain_db: note.gain })
-            if started == 0u64 { std.sys.Stdio.eprintln("${track.name}: nothing recorded for key ${note.key} velocity ${note.vel}") }
-        } else {
-            player.note_off(note.key)
-        }
-    }
-    if at < frames { player.render_stereo_add(bank, mut out.samples, at, frames - at) }
-    out
-}
-
-/// A track that's already sound, from the start of the film: the voices.
-fn recording(track: Track, frames: u64) -> audio.Buffer needs { std.sys.Fs } fails { std.sys.IoError, audio.Error } {
-    let wav = audio.decode_wav(std.sys.Fs.read(track.instrument)?.view_of())?
-    let out = audio.Buffer.silent(RATE, frames)
-    for i in 0u64..std.num.min(out.samples.len(), wav.samples.len()) { out.samples[i] = wav.samples[i] }
-    out
-}
-
-fn synth(track: Track, seconds: f64) -> audio.Buffer fails { std.Malformed } {
-    let score = audio.Score.new(audio.Groove.straight(120.0), audio.Key.d_minor(), ns(seconds))
-    for cue in track.cues {
-        let at = ns(num(cue, 1u64)?)
-        let kind = cue[0]
-        if kind == "boom" {
-            score.boom(audio.BoomSpec { at_ns: at, midi: small(cue, 2u64)?, vel: small(cue, 3u64)?, decay_ms: small(cue, 4u64)? })
-        } else if kind == "braam" {
-            score.braam(audio.BraamSpec {
-                at_ns: at
-                dur_ns: ns(num(cue, 2u64)?)
-                midi: small(cue, 3u64)?
-                vel: small(cue, 4u64)?
-                swell_ms: small(cue, 5u64)?
-                dissonant_st: small(cue, 6u64)?
-            })
-        } else if kind == "riser" {
-            score.riser_ns(audio.Rack.tension_riser(), at, ns(num(cue, 2u64)?), small(cue, 3u64)?)
-        } else if kind == "swell" {
-            score.swell(audio.SwellCue { end_ns: at, len_ns: ns(num(cue, 2u64)?), midi: small(cue, 3u64)?, gain_db: small(cue, 4u64)? })
-        } else if kind == "voice" {
-            score.vocal_note(audio.VocalSpec {
-                at_ns: at
-                dur_ns: ns(num(cue, 2u64)?)
-                midi: small(cue, 3u64)?
-                vel: small(cue, 4u64)?
-                pan: small(cue, 5u64)?
-                vowel_end: audio.Vowel.O
-                attack_ms: small(cue, 6u64)?
-                release_ms: 420.0
-                bright: 0.42
-                breath: 0.22
-                vibrato_cents: 16.0
-                detune_cents: 11.0
-            })
-        } else if kind == "bass" {
-            score.bass_note_ns(audio.Rack.warm_analog_sub(), at, ns(num(cue, 2u64)?), small(cue, 3u64)?, small(cue, 4u64)?, 0.0)
-        } else if kind == "kick" {
-            score.drum_hit(audio.DrumSpec { at_ns: at, role: audio.PadRole.Kick, vel: small(cue, 2u64)? })
-        } else if kind == "hat" {
-            score.drum_hit(audio.DrumSpec { at_ns: at, role: audio.PadRole.ClosedHat, vel: small(cue, 2u64)?, pan: .Some(small(cue, 3u64)?) })
-        } else {
-            fail std.Malformed { at: 0 }
-        }
-    }
-    score.bounce_raw(audio.KitBank.empty())
 }
 
 fn say(text: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(text) }
 
-pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
+/// The last stop: a little air, a little glue, a little tape, and the limiter.
+fn finish() -> sounds.MasterBus {
+    let desk = sounds.ConsoleSpec.from_preset(.Clean)
+    desk.hp_hz = 26.0
+    desk.mid_hz = 300.0; desk.mid_q = 0.8; desk.mid_db = -1.2
+    desk.pres_hz = 4000.0; desk.pres_q = 0.6; desk.pres_db = 1.8
+    desk.air_hz = 11000.0; desk.air_db = 2.8
+    desk.xfmr_drive = 0.14; desk.even_bias = 0.03; desk.lf_weight = 0.3
+    let glue = sounds.GlueSpec.vca_glue()
+    glue.thresh_db = -14.0; glue.ratio = 2.0; glue.attack_ms = 28.0; glue.makeup_db = 0.0; glue.mix = 0.6
+    let tape = sounds.AnalogTapeSpec.from_preset(.Tape30)
+    tape.drive = 0.22; tape.wow_pct = 0.0; tape.flutter_pct = 0.0; tape.scrape_pct = 0.0
+    sounds.MasterBus.new(sounds.MasterSpec { console: desk, glue, tape })
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, sounds.SoundError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        if args.len() < 3u64 { say("usage: render <score.txt> <samples> <out.wav> [stems]"); return }
+        if args.len() < 2u64 { say("usage: render <score.txt> <out.wav> [stems]"); return }
         let seconds: f64 = 0.0
         let target: f32 = -16.0
         let ceiling: f32 = -1.5
@@ -270,112 +129,110 @@ pub fn main() fails { std.sys.IoError, std.Malformed, audio.Error } {
                 ceiling = small(f, 2u64)?
             } else if kind == "master" {
                 master.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
-            } else if kind == "kick" && last == 0u64 {
+            } else if kind == "kick" {
                 kicks.push(num(f, 1u64)?)
-            } else if kind == "patch" {
-                tracks[last - 1u64].patch.push(patch(f)?)
-            } else if kind == "filter" {
-                tracks[last - 1u64].filter.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
-            } else if kind == "bend" {
-                tracks[last - 1u64].bend.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
-            } else if kind == "duck" {
-                tracks[last - 1u64].duck = num(f, 1u64)?
-            } else if kind == "echo" {
-                tracks[last - 1u64].echo = small(f, 1u64)?
             } else if kind == "track" {
                 tracks.push(Track {
                     name: f[1].clone()
                     instrument: f[2].clone()
-                    lufs: small(f, 3u64)?
+                    level: small(f, 3u64)?
                     pan: small(f, 4u64)?
-                    send: small(f, 5u64)?
-                    how: f[6].clone()
-                    cents: small(f, 7u64)?
+                    hall: small(f, 5u64)?
+                    plate: small(f, 6u64)?
+                    echo: small(f, 7u64)?
+                    duck: num(f, 8u64)?
                     notes: []
                     fader: []
                     cues: []
-                    patch: []
                     filter: []
                     bend: []
-                    duck: 0.0
-                    echo: 0.0
-                    by: f[8] == "by"
                 })
             } else if kind == "note" {
                 tracks[last - 1u64].notes.push(Note {
                     at: num(f, 1u64)?
                     long: num(f, 2u64)?
                     key: num(f, 3u64)?.to_u8()
-                    vel: num(f, 4u64)?.to_u8()
-                    gain: small(f, 5u64)?
+                    vel: small(f, 4u64)? / 127.0
                 })
             } else if kind == "level" {
                 tracks[last - 1u64].fader.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
+            } else if kind == "filter" {
+                tracks[last - 1u64].filter.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
+            } else if kind == "bend" {
+                tracks[last - 1u64].bend.push(Point { at: num(f, 1u64)?, db: num(f, 2u64)? })
             } else {
                 tracks[last - 1u64].cues.push(f.clone())
             }
         }
 
+        let rate: u32 = 48000u32
         let frames = frame(seconds)
-        let mix = audio.Buffer.silent(RATE, frames)
-        let hall: Vec<f32> = Vec.filled(frames * 2u64, 0.0f32)
-        let back: Vec<f32> = Vec.filled(frames * 2u64, 0.0f32)
+        let mix = sounds.AudioBuffer.silent(rate, frames)
+        let drums = sounds.AudioBuffer.silent(rate, frames)
+        let hall = sounds.AudioBuffer.silent(rate, frames)
+        let plate = sounds.AudioBuffer.silent(rate, frames)
+        let echo = sounds.AudioBuffer.silent(rate, frames)
         for track in tracks {
-            let part = if track.instrument == "synth" { synth(track, seconds)? } else if track.instrument == "patch" { electric(track, track.patch[0], frames) } else if track.instrument == "drums" { machine(track, frames)? } else if track.instrument.ends_with(".wav") { recording(track, frames)? } else { play(track, load(track, args[1])?, frames) }
-            let was = audio.measure_lufs(part.samples.view_of(), RATE)
-            let lift = if track.by { track.lufs } else if was.integrated_lufs > -90.0f32 { track.lufs - was.integrated_lufs } else { 0.0f32 }
+            let plain = track.instrument == "effects"
+            let part = if plain { effects(track, seconds)? } else { electric(track, seconds)? }
+            let was = sounds.measure_lufs(part.samples.view_of(), rate).integrated_lufs
+            let lift = if plain { track.level } else if was > -90.0 { track.level - was } else { 0.0 }
             ride(mut part.samples, track.fader, lift.to_f64())
             if track.duck > 0.0 { pump(mut part.samples, kicks, track.duck) }
-            say("${track.name}: ${was.integrated_lufs} LUFS as recorded, moved ${lift} dB")
-            // Balance, not a pan: the recordings already have their own width.
-            let l = if track.pan > 0.0f32 { 1.0f32 - track.pan } else { 1.0f32 }
-            let r = if track.pan < 0.0f32 { 1.0f32 + track.pan } else { 1.0f32 }
-            for i in 0u64..frames {
-                let a = part.samples[i * 2u64] * l
-                let b = part.samples[i * 2u64 + 1u64] * r
-                part.samples[i * 2u64] = a
-                part.samples[i * 2u64 + 1u64] = b
-                mix.samples[i * 2u64] = mix.samples[i * 2u64] + a
-                mix.samples[i * 2u64 + 1u64] = mix.samples[i * 2u64 + 1u64] + b
-                hall[i * 2u64] = hall[i * 2u64] + a * track.send
-                hall[i * 2u64 + 1u64] = hall[i * 2u64 + 1u64] + b * track.send
-                back[i * 2u64] = back[i * 2u64] + a * track.echo
-                back[i * 2u64 + 1u64] = back[i * 2u64 + 1u64] + b * track.echo
-            }
-            if args.len() > 3u64 { std.sys.Fs.write("${args[3]}/${track.name}.wav", audio.encode_wav_f32(part)?)? }
+            say("${track.name}: $was LUFS as played, moved $lift dB")
+            // Balance, not a pan: the synths already have their own width.
+            let l: f32 = if track.pan > 0.0 { 1.0 - track.pan } else { 1.0 }
+            let r: f32 = if track.pan < 0.0 { 1.0 + track.pan } else { 1.0 }
+            if track.instrument == "drums" { add(mut drums, part, l, r) } else { add(mut mix, part, l, r) }
+            add(mut hall, part, l * track.hall, r * track.hall)
+            add(mut plate, part, l * track.plate, r * track.plate)
+            add(mut echo, part, l * track.echo, r * track.echo)
+            if args.len() > 2u64 { std.sys.Fs.write("${args[2]}/${track.name}.wav", sounds.encode_wav_i24(part))? }
         }
 
-        // Three sixteenths, from side to side, and a little of it in the hall.
-        let echo = audio.PingPongDelay.new(375.0, 0.45)
-        for i in 0u64..frames {
-            let (a, b) = echo.step(back[i * 2u64], back[i * 2u64 + 1u64])
-            back[i * 2u64] = a
-            back[i * 2u64 + 1u64] = b
-            hall[i * 2u64] = hall[i * 2u64] + a * 0.2f32
-            hall[i * 2u64 + 1u64] = hall[i * 2u64 + 1u64] + b * 0.2f32
-        }
-        pump(mut back, kicks, 5.0)
-        for i in 0u64..(frames * 2u64) { mix.samples[i] = mix.samples[i] + back[i] }
+        // The drum machine goes through its own compressor, so it moves as one thing.
+        let press = sounds.GlueSpec.vca_glue()
+        press.thresh_db = -18.0; press.makeup_db = 1.0; press.mix = 0.5
+        let squeeze = sounds.GlueComp.new(press)
+        add(mut mix, squeeze.process_buffer(drums), 1.0, 1.0)
 
-        let space = audio.HouseholderFdnReverb.new(2.3, 26.0, 0.5)
-        space.set_size(1.15)
-        space.set_input_hpf_hz(140.0)
-        for i in 0u64..frames {
-            let (a, b) = space.step(hall[i * 2u64], hall[i * 2u64 + 1u64], false)
-            mix.samples[i * 2u64] = mix.samples[i * 2u64] + a
-            mix.samples[i * 2u64 + 1u64] = mix.samples[i * 2u64 + 1u64] + b
+        // Three sixteenths, from side to side on tape, and a little of it in the hall.
+        let spec = sounds.StereoDelaySpec.ping_pong_eighth()
+        spec.color = .Tape
+        spec.time_l_ms = 375.0; spec.time_r_ms = 375.0
+        spec.feedback = 0.44; spec.hp_hz = 260.0; spec.lp_hz = 6500.0
+        spec.drive = 0.2; spec.wow_depth = 0.1; spec.diffusion = 0.12; spec.mix = 1.0
+        let tape = sounds.StereoDelay.new(spec)
+        let back = sounds.apply_effect(mut tape, echo, 5)
+        ride(mut back.samples, [], 4.0)
+        add(mut hall, back, 0.25, 0.25)
+        pump(mut back.samples, kicks, 5.0)
+        add(mut mix, back, 1.0, 1.0)
+
+        let room = sounds.TileChamber.from_preset(.WideHalo)
+        let far = room.process_buffer(hall)
+        // The chamber comes back much quieter than what went in.
+        ride(mut far.samples, [], 14.0)
+        pump(mut far.samples, kicks, 4.0)
+        add(mut mix, far, 1.0, 1.0)
+        let sheet = sounds.SteelPlate.from_preset(.Classic)
+        let shine = sheet.process_buffer(plate)
+        ride(mut shine.samples, [], 8.0)
+        add(mut mix, shine, 1.0, 1.0)
+        if args.len() > 2u64 {
+            std.sys.Fs.write("${args[2]}/z-echo.wav", sounds.encode_wav_i24(back))?
+            std.sys.Fs.write("${args[2]}/z-hall.wav", sounds.encode_wav_i24(far))?
+            std.sys.Fs.write("${args[2]}/z-plate.wav", sounds.encode_wav_i24(shine))?
         }
-        ride(mut mix.samples, master, 0.0)
-        let glue = audio.GlueCompressor.new(-14.0, 2.0, 0.0, 1.0)
-        let before = audio.measure_lufs(mix.samples.view_of(), RATE)
-        let level = audio.db_to_lin(target - before.integrated_lufs)
-        for i in 0u64..frames {
-            let (a, b) = glue.step(mix.samples[i * 2u64] * level, mix.samples[i * 2u64 + 1u64] * level)
-            mix.samples[i * 2u64] = a
-            mix.samples[i * 2u64 + 1u64] = b
-        }
-        let done = audio.master_buffer_lufs(mix, target, ceiling)
-        std.sys.Fs.write(args[2], audio.encode_wav_i24(done)?)?
-        say("mix: ${audio.measure_lufs(done.samples.view_of(), RATE).integrated_lufs} LUFS")
+
+        // Everything under 120 Hz in the middle, then down to where the desk likes it.
+        let imager = sounds.StereoImager.new(sounds.StereoImagerSpec { width: 1.08, mono_bass_hz: 120.0 })
+        let centred = sounds.apply_effect(mut imager, mix, 5)
+        let before = sounds.measure_lufs(centred.samples.view_of(), rate).integrated_lufs
+        ride(mut centred.samples, master, (-17.0 - before).to_f64())
+        let bus = finish()
+        let done = bus.master_to_lufs(centred, target, ceiling)
+        std.sys.Fs.write(args[1], sounds.encode_wav_i24(done))?
+        say("mix: ${sounds.measure_lufs(done.samples.view_of(), rate).integrated_lufs} LUFS")
     }
 }

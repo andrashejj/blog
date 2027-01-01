@@ -1,184 +1,168 @@
-/// The electronic half of the band: one polyphonic synthesizer that every bass, chord and lead is
-/// a patch of, and a drum machine. Both are made from scratch, without a recording in sight.
+/// The band: blood-sound's analogue synthesizers, its FM bell, its low-pass-gate pluck and its drum
+/// machine, each set up for this film. No recordings anywhere.
 namespace render
 
-const TAU: f64 = 6.283185307179586
-
-/// What a synth track sounds like. Written by `score.mjs` as
-/// `patch|voices|detune|spread|square|sub|cutoff|sweep|fall|res|attack|decay|sustain|release|drive`.
-@derive(Copy)
-struct Patch {
-    /// Saws per note, how far apart in cents, and how wide.
-    voices: u64
-    detune: f64
-    spread: f64
-    /// 0 is all saw, 1 all square.
-    square: f32
-    /// A sine underneath.
-    sub: f32
-    /// The filter in Hz, how many octaves above that a note opens it, and how fast it falls back.
-    cutoff: f64
-    sweep: f64
-    fall: f64
-    res: f32
-    attack: f64
-    decay: f64
-    sustain: f64
-    release: f64
-    drive: f32
-}
-
-fn patch(f: Vec<str>) -> Patch fails { std.Malformed } {
-    Patch {
-        voices: num(f, 1u64)?.to_u64()
-        detune: num(f, 2u64)?
-        spread: num(f, 3u64)?
-        square: small(f, 4u64)?
-        sub: small(f, 5u64)?
-        cutoff: num(f, 6u64)?
-        sweep: num(f, 7u64)?
-        fall: num(f, 8u64)?
-        res: small(f, 9u64)?
-        attack: num(f, 10u64)?
-        decay: num(f, 11u64)?
-        sustain: num(f, 12u64)?
-        release: num(f, 13u64)?
-        drive: small(f, 14u64)?
+/// The sound behind a synth track's name, or none if it isn't one.
+fn recipe(name: str) -> Option<sounds.AnalogPolySpec> {
+    if name == "sub" {
+        // Nearly a sine. It's felt more than heard, so the bass above it does the talking.
+        let s = sounds.AnalogPolySpec.preset(.VelvetSubBass)
+        s.glide_ms = 0.0; s.legato = false
+        s.osc1_wave = .Sine; s.osc1_level = 0.95
+        s.osc2_wave = .Triangle; s.osc2_level = 0.20; s.osc2_detune_cents = 0.0
+        s.sub_level = 0.0
+        s.cutoff_hz = 520.0; s.resonance = 0.05; s.env_to_filter_oct = 0.6; s.drive = 0.30
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.006, decay_s: 0.5, sustain: 0.9, release_s: 0.09, curve: 1.2 }
+        return .Some(s)
     }
+    if name == "bass" {
+        let s = sounds.AnalogPolySpec.preset(.AcidMonoBass)
+        s.glide_ms = 0.0; s.legato = false
+        s.osc2_level = 0.55; s.osc2_detune_cents = 7.0
+        s.sub_wave = .Square; s.sub_level = 0.0
+        s.cutoff_hz = 520.0; s.resonance = 0.34; s.env_to_filter_oct = 2.7; s.drive = 0.52
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.002, decay_s: 0.24, sustain: 0.42, release_s: 0.07, curve: 1.5 }
+        s.mod_env = sounds.PolyAdsrSpec { attack_s: 0.002, decay_s: 0.16, sustain: 0.08, release_s: 0.08, curve: 2.0 }
+        return .Some(s)
+    }
+    if name == "deep" {
+        let s = sounds.AnalogPolySpec.preset(.DarkBrassPoly)
+        s.unison_voices = 5u32; s.unison_detune_cents = 14.0; s.unison_spread = 0.7
+        s.cutoff_hz = 620.0; s.env_to_filter_oct = 1.2; s.drive = 0.45; s.resonance = 0.20
+        s.lfo1_pitch_cents = 0.0
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.012, decay_s: 0.8, sustain: 0.85, release_s: 0.35, curve: 1.2 }
+        return .Some(s)
+    }
+    if name == "warm" {
+        let s = sounds.AnalogPolySpec.preset(.WarmPolyPad)
+        s.unison_voices = 5u32; s.unison_detune_cents = 11.0
+        s.cutoff_hz = 3200.0; s.env_to_filter_oct = 0.5
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.30, decay_s: 1.2, sustain: 0.88, release_s: 1.1, curve: 1.2 }
+        return .Some(s)
+    }
+    if name == "chords" {
+        let s = sounds.AnalogPolySpec.preset(.WideUnisonSaw)
+        s.unison_detune_cents = 16.0
+        s.cutoff_hz = 5600.0; s.env_to_filter_oct = 0.5; s.drive = 0.12
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.02, decay_s: 1.0, sustain: 0.84, release_s: 0.45, curve: 1.3 }
+        return .Some(s)
+    }
+    if name == "stabs" {
+        let s = sounds.AnalogPolySpec.preset(.WideUnisonSaw)
+        s.unison_voices = 5u32
+        s.cutoff_hz = 900.0; s.env_to_filter_oct = 3.0; s.resonance = 0.24; s.drive = 0.16
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.002, decay_s: 0.26, sustain: 0.0, release_s: 0.16, curve: 1.6 }
+        s.mod_env = sounds.PolyAdsrSpec { attack_s: 0.002, decay_s: 0.20, sustain: 0.0, release_s: 0.14, curve: 1.9 }
+        return .Some(s)
+    }
+    if name == "pluck" {
+        let s = sounds.AnalogPolySpec.preset(.PluckedPoly)
+        s.cutoff_hz = 950.0; s.env_to_filter_oct = 3.2; s.resonance = 0.30
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.001, decay_s: 0.38, sustain: 0.0, release_s: 0.24, curve: 1.8 }
+        return .Some(s)
+    }
+    if name == "lead" {
+        // One voice that slides a little into the next note, and only trembles if it's held.
+        let s = sounds.AnalogPolySpec.preset(.WideUnisonSaw)
+        s.mono = true; s.legato = true; s.glide_ms = 46.0
+        s.osc2_wave = .Pulse; s.osc2_semi = 0.0; s.osc2_level = 0.42; s.osc2_pw = 0.38
+        s.unison_voices = 3u32; s.unison_detune_cents = 9.0; s.unison_spread = 0.55
+        s.cutoff_hz = 3800.0; s.resonance = 0.18; s.env_to_filter_oct = 0.9; s.drive = 0.22
+        s.lfo1_hz = 5.1; s.lfo1_delay_s = 0.40; s.lfo1_fade_s = 0.5; s.lfo1_pitch_cents = 7.0
+        s.amp_env = sounds.PolyAdsrSpec { attack_s: 0.018, decay_s: 0.6, sustain: 0.80, release_s: 0.32, curve: 1.2 }
+        s.space_mix = 0.10
+        return .Some(s)
+    }
+    .None
 }
 
-/// How loud a note is `age` seconds in, while it's held.
-fn held(p: Patch, age: f64) -> f64 {
-    if age < p.attack { return age / p.attack }
-    p.sustain + (1.0 - p.sustain) * std.f64.exp(-(age - p.attack) / p.decay)
+fn kit(name: str) -> sounds.AnalogDrumSpec {
+    let s = sounds.AnalogDrumSpec.preset(.PunchyClub)
+    s.kick_decay_s = 0.36; s.kick_pitch_hz = 50.0
+    s.hat_decay_s = 0.036; s.open_hat_decay_s = 0.20
+    s.crash_decay_s = 1.9
+    if name == "claps" { s.clap_decay_s = 0.26 }
+    s
 }
 
-/// Plays a track's notes on its patch. `filter` moves the cutoff in octaves and `bend` the pitch in
-/// semitones, both over the whole film.
-fn electric(track: Track, p: Patch, frames: u64) -> audio.Buffer {
-    let out = audio.Buffer.silent(RATE, frames)
-    let seed: u64 = 41u64
+/// Which pad a word in the score hits.
+fn pad(sound: str) -> u8 {
+    if sound == "kick" { 36u8 }
+    else if sound == "rim" { 37u8 }
+    else if sound == "snare" { 38u8 }
+    else if sound == "clap" { 39u8 }
+    else if sound == "tom" { 41u8 }
+    else if sound == "hat" { 42u8 }
+    else if sound == "open" { 46u8 }
+    else { 49u8 }
+}
+
+fn bounce<P: sounds.Playable>(move p: P, tl: sounds.Timeline, seconds: f64) -> sounds.AudioBuffer fails { sounds.SoundError } {
+    let st = sounds.Stream.open(move p, sounds.StreamSpec { rate: sounds.SampleRate.studio(), taps: .Off, seed: 41, trace_s: 0.0 }) catch {
+        sounds.RateError { hz } => fail sounds.sound_err("no such rate: $hz")
+    }
+    st.set_bpm(120.0)
+    st.bounce(tl, seconds).audio
+}
+
+/// The cutoff as blood-sound's knob wants it: 0 is 30 Hz, 1 is 18 kHz, and even steps in octaves.
+fn knob(hz: f64) -> f32 {
+    let held = std.num.max(30.0, std.num.min(18000.0, hz))
+    (std.f64.ln(held / 30.0) / std.f64.ln(600.0)).to_f32()
+}
+
+fn electric(track: Track, seconds: f64) -> sounds.AudioBuffer fails { sounds.SoundError, std.Malformed } {
+    let tl = sounds.Timeline.new()
     for note in track.notes {
-        let start = frame(note.at)
-        let count = frame(note.long + p.release * 5.0)
-        let last = held(p, note.long)
-        let hz = 440.0 * std.f64.pow(2.0, (note.key.to_f64() - 69.0) / 12.0)
-        let force = note.vel.to_f64() / 127.0
-        let level = (force * force).to_f32() * audio.db_to_lin(note.gain) * 0.3f32
-        let phase: Vec<f32> = []
-        let step: Vec<f64> = []
-        let left: Vec<f32> = []
-        let right: Vec<f32> = []
-        for v in 0u64..p.voices {
-            seed = (seed * 1103515245u64 + 12345u64) % 2147483648u64
-            phase.push((seed.to_f64() / 2147483648.0).to_f32())
-            let side = if p.voices > 1u64 { 2.0 * v.to_f64() / (p.voices - 1u64).to_f64() - 1.0 } else { 0.0 }
-            step.push(hz * std.f64.pow(2.0, side * p.detune / 1200.0) / 48000.0)
-            // Neighbours in pitch go to opposite sides.
-            let pan = (if v % 2u64 == 0u64 { side } else { -side }) * p.spread
-            left.push(std.f64.sqrt(0.5 - pan * 0.5).to_f32())
-            right.push(std.f64.sqrt(0.5 + pan * 0.5).to_f32())
-        }
-        let share = 1.0f32 / std.f64.sqrt(p.voices.to_f64()).to_f32()
-        let under: f64 = 0.0
-        let al = audio.CytomicSvf.new(1000.0, 0.7)
-        let ar = audio.CytomicSvf.new(1000.0, 0.7)
-        let bl = audio.CytomicSvf.new(1000.0, p.res)
-        let br = audio.CytomicSvf.new(1000.0, p.res)
-        let bend: f64 = 1.0
-        for i in 0u64..count {
-            if start + i >= frames { break }
-            let age = i.to_f64() / 48000.0
-            if i % 16u64 == 0u64 {
-                let now = note.at + age
-                let open = fader_db(track.filter, now) + p.sweep * force * std.f64.exp(-age / p.fall)
-                let cut = std.num.max(30.0, std.num.min(17000.0, p.cutoff * std.f64.pow(2.0, open))).to_f32()
-                al.set_params(cut, 0.7)
-                ar.set_params(cut, 0.7)
-                bl.set_params(cut, p.res)
-                br.set_params(cut, p.res)
-                bend = std.f64.pow(2.0, fader_db(track.bend, now) / 12.0)
-            }
-            let l: f32 = 0.0
-            let r: f32 = 0.0
-            for v in 0u64..p.voices {
-                let dt = (step[v] * bend).to_f32()
-                let t = phase[v]
-                let next = t + dt
-                phase[v] = if next >= 1.0f32 { next - 1.0f32 } else { next }
-                let saw = 2.0f32 * t - 1.0f32 - audio.poly_blep(t, dt)
-                let other = if t < 0.5f32 { t + 0.5f32 } else { t - 0.5f32 }
-                let square = saw - (2.0f32 * other - 1.0f32 - audio.poly_blep(other, dt))
-                let x = saw * (1.0f32 - p.square) + square * p.square
-                l += x * left[v]
-                r += x * right[v]
-            }
-            l = bl.step(audio.SvfMode.LowPass, al.step(audio.SvfMode.LowPass, l * share))
-            r = br.step(audio.SvfMode.LowPass, ar.step(audio.SvfMode.LowPass, r * share))
-            if p.sub > 0.0f32 {
-                under += hz * bend / 48000.0
-                let deep = std.f64.sin(under * TAU).to_f32() * p.sub
-                l += deep
-                r += deep
-            }
-            let amp = if age < note.long { held(p, age) } else { last * std.f64.exp(-(age - note.long) / p.release) }
-            // The very end, so nothing clicks.
-            let left_over = (count - i).to_f64() / 240.0
-            let gain = (if left_over < 1.0 { amp * left_over } else { amp }).to_f32() * level
-            let k = (start + i) * 2u64
-            out.samples[k] = out.samples[k] + audio.tanh7(l * p.drive) / p.drive * gain
-            out.samples[k + 1u64] = out.samples[k + 1u64] + audio.tanh7(r * p.drive) / p.drive * gain
-        }
+        tl.note(note.at, note.long, note.key, note.vel)
     }
-    out
+    for cue in track.cues {
+        tl.note(num(cue, 1u64)?, 0.05, pad(cue[2]), small(cue, 3u64)?)
+    }
+    for i in 0u64..track.bend.len() {
+        let p = track.bend[i]
+        if i == 0u64 { tl.bend_all(0.0, 0.0, p.db.to_f32()); continue }
+        let before = track.bend[i - 1u64]
+        tl.bend_all(before.at, p.at - before.at, p.db.to_f32())
+    }
+    let found = recipe(track.instrument)
+    if found is .Some(s) {
+        let base = s.cutoff_hz.to_f64()
+        for i in 0u64..track.filter.len() {
+            let p = track.filter[i]
+            let to = knob(base * std.f64.pow(2.0, p.db))
+            if i == 0u64 { tl.ramp_key(0.0, "analog_poly.cutoff_hz", to, 0.0); continue }
+            let before = track.filter[i - 1u64]
+            tl.ramp_key(before.at, "analog_poly.cutoff_hz", to, ((p.at - before.at) * 1000.0).to_f32())
+        }
+        return bounce(sounds.AnalogPoly.new(s), tl, seconds)?
+    }
+    if track.instrument == "glass" {
+        return bounce(sounds.WestCoastSynth.from_preset(.VactrolPluck), tl, seconds)?
+    }
+    if track.instrument == "bell" {
+        return bounce(sounds.FmSynth.from_preset(.GlassBell), tl, seconds)?
+    }
+    if track.instrument == "drums" {
+        return bounce(sounds.AnalogDrumSynth.new(kit(track.name)), tl, seconds)?
+    }
+    fail sounds.sound_err("nobody plays ${track.instrument}")
 }
 
-/// The drum machine: `drum|start|sound|velocity|pan`.
-fn machine(track: Track, frames: u64) -> audio.Buffer fails { std.Malformed } {
-    let out = audio.Buffer.silent(RATE, frames)
-    let seed: u64 = 977u64
+/// Booms and risers.
+fn effects(track: Track, seconds: f64) -> sounds.AudioBuffer fails { std.Malformed } {
+    let score = sounds.Score.new(sounds.Groove.straight(120.0), sounds.Key.minor(9u8), ns(seconds))
     for cue in track.cues {
-        let start = frame(num(cue, 1u64)?)
-        let sound = cue[2]
-        let vel = small(cue, 3u64)?
-        let pan = small(cue, 4u64)?
-        let long = if sound == "kick" { 0.42 } else if sound == "crash" { 2.6 } else if sound == "zap" { 0.3 } else if sound == "open" { 0.4 } else { 0.35 }
-        let low = audio.CytomicSvf.new(if sound == "clap" { 1500.0 } else { 7600.0 }, if sound == "clap" { 1.6 } else { 0.8 })
-        let high = audio.CytomicSvf.new(if sound == "clap" { 700.0 } else if sound == "snare" { 900.0 } else if sound == "crash" { 4200.0 } else { 7800.0 }, 0.8)
-        let phase: f64 = 0.0
-        for i in 0u64..frame(long) {
-            if start + i >= frames { break }
-            let t = i.to_f64() / 48000.0
-            seed = (seed * 1103515245u64 + 12345u64) % 2147483648u64
-            let hiss = (seed.to_f64() / 1073741824.0 - 1.0).to_f32()
-            let l: f32 = 0.0
-            if sound == "kick" {
-                phase += (47.0 + 95.0 * std.f64.exp(-t / 0.045) + 330.0 * std.f64.exp(-t / 0.008)) / 48000.0
-                let body = std.f64.sin(phase * TAU) * std.f64.exp(-t / 0.17)
-                let click = high.step(audio.SvfMode.HighPass, hiss) * std.f64.exp(-t / 0.003).to_f32()
-                l = audio.tanh7(body.to_f32() * 2.4f32) * 0.95f32 + click * 0.22f32
-            } else if sound == "clap" {
-                // Three hands and then the room.
-                let burst = if t < 0.011 { std.f64.exp(-t / 0.004) } else if t < 0.022 { std.f64.exp(-(t - 0.011) / 0.004) } else { std.f64.exp(-(t - 0.022) / 0.075) }
-                l = high.step(audio.SvfMode.HighPass, low.step(audio.SvfMode.BandPass, hiss)) * burst.to_f32() * 1.5f32
-            } else if sound == "snare" {
-                phase += (178.0 + 90.0 * std.f64.exp(-t / 0.012)) / 48000.0
-                l = high.step(audio.SvfMode.HighPass, hiss) * std.f64.exp(-t / 0.07).to_f32() * 0.5f32 + (std.f64.sin(phase * TAU) * std.f64.exp(-t / 0.06)).to_f32() * 0.5f32
-            } else if sound == "zap" {
-                phase += (140.0 + 5200.0 * std.f64.exp(-t / 0.035)) / 48000.0
-                l = (std.f64.sin(phase * TAU) * std.f64.exp(-t / 0.08)).to_f32() * 0.5f32
-            } else {
-                let fall = if sound == "hat" { 0.022 } else if sound == "open" { 0.12 } else { 0.62 }
-                l = high.step(audio.SvfMode.HighPass, hiss) * std.f64.exp(-t / fall).to_f32() * 0.5f32
-            }
-            let end = (frame(long) - i).to_f64() / 480.0
-            let x = l * vel * (if end < 1.0 { end.to_f32() } else { 1.0f32 })
-            let k = (start + i) * 2u64
-            out.samples[k] = out.samples[k] + x * (if pan > 0.0f32 { 1.0f32 - pan } else { 1.0f32 })
-            out.samples[k + 1u64] = out.samples[k + 1u64] + x * (if pan < 0.0f32 { 1.0f32 + pan } else { 1.0f32 })
+        let at = ns(num(cue, 1u64)?)
+        if cue[0] == "boom" {
+            score.boom(sounds.BoomSpec { at_ns: at, midi: small(cue, 2u64)?, vel: small(cue, 3u64)?, decay_ms: small(cue, 4u64)?, punch: 0.6, grit: 0.4, room: 0.5 })
+        } else if cue[0] == "riser" {
+            score.riser_ns(sounds.Rack.tension_riser(), at, ns(num(cue, 2u64)?), small(cue, 3u64)?)
+        } else {
+            fail std.Malformed { at: 0 }
         }
     }
-    out
+    score.bounce_raw(sounds.KitBank.empty())
 }
 
 /// Makes room for the kick: down on the hit, back up before the next one.
@@ -192,8 +176,8 @@ fn pump(mut samples: Vec<f32>, kicks: Vec<f64>, depth: f64) {
             if t > 0.5 { break }
             // Two milliseconds to get out of the way.
             let ease = std.num.min(1.0, t / 0.002)
-            let back = std.num.min(1.0, t / 0.34)
-            let g = audio.db_to_lin((-depth * ease * (1.0 - back) * (1.0 - back * back)).to_f32())
+            let back = std.num.min(1.0, t / 0.30)
+            let g = sounds.db_to_lin((-depth * ease * (1.0 - back) * (1.0 - back * back)).to_f32())
             samples[i * 2u64] = samples[i * 2u64] * g
             samples[i * 2u64 + 1u64] = samples[i * 2u64 + 1u64] * g
         }
