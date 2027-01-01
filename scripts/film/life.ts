@@ -389,7 +389,7 @@ export const stills: {
   {
     name: "10-the-house",
     draw: (ctx) => theHouse(ctx, 4.5),
-    lines: ["And the next, and the next.", "All at the same time."],
+    lines: ["And the next, and the next."],
   },
   {
     name: "11-mauritius",
