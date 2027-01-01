@@ -27,7 +27,7 @@ export async function GET() {
     `Contact: ${site.email}, ${site.social.linkedin}`,
     "",
     ...list(own),
-    "## How I build",
+    "## How it goes",
     "",
     ...how.map((item) => `- ${item.title}: ${item.body}`),
     "",

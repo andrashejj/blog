@@ -12,50 +12,50 @@ const group = (title: string, kind: Kind) => ({
 });
 
 /** Everything on the homepage with a picture next to it. */
-export const own = group("What I build", "own");
+export const own = group("What we're building", "own");
 export const others = [
   group("Who I work with", "engagement"),
   group("What I do by the sea", "hobby"),
 ];
 
 export const intro = [
-  "For about 20 years I've worked mostly in finance: banking first, then crypto, now AI. I've also built for construction, HR and compliance.",
-  "I'm most useful at the start, when nobody has agreed what the product should be, and later, when a product has slowed down and needs shaking up. Either way, I stay until clients are genuinely happy.",
+  'The best part of my job is a good conversation. You say "what if it just...", I say "yes, and then...", and soon we\'re both drawing on the same napkin. Then I build it, with teams in America, Europe, India and APAC.',
+  "I've done this for about 20 years, mostly in finance: banking first, then crypto, now AI. I've also built for construction, HR and compliance. Call me when nobody has agreed what the product should be, or when a product has slowed down and needs shaking up. I stay until clients are genuinely happy.",
 ];
 
-/** The way a forward deployed engineer works: at the client, not from afar. */
+/** The same story as the film: a conversation, everyone's part, the client's face. */
 export const how = [
   {
-    title: "With clients",
-    body: "I work as a forward deployed engineer. I go to the client, sit with the people who'll use the product, and build it around how they really work.",
+    title: "We talk",
+    body: "I come to you and sit with the people who'll use the product. I want to see how they really work before anybody decides what to build.",
   },
   {
-    title: "With agents",
-    body: "AI agents do much of the building with me, so a client can try an idea soon after we've talked about it. I check the work before they see it.",
+    title: "Everyone adds something",
+    body: "The teams are in America, Europe, India and APAC, and share one backlog. Somebody always adds a thing I'd never have thought of. What we learn with one client goes back into the product, so the next one gets it too.",
   },
   {
-    title: "With teams",
-    body: "What I learn at one client goes back into the product, so the next one gets it too. The teams are in America, Europe, India and APAC, and share one backlog.",
+    title: "You try it",
+    body: "AI agents do much of the building with us, so you can try an idea soon after we've talked about it. I check the work first. Then I watch your face, and that decides what we do next.",
   },
 ] as const;
 
 export const summary =
-  "I'm Andras Hejj, founder and Chief Builder. For about 20 years I've built new products, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as Chief Builder (the CTO and the CPO in one person), advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I work with teams in America, Europe, India and APAC. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
+  "I'm Andras Hejj, founder and Chief Builder. I sit down with clients, find out what they need, and build it with teams in America, Europe, India and APAC. I've done that for about 20 years, mostly in finance, and now with AI: Motif Wealth, Wondr Wealth, Baubiber and Flipp today, and the crypto wallet Pier before that. I advise MyComplianceOffice (MCO), and I join other companies as Chief Builder (the CTO and the CPO in one person), advisor or investor when they want to build something new or get a slow product moving again. I was an early investor in Muuvr and Bitwala. I studied robotics at ETH Zurich and worked at Credit Suisse and Avaloq.";
 
 /** For search results, which cut off at about 160 characters. */
 export const metaDescription =
-  "I'm Andras Hejj, founder and Chief Builder (CTO and CPO in one). For about 20 years I've built products people love, mostly in finance.";
+  "I'm Andras Hejj. I sit down with clients, find the idea worth building, and build it with teams around the world. About 20 years of it, mostly in finance.";
 
 export const roles = [
   {
     id: "builder",
     title: "Chief Builder",
-    body: "What used to take a CTO and a CPO. I put a first version in front of clients with a small team, say early what won't work, and let their reaction decide what comes next. It's my role at Motif, Wondr and Flipp today.",
+    body: "When you want to start something new, or get a slow product moving again. I talk to your clients, put a first version in front of them with a small team, and let their reaction decide what comes next. It used to take a CTO and a CPO. It's my role at Motif, Wondr and Flipp today.",
   },
   {
     id: "advisor",
     title: "Advisor",
-    body: "When a rollout has stalled or you're unsure where AI fits. I advise MCO, whose compliance software more than 1,500 companies use, and I'd sooner join client meetings than comment on slides.",
+    body: "When a rollout has stalled or you're unsure where AI fits. I'd sooner join your client meetings than comment on slides. I advise MCO, whose compliance software more than 1,500 companies use.",
   },
   {
     id: "investor",
