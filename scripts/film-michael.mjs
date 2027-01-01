@@ -1,6 +1,6 @@
 // Moves Michael from the friends' line-up to Avaloq in the finished film, the
-// way the game has it. Run it on the films from before the opening (commit
-// 2effba5), and give what comes out to `film-intro.mjs`.
+// way the game has it. Run it on the 79-second films (commit 2effba5), and give
+// what comes out to `film-camera.mjs`, which cuts the teaser from it.
 //
 //   node scripts/film-michael.mjs <ffmpeg> <old films> <out>
 //
@@ -264,7 +264,7 @@ function paint(frame, w, h, size, list) {
   }
 }
 
-// The same settings as the rest of the film, see `film-intro.mjs`. The numbers
+// The same settings as the rest of the film, see `film-camera.mjs`. The numbers
 // are the keyframes on either side of each change.
 const films = [
   { name: "teaser-wide", size: 5, fps: 60, crf: 26, cuts: [6, 14, 24, 30] },

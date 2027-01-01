@@ -58,7 +58,7 @@ One theme everywhere: the game's dusk. Colours and type are tokens in `src/style
 
 ### The film
 
-The homepage teaser is `public/videos/versions/`: two sizes for the page and one to share, with the captions burned in. Captions on the page are in `src/versions/captions.ts`. `scripts/film-intro.mjs` draws the 16-second opening and joins picture and sound, `scripts/film-score/` is the score (bass, synth and a drum machine, played on blood-sound, no samples) and how to render it, `scripts/film-camera.mjs` is the camera (long shots that move only for a reason, listed at the top) and draws the captions into the one to share, `scripts/film-michael.mjs` moved Michael from the friends to Avaloq in the footage, and `scripts/film-parallel.mjs` made the six-strip shot.
+The homepage teaser is `public/videos/versions/`: thirty seconds with no title card in front, in two sizes for the page and one to share, with the captions burned in. It stops with Andras in mid-air, and the page's own title takes over (`TITLE` in `src/versions/captions.ts`, next to the captions). `scripts/film-camera.mjs` is the edit: a list of shots at the top says what's cut from the old 79-second film (commit 2effba5) and where the camera goes, and it draws the captions into the one to share and adds the sound. `scripts/film-score/` is the score (bass, synths and a drum machine, played on blood-sound, no samples) and how to render it all. `scripts/film-michael.mjs` moved Michael from the friends to Avaloq in the footage, and `scripts/film-parallel.mjs` made the six-strip shot.
 
 ### Aszófő booking pages
 

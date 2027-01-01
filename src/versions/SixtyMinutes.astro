@@ -1,5 +1,5 @@
 ---
-import { OPENING, captions } from "./captions";
+import { captions } from "./captions";
 import { ROOMS } from "./game/chapters";
 import { SECRETS } from "./game/secrets";
 import { TREASURES } from "./game/treasures";
@@ -96,12 +96,12 @@ const pixels = (rows: string[]) =>
         muted
         playsinline
         preload='none'
-        aria-label='Teaser: Andras Hejj presents. 20 years of building. One bank, extinct. One ship, sunk. This is who I am. I run through my life, from Budapest, Germany and Switzerland, my friends, ETH and the café in Budapest where I met Dori, my wife, past a sleeping dinosaur at Credit Suisse and the companies I built with Mario, to Motif, Wondr, Baubiber, MCO, Flipp and Sunset Duckies all running at the same time, supercharged by AI agents, then surfing with my son and my family on the beach in Mauritius. The next stop: who knows, but it&#39;s gonna be awesome'
+        aria-label='Teaser, thirty seconds. A dinosaur is asleep in a bank. Then there are only bones. A ship sinks and another one rises in its place. I meet Dori, my wife. I run past my friends, fight with a sword and jump on a horse behind my daughter. Motif, Wondr, Baubiber, MCO, Flipp and Sunset Duckies all happen at the same time, with robots helping. My family waits on a beach. I surf with my son, jump, and the film stops before I land'
       ></video>
       <div class='captions' data-captions>
         {
           captions.map(({ from, to, lines }) => (
-            <p data-from={OPENING + from} data-to={OPENING + to} hidden>
+            <p data-from={from} data-to={to} hidden>
               {lines.map((line) => <span>{line}</span>)}
             </p>
           ))
@@ -115,7 +115,7 @@ const pixels = (rows: string[]) =>
         </div>
         <p class='menu'>
           <button type='button' data-play>Play</button>
-          <button type='button' class='plain' data-watch>Watch the film</button>
+          <button type='button' class='plain' data-watch>Watch the teaser</button>
           <a href='#about'>Explore</a>
         </p>
       </div>
@@ -1270,7 +1270,7 @@ const pixels = (rows: string[]) =>
 </style>
 
 <script>
-  import { OPENING } from "./captions";
+  import { TITLE } from "./captions";
   import { createDrill } from "./game/drill";
   import { ROOMS } from "./game/chapters";
   import { type Key, type Result, type Stop, createGame } from "./game/game";
@@ -1458,7 +1458,6 @@ const pixels = (rows: string[]) =>
 
   // The teaser runs first, then hands over to the title at its last hit. The
   // video plays on unseen so its closing chord can ring out.
-  const TITLE_AT = OPENING + 76;
   const teaser = $<HTMLVideoElement>("[data-teaser]");
   const unmute = $<HTMLButtonElement>("[data-unmute]");
   const teasing = () => box.classList.contains("teasing");
@@ -1488,7 +1487,7 @@ const pixels = (rows: string[]) =>
     for (const line of lines)
       line.hidden =
         now < Number(line.dataset.from) || now >= Number(line.dataset.to);
-    if (now >= TITLE_AT) reveal(true);
+    if (now >= TITLE) reveal(true);
     else requestAnimationFrame(watch);
   };
   teaser.addEventListener("error", () => reveal(false));
@@ -1547,7 +1546,7 @@ const pixels = (rows: string[]) =>
     if ((event as KeyboardEvent).key === " ") event.preventDefault();
     hush(false);
     teaser.muted = false;
-    if (teaser.currentTime < OPENING) teaser.currentTime = 0;
+    teaser.currentTime = 0;
     label(unmute, true, "Mute", "Sound");
     // Some keys don't count as asking for it.
     start();
