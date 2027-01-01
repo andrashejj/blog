@@ -27,8 +27,7 @@ export const captions: Caption[] = [
   },
   { from: 32, to: 36, lines: ["We build it together,", "robots included."] },
   { from: 41.5, to: 45.5, lines: ["And I get to see this face."] },
-  { from: 47, to: 49.5, lines: ["Banks, bathrooms, a surf club."] },
-  { from: 49.5, to: 52, lines: ["All at the same time."] },
+  { from: 47, to: 51, lines: ["Banks, bathrooms, a surf club."] },
   { from: 54.25, to: 57, lines: ["Unless the waves are good."] },
   { from: 62, to: 65.75, lines: ["So, what's your idea?"] },
 ];
