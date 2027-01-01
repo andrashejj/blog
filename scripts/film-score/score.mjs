@@ -3,15 +3,15 @@
 //
 //   node scripts/film-score/score.mjs <out folder>
 //
-// The teaser runs at 120 beats a minute, so a bar is two seconds and every cut
-// is on the first beat of one. Times below are seconds into it.
+// It runs at 120 beats a minute, so a bar is two seconds and nearly every cut is
+// on the first beat of one. Times below are seconds into the film.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const out = process.argv[2];
 if (!out) throw new Error("Usage: score.mjs <out folder>");
 mkdirSync(out, { recursive: true });
 
-const END = 30;
+const END = 69;
 const STEP = 0.125;
 
 // ---------------------------------------------------------------- the desk
@@ -45,7 +45,7 @@ const fade = curve("level");
 track("sub", "sub", -22.5, { duck: 14 });
 // The one that moves.
 track("bass", "bass", -19.5, { duck: 7, plate: 0.02 });
-// The large one, for the dinosaur.
+// The large one, for the big moments.
 track("deep", "deep", -21, { duck: 9, hall: 0.12 });
 track("warm", "warm", -23, { duck: 7, hall: 0.22 });
 track("chords", "chords", -22.5, { duck: 11, hall: 0.2 });
@@ -54,6 +54,11 @@ track("pluck", "pluck", -23, { duck: 3, plate: 0.14, echo: 0.42, pan: -0.12 });
 track("glass", "glass", -25, { duck: 3, hall: 0.25, echo: 0.3, pan: 0.18 });
 track("lead", "lead", -20.5, { duck: 4, hall: 0.2, echo: 0.34 });
 track("bell", "bell", -25, { hall: 0.4, echo: 0.3 });
+// The two at the table. One asks on the right, the other answers on the left.
+track("asks", "bell", -21.5, { hall: 0.3, echo: 0.22, pan: 0.38 });
+track("answers", "pluck", -20.5, { hall: 0.24, echo: 0.3, pan: -0.38 });
+track("pen", "drums", -33, { plate: 0.1, pan: 0.1 });
+track("tools", "drums", -24.5, { plate: 0.2, pan: -0.28 });
 track("kick", "drums", -18);
 track("claps", "drums", -22, { plate: 0.22 });
 track("ghosts", "drums", -29, { plate: 0.1, pan: 0.25 });
@@ -83,21 +88,38 @@ const CHORD = {
 
 /** [from, chord], to the end of the last one. */
 const harmony = [
-  [0, "Dm"],
-  [6, "F"],
-  [8, "G"],
-  [10, "F"],
-  [11.25, "C"],
-  [12, "Am"],
-  [14, "F"],
-  [16, "C"],
-  [18, "G"],
-  [20, "Am"],
+  [0, "F"],
+  [4, "C"],
+  [6, "G"],
+  [8, "F"],
+  [10, "C"],
+  [12, "G"],
+  [14, "Am"],
+  [15.75, "F"],
+  [18.5, "C"],
+  [20, "G"],
   [22, "F"],
-  [24, "Am"],
-  [26, "F"],
-  [27, "G"],
-  [28, "C"],
+  [24, "C"],
+  [26, "G"],
+  [28, "Am"],
+  [30, "F"],
+  [32, "C"],
+  [34, "Am"],
+  [36, "G"],
+  [38, "F"],
+  [40, "F"],
+  [42, "C"],
+  [44, "G"],
+  [46, "Am"],
+  [48, "F"],
+  [50, "C"],
+  [52, "G"],
+  [54, "F"],
+  [57, "C"],
+  [59, "G"],
+  [60, "F"],
+  [64, "G"],
+  [66, "C"],
 ].map(([from, name], i, all) => ({ from, to: all[i + 1]?.[0] ?? END, name }));
 const during = (from, to) =>
   harmony
@@ -210,35 +232,72 @@ function hit(t, { root = 31, big = 1 } = {}) {
 
 // ================================================================ the music
 
-// It holds back. Ten seconds of low notes and bad news, two seconds of her, and
-// only then a beat. Everything leans on the same uneven count, three, three and
-// two, and so does the theme. It never gets to finish: the last bar stops with
-// him in the air, and the page has the chord it was waiting for.
-const THEME = {
-  Am: [
-    [6, 76],
-    [6, 74],
-    [4, 71],
+// It's a conversation. A question that goes up and hangs there, and an answer
+// that comes down and lands. Two voices start it at the table. Then every place
+// the idea visits puts something under it, the way they put something on the
+// drawing: a pulse, claps, a bass that moves, a bell, the tune. You hear all of
+// it together for the first time when the client does. And the last thing in the
+// film is the question again, with nobody answering. The chord that does is the
+// page's.
+const ASK = [
+  [3, 72],
+  [3, 76],
+  [2, 74],
+  [8, 79],
+];
+const ANSWER = [
+  [3, 79],
+  [3, 76],
+  [2, 74],
+  [8, 72],
+];
+/** The whole tune, eight seconds over four chords: asked, answered, asked
+ *  higher, and left open. */
+const TUNE = [
+  ...ASK,
+  ...ANSWER,
+  ...[
+    [3, 74],
+    [3, 79],
+    [2, 76],
+    [8, 83],
   ],
-  F: [
-    [6, 72],
+  ...[
+    [3, 81],
+    [3, 79],
+    [2, 76],
+    [8, 76],
+  ],
+];
+/** Over Am, F, C, G. */
+const SECOND = [
+  ...[
     [6, 76],
+    [6, 72],
     [4, 74],
   ],
-  C: [
+  ...[
+    [6, 76],
+    [6, 79],
+    [4, 81],
+  ],
+  ...[
     [6, 79],
     [6, 76],
     [4, 74],
   ],
-};
-/** One chord's worth of it, two seconds. */
-const theme = (t, name, options) => tune("lead", t, THEME[name], options);
+  ...[
+    [6, 74],
+    [6, 71],
+    [4, 74],
+  ],
+];
 
-// Before there are drums: steady, and a little harder every fourth.
 const WALK = "x.x.x.x.x.x.x.xo";
 // Between the kicks.
 const ROLL = "..xx..xx..xo..x5";
-// The same three, three, two.
+const HALF = "..x...x...xo....";
+// Three, three and two.
 const DRIFT = "0..2..4.1..3..5.";
 const RIPPLE = "0.24.2541.35.364";
 const SHINE = "..4...7...5.....";
@@ -247,234 +306,474 @@ const TICK = "5.3.5.3.5.3.5.32";
 const SHUFFLE = "7254725472547256";
 
 filter("bass", [
-  [6, -0.6],
-  [7.9, -2.4],
-  [8, -2],
-  [9.9, 0.3],
-  [12, 0.2],
-  [18, 0],
-  [21.9, 1],
-  [24, 0.5],
-  [27, 1.2],
+  [8, -2.2],
+  [13.9, -0.8],
+  [14, -1],
+  [21.9, 0],
+  [30, -0.4],
+  [37.5, 1.2],
+  [40, 0.5],
+  [46, 0.2],
+  [51.9, 0.9],
+  [53.6, -1.6],
+  [60, -2],
+  [65.5, -1],
 ]);
 filter("warm", [
-  [0, -3],
-  [3.9, -1.4],
-  [6, 0],
-  [7.9, -2],
-  [9.9, 0.4],
-  [10, -0.4],
-  [12, 0.2],
-  [22, -0.8],
-  [23.8, 0.8],
-  [24, 0.6],
-  [26.8, 0.9],
-  [27.7, 2],
-  [28, 1],
+  [0, -2.6],
+  [3.4, -1],
+  [7.9, 0.2],
+  [8, -0.8],
+  [14, -0.2],
+  [22, -0.3],
   [30, -1],
+  [37.4, 1.6],
+  [38, -2.4],
+  [39.8, -1.2],
+  [40, 1],
+  [46, 0.2],
+  [52, 0.6],
+  [53.8, -1.4],
+  [54, 0.2],
+  [57, 1.2],
+  [59.9, 0],
+  [60, -1.4],
+  [65.5, 0],
+  [66, 1],
+  [69, -1.5],
 ]);
 filter("pluck", [
-  [8, -1.8],
-  [9.9, 0.4],
-  [12, 0.1],
-  [18, 0],
-  [21.9, 1],
-  [22, -1.4],
-  [23.8, 0.4],
-  [24, 0.7],
+  [8, -1.4],
+  [13.9, 0.2],
+  [22, 0],
+  [30, -1.2],
+  [37.4, 1],
+  [40, 0.6],
+  [46, 0],
+  [53.5, -1.6],
 ]);
 filter("chords", [
-  [18, -2],
-  [21.9, 0.4],
-  [24, 0.1],
-  [26.8, 0.6],
-  [27.7, 1.6],
-  [28, 0.7],
-  [30, -2.4],
+  [34, -2.6],
+  [37.4, 0.8],
+  [40, 0.5],
+  [45.9, 0.9],
+  [57, 0],
+  [59.9, -1],
+  [66, 0.7],
+  [69, -2.4],
 ]);
 filter("stabs", [
-  [20, -0.4],
-  [21.9, 0.6],
-  [24, 0.3],
+  [26, -1],
+  [30, 0],
+  [46, 0.2],
 ]);
 
-// ------------------------------------------------------- 0:00 something large
+// -------------------------------------------------------- 0:00 a pen, a napkin
 
-// Asleep. Two breaths, and the second one shows you the room.
-for (const t of [0, 2]) {
-  key("deep", t, 1.9, 38, 114);
-  key("deep", t, 1.9, 50, 92);
-  key("sub", t, 1.9, 26, 106);
-  filter("deep", [
-    [t, -1.6],
-    [t + 0.8, t ? 1.2 : 0.7],
-    [t + 1.6, -1],
-    [t + 1.99, -1.6],
-  ]);
-  boom(t + 0.01, 31, 0.5, 1000);
-}
-lush("warm", 0, 3.9, { vel: 92 });
-// A clock, somewhere in the bank.
-hats(0.5, 3.75, "7...4...", 0.8);
-riser(2, 3.95, -8);
-// Extinct. One blow, and then you hear the room.
-hit(4, { root: 29, big: 1.3 });
-key("deep", 4, 1.3, 38, 122);
-key("deep", 4, 1.3, 50, 104);
-filter("deep", [
-  [4, 1.4],
-  [5.2, -2.2],
-]);
-bend("deep", [
-  [4.2, 0],
-  [5.4, -12],
-  [5.8, -12],
-  [5.9, 0],
-]);
+// The pen first. Then a low note, and the two of them.
+bars(0.4, 3, "3.5.4.63", (t, mark) => drum("pen", t, "hat", Number(mark) / 9));
+boom(0.02, 29, 0.35, 1600);
+floor(0, 7.9, 84);
+lush("warm", 0, 7.9, { vel: 88 });
+tune(
+  "asks",
+  1.5,
+  [
+    [4, 72],
+    [8, 79],
+  ],
+  { vel: 84 },
+);
+// "What if it just"
+tune("asks", 3.5, ASK, { vel: 104 });
+// "Yes, and then"
+tune("answers", 5, [...ANSWER.slice(0, 3), [5, 74]], { vel: 112 });
+// Both, at the same time.
+tune(
+  "asks",
+  6,
+  [
+    [3, 74],
+    [3, 79],
+    [2, 79],
+    [6, 83],
+  ],
+  { vel: 96 },
+);
+tune(
+  "answers",
+  6.5,
+  [
+    [2, 71],
+    [2, 74],
+    [2, 76],
+    [4, 79],
+  ],
+  { vel: 104 },
+);
+riser(6.2, 7.95, -9);
 
-// --------------------------------------------------- 0:06 one down, one up
+// -------------------------------------------------- 0:08 around the world
 
-// The pulse goes under with the ship, and comes back up with the next one.
-boom(6, 31, 0.6, 1800);
-lush("warm", 6, 9.9, { vel: 100 });
-bassline(6, 8, WALK, 108);
-floor(6, 9.9, 96);
-bassline(8, 9.9, WALK, 112);
-runs("pluck", 8, 9.9, DRIFT);
-hats(8.5, 9.9, SHUFFLE, 0.55);
-riser(8, 9.95, -9);
+// It takes off, and there's a pulse.
+boom(8, 29, 0.6, 1400);
+crash(8, 0.45);
+kick(8, 13.75, "x...", 0.78);
+bassline(8, 14, WALK, 104);
+floor(8, 14, 92);
+lush("warm", 8, 14, { vel: 92 });
+runs("pluck", 8, 14, DRIFT);
+runs("glass", 10, 14, SHINE, { vel: 84, up: 12 });
+hats(10, 14, TICK, 0.6);
+// A wave from everybody it passes.
+for (const [t, midi] of [
+  [8.5, 76],
+  [10.5, 79],
+  [12.5, 83],
+])
+  tune(
+    "asks",
+    t,
+    [
+      [2, midi],
+      [6, midi + (midi === 79 ? 4 : 3)],
+    ],
+    { vel: 88 },
+  );
+riser(12, 13.95, -10);
 
-// ------------------------------------------------------------------ 0:10 her
+// ------------------------------------------------------------- 0:14 India
 
-// Everything stops, and there's a tune with nothing under it.
-boom(10, 33, 0.35, 1600);
-key("sub", 10, 1.2, 29, 84);
-lush("warm", 10, 11.9, { vel: 92 });
-const HER = [
-  [5, 72],
-  [5, 76],
-  [6, 79],
-];
-tune("lead", 10, HER, { vel: 88 });
-tune("bell", 10, HER, { vel: 92, up: 12 });
-
-// ------------------------------------------------------------ 0:12 in a hurry
-
-hit(12, { root: 33, big: 0.9 });
-kick(12, 17.75, "x...", 0.92);
-bassline(12, 18, ROLL, 112);
-floor(12, 18);
-lush("warm", 12, 18, { vel: 100 });
-runs("pluck", 12, 18, DRIFT);
-runs("glass", 12, 18, SHINE, { vel: 88, up: 12 });
-hats(12, 14, TICK, 0.8);
-hats(14, 17.75, SHUFFLE, 0.75);
-ghosts(12, 17.75);
-opens(12, 17.75, 0.6);
-clap(14, 17.75, 0.85);
-theme(12, "Am", { vel: 102 });
-theme(14, "F", { vel: 102 });
-theme(16, "C", { vel: 102 });
-crash(14, 0.4);
-
-// ------------------------------------------------------- 0:18 everything at once
-
-// A strip lands every half beat, and so does a note.
-for (const [i, midi] of [62, 67, 71, 74, 79, 83].entries())
-  key("bell", 18 + i * 0.25, 0.4, midi, 92 + i * 5);
-boom(18, 31, 0.5, 900);
-kick(18, 21.5, "x...", 0.95);
-clap(18, 21.5, 0.85);
-bassline(18, 21.9, ROLL, 114);
-floor(18, 21.9);
-lush("warm", 18, 21.9);
-lush("chords", 18, 21.9, { vel: 100 });
-runs("pluck", 18, 21.9, RIPPLE);
-hats(18, 21.9, SHUFFLE, 0.8);
-ghosts(18, 21.5);
-opens(19.5, 21.5, 0.75);
-// The robots.
-hit(20, { root: 33, big: 0.8 });
-stabs(20, 21.9, STAB);
-riser(20, 21.95, -8);
-
-// ------------------------------------------------------------- 0:22 the beach
-
-// And all of it was for this.
-boom(22, 29, 0.45, 2000);
-key("sub", 22, 1.6, 29, 84);
-lush("warm", 22, 23.75, { vel: 108 });
+// Landed. They look at it, and the drums hold their breath.
+boom(15, 33, 0.7, 700);
+kick(14, 18.25, "x.......", 0.8);
+bassline(14, 18.5, HALF, 108);
+floor(14, 21.9, 96);
+lush("warm", 14, 21.9, { vel: 94 });
+runs("pluck", 14, 18.5, DRIFT, { vel: 92 });
+ghosts(15, 21.75);
+hats(16, 21.9, TICK, 0.75);
+// "It should fly!" A wing, and then the other one.
+tune("asks", 15.75, ASK, { vel: 104 });
+tune(
+  "answers",
+  17,
+  [
+    [3, 76],
+    [3, 79],
+    [2, 81],
+    [4, 84],
+  ],
+  { vel: 108 },
+);
+riser(17, 18.45, -8);
+// It does.
+hit(18.5, { root: 36, big: 0.8 });
+kick(18.5, 21.75);
+clap(18.5, 21.75, 0.85);
+bassline(18.5, 21.9, ROLL, 112);
+runs("pluck", 18.5, 21.9, RIPPLE);
+runs("glass", 18.5, 21.9, SHINE, { vel: 90, up: 12 });
 tune(
   "bell",
-  22,
+  18.5,
+  [
+    [3, 79],
+    [3, 84],
+    [6, 88],
+    [4, 86],
+    [8, 83],
+  ],
+  { vel: 92 },
+);
+
+// ---------------------------------------------------- 0:22 everybody adds
+
+// A bar for each of them, and on its second half whatever they came up with.
+kick(22, 29.75);
+floor(22, 29.9);
+lush("warm", 22, 29.9, { vel: 98 });
+runs("pluck", 22, 29.9, DRIFT);
+hats(22, 29.75, TICK, 0.7);
+clap(22, 29.75, 0.8);
+bassline(22, 23, HALF, 108);
+// Wheels: now it rolls.
+boom(23, 29, 0.5, 600);
+bassline(23, 29.9, ROLL, 114);
+// A light.
+crash(25, 0.35);
+runs("glass", 25, 29.9, "..4...7...5..4..", { vel: 96, up: 12 });
+tune(
+  "bell",
+  25,
+  [
+    [2, 84],
+    [6, 91],
+  ],
+  { vel: 104 },
+);
+// A smile.
+tune(
+  "answers",
+  27,
+  [
+    [2, 74],
+    [2, 79],
+    [4, 83],
+  ],
+  { vel: 116 },
+);
+opens(27, 29.75, 0.7);
+ghosts(27, 29.75);
+// And all three.
+hit(28, { root: 33, big: 0.7 });
+stabs(28, 29.9, STAB, 104);
+tune(
+  "lead",
+  28,
+  [
+    [3, 81],
+    [3, 79],
+    [2, 76],
+    [7, 76],
+  ],
+  { vel: 100 },
+);
+riser(28.5, 29.95, -11);
+
+// --------------------------------------------------------- 0:30 the build
+
+// Everybody's head down. Low, steady, and the hammers are the drums.
+boom(30, 29, 0.5, 900);
+kick(30, 36.9, "x...", 0.88);
+bassline(30, 37, WALK, 112);
+floor(30, 37);
+lush("warm", 30, 37.4, { vel: 94 });
+runs("pluck", 30, 37.4, RIPPLE, { vel: 92 });
+bars(30, 36.9, "..x...x...x...x.", (t, _, i) =>
+  drum("tools", t, i % 8 > 3 ? "rim" : "tom", i % 16 > 7 ? 0.9 : 0.7),
+);
+hats(32, 36.9, SHUFFLE, 0.65);
+clap(34, 36.9, 0.8);
+lush("chords", 34, 37.4, { vel: 100 });
+opens(34, 36.9, 0.6);
+tune(
+  "bell",
+  33,
+  [
+    [2, 84],
+    [6, 88],
+  ],
+  { vel: 90 },
+);
+tune(
+  "lead",
+  34,
+  [
+    [6, 69],
+    [6, 76],
+    [4, 74],
+    [6, 74],
+    [2, 79],
+  ],
+  { vel: 92 },
+);
+riser(34, 36.95, -5);
+// The last wing's on.
+hit(37, { root: 31, big: 0.8 });
+tune(
+  "bell",
+  37,
+  [
+    [1, 79],
+    [1, 83],
+    [5, 86],
+  ],
+  { vel: 96 },
+);
+
+// ------------------------------------------------------------ 0:38 the face
+
+// Nobody breathes. One low note, and the question, very small.
+key("sub", 38, 1.7, 29, 72);
+lush("warm", 38, 39.7, { vel: 76 });
+tune(
+  "asks",
+  38.5,
+  [
+    [3, 72],
+    [3, 76],
+    [4, 74],
+  ],
+  { vel: 74 },
+);
+// Everything.
+const full = (from, to) => {
+  kick(from, to - 0.25);
+  clap(from, to - 0.25);
+  bassline(from, to - 0.1, ROLL, 118);
+  floor(from, to - 0.1, 110);
+  lush("warm", from, to - 0.1, { vel: 108 });
+  runs("pluck", from, to - 0.1, RIPPLE, { vel: 108 });
+  runs("glass", from, to - 0.1, "..4...7...5..4..", { vel: 94, up: 12 });
+  hats(from, to - 0.1, SHUFFLE, 0.88);
+  opens(from, to - 0.25, 0.85);
+  ghosts(from, to - 0.25);
+};
+hit(40, { root: 29, big: 1.4 });
+full(40, 46);
+lush("chords", 40, 45.9, { vel: 112 });
+stabs(42, 45.9, STAB, 108);
+tune("lead", 40, TUNE.slice(0, 12), { vel: 116 });
+tune("bell", 40, TUNE.slice(0, 12), { vel: 92, up: 12 });
+key("deep", 40, 1.6, 41, 104);
+filter("deep", [
+  [39.9, 1],
+  [41.6, -1.4],
+]);
+crash(44, 0.4);
+
+// ----------------------------------------------------------- 0:46 the house
+
+// Six rooms, and it keeps going. The tune makes way, the bass doesn't.
+hit(46, { root: 33, big: 0.7 });
+full(46, 52);
+stabs(46, 51.9, STAB, 112);
+tune("lead", 48, SECOND.slice(3, 9), { vel: 98 });
+// A room for each note, when you see all six.
+for (const [i, midi] of [72, 76, 79, 83, 84, 88].entries())
+  key("bell", 49.5 + i * 0.25, 0.4, midi, 90 + i * 4);
+// "Waves!" The drums stop to listen, and then he's off.
+boom(52, 31, 0.5, 900);
+tune(
+  "asks",
+  51.5,
+  [
+    [1, 79],
+    [1, 83],
+    [4, 86],
+  ],
+  { vel: 112 },
+);
+lush("warm", 52, 53.8, { vel: 96 });
+bars(52.5, 53.9, "xxxxxxxxxxxx", (t, _, i) =>
+  drum("tools", t, "tom", 0.45 + i * 0.045),
+);
+floor(52, 53.7, 90);
+runs("pluck", 52, 53.8, "0123456789", { vel: 96 });
+riser(52.25, 53.95, -6);
+
+// ----------------------------------------------------------- 0:54 the waves
+
+// Wide open. No hurry in it.
+boom(54, 29, 0.9, 2200);
+crash(54, 0.6);
+floor(54, 59.9, 104);
+lush("warm", 54, 59.9, { vel: 108 });
+tune(
+  "bell",
+  54,
   [
     [6, 84],
-    [8, 88],
+    [6, 88],
+    [4, 86],
+    [8, 91],
   ],
   { vel: 88 },
 );
-runs("pluck", 22.5, 23.75, DRIFT, { vel: 92 });
-riser(22.25, 23.78, -6);
+runs("glass", 54, 59.9, SHINE, { vel: 84, up: 12 });
+kick(54, 56.75, "x.......", 0.7);
+riser(55.5, 56.95, -8);
+// On it.
+hit(57, { root: 36, big: 1.1 });
+kick(57, 59.75, "x.....x.", 0.9);
+bars(57, 59.75, "........x.......", (t) => {
+  drum("claps", t, "clap", 0.9);
+  drum("claps", t, "snare", 0.6);
+});
+bassline(57, 59.9, HALF, 112);
+lush("chords", 57, 59.9, { vel: 108 });
+runs("pluck", 57, 59.9, RIPPLE, { vel: 100 });
+hats(57, 59.9, TICK, 0.8);
+tune(
+  "lead",
+  57,
+  [
+    [6, 79],
+    [6, 76],
+    [4, 84],
+    [7, 83],
+  ],
+  { vel: 112 },
+);
 
-// --------------------------------------------------------------- 0:24 surf
+// ------------------------------------------------------------ 0:60 your turn
 
-hit(24, { root: 33, big: 1.4 });
-kick(24, 26.75);
-clap(24, 26.75);
-bassline(24, 27, ROLL, 118);
-floor(24, 27, 110);
-lush("warm", 24, 27.8, { vel: 110 });
-lush("chords", 24, 27.8, { vel: 112 });
-stabs(24, 27, STAB, 112);
-runs("pluck", 24, 27.8, RIPPLE, { vel: 110 });
-runs("glass", 24, 27.8, "..4...7...5..4..", { vel: 96, up: 12 });
-hats(24, 27, SHUFFLE, 0.9);
-opens(24, 26.75, 0.85);
-ghosts(24, 26.75);
-theme(24, "Am", { vel: 116 });
-tune("bell", 24, THEME.Am, { vel: 92, up: 12 });
-// He takes off and the ground goes: no kick, no bass, one note held up there.
-const UP = [
-  [6, 72],
-  [6, 76],
-  [3, 79],
-];
-tune("lead", 26, UP, { vel: 116 });
-tune("bell", 26, UP, { vel: 92, up: 12 });
-riser(26, 27.8, -5);
+// Back to the table. Same low note, same pad, and one voice.
+boom(60, 29, 0.35, 1600);
+floor(60, 65.6, 84);
+lush("warm", 60, 65.6, { vel: 88 });
+bassline(62, 65.6, "x.......x.....x.", 88);
+// He asks.
+tune("asks", 62, ASK, { vel: 106 });
+// And waits. And asks again, a little higher.
+tune(
+  "asks",
+  64.5,
+  [
+    [2, 74],
+    [2, 79],
+    [6, 83],
+  ],
+  { vel: 96 },
+);
+riser(64, 65.7, -10);
 
-// ------------------------------------------------------------- 0:28 his name
+// ------------------------------------------------------------- 1:06 his name
 
-hit(28, { root: 31, big: 1.3 });
-lush("chords", 28, 29.4, { vel: 114 });
-lush("warm", 28, 29.6, { vel: 110 });
-key("sub", 28, 1.5, 36, 110);
-key("deep", 28, 1.4, 48, 106);
+hit(66, { root: 31, big: 1.2 });
+lush("chords", 66, 68.2, { vel: 112 });
+lush("warm", 66, 68.5, { vel: 108 });
+key("sub", 66, 2, 36, 108);
+key("deep", 66, 1.8, 48, 104);
 filter("deep", [
-  [27.9, 0.6],
-  [29.6, -1.6],
+  [65.9, 0.6],
+  [68.2, -1.6],
 ]);
-key("lead", 28, 1.4, 79, 108);
-key("bell", 28, 1.4, 91, 96);
+tune("answers", 66, ANSWER, { vel: 112 });
+key("lead", 66, 1.8, 79, 104);
+key("bell", 66, 1.8, 84, 92);
 
 // ----------------------------------------------------------- the big faders
 
-// Two gaps, tails and all: a breath before the surf, and him in the air.
+// Loud is only loud next to quiet: a breath before the face, and before his name.
 master.push(
-  [0, 1],
-  [5.9, 0],
+  [0, -1.5],
+  [7.9, -1],
+  [8, -1],
   [21.9, 0],
-  [22, -1],
-  [23.76, -1],
-  [23.8, -40],
-  [23.97, -40],
-  [23.99, 1.8],
-  [27.78, 1.8],
-  [27.82, -50],
-  [27.97, -50],
-  [27.99, 1.8],
-  [28.8, 0.5],
-  [29.95, -60],
+  [29.9, 0.3],
+  [30, -0.8],
+  [37.5, 0.6],
+  [37.85, -14],
+  [38, -2.5],
+  [39.7, -2.5],
+  [39.76, -40],
+  [39.97, -40],
+  [39.99, 1.8],
+  [45.9, 1.4],
+  [46, 0.8],
+  [51.9, 0.8],
+  [53.8, 0],
+  [57, 1],
+  [59.9, 0.6],
+  [60, -1.5],
+  [65.7, -1],
+  [65.8, -40],
+  [65.97, -40],
+  [65.99, 1.2],
+  [67.2, 0.4],
+  [68.95, -60],
 );
 
 const points = (kind, all) =>

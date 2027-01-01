@@ -96,7 +96,7 @@ const pixels = (rows: string[]) =>
         muted
         playsinline
         preload='none'
-        aria-label='Teaser, thirty seconds. A dinosaur is asleep in a bank. Then there are only bones. A ship sinks and another one rises in its place. I meet Dori, my wife. I run past my friends, fight with a sword and jump on a horse behind my daughter. Motif, Wondr, Baubiber, MCO, Flipp and Sunset Duckies all happen at the same time, with robots helping. My family waits on a beach. I surf with my son, jump, and the film stops before I land'
+        aria-label='A film about how I work, one minute. I sit with a client, who draws an idea on a napkin: a box with a smile. The napkin turns into a paper plane and flies around the world, past America, Europe, India and APAC. In India someone draws wings on it, and then others add wheels, a light and a face. We build it overnight, people and robots. The client sees it fly and grins. Then you see six rooms at once, Motif, MCO, Wondr, Baubiber, Flipp and Sunset Duckies, and I am talking to somebody in each, until my son shouts that there are waves. We run past Dori and our daughters and surf. At the end I push an empty napkin across the table to you'
       ></video>
       <div class='captions' data-captions>
         {
@@ -115,7 +115,7 @@ const pixels = (rows: string[]) =>
         </div>
         <p class='menu'>
           <button type='button' data-play>Play</button>
-          <button type='button' class='plain' data-watch>Watch the teaser</button>
+          <button type='button' class='plain' data-watch>Watch the film</button>
           <a href='#about'>Explore</a>
         </p>
       </div>
@@ -478,10 +478,10 @@ const pixels = (rows: string[]) =>
   }
   .captions p {
     position: absolute;
-    inset: auto 0 11cqh;
+    inset: auto 0 10.5cqh;
     display: grid;
     justify-items: center;
-    font-size: min(11.5cqh, 7.8cqw);
+    font-size: min(10cqh, 7.2cqw);
     line-height: 1;
     white-space: nowrap;
     color: #1a0d14;
@@ -505,7 +505,7 @@ const pixels = (rows: string[]) =>
   }
   .narrow .captions p {
     inset: calc(var(--film) + 51cqw) 0 auto;
-    font-size: 7.8cqw;
+    font-size: 7.4cqw;
   }
   @keyframes seat {
     from {
