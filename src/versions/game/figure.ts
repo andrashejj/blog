@@ -364,6 +364,19 @@ export const onodys: Person[] = [
   },
 ];
 
+/** Pidgy the pigeon is hers. */
+export const bron: Look = {
+  skin: "#f0b48a",
+  skinFar: "#bd7f58",
+  hair: "#a8552c",
+  shirt: "#7bd13c",
+  shirtFar: "#549428",
+  shorts: "#2f3f8f",
+  shortsFar: "#1d2860",
+  long: true,
+  scale: 0.94,
+};
+
 /** Sunset Duckies, in the order they paddle out. Mark cheers from the pier. */
 export type Duckie = Person & { fallAt: number };
 export const duckies: Duckie[][] = [
@@ -454,15 +467,7 @@ export const duckies: Duckie[][] = [
     {
       name: "BRON",
       fallAt: 46,
-      look: {
-        skin: "#f0b48a",
-        skinFar: "#bd7f58",
-        hair: "#a8552c",
-        shirt: "#7bd13c",
-        shirtFar: "#549428",
-        shorts: "#2f3f8f",
-        shortsFar: "#1d2860",
-      },
+      look: bron,
     },
   ],
 ];
@@ -791,6 +796,7 @@ export const sit = (t: number): Pose => ({
   hands: [1.5, 1.4],
 });
 
+/** Gives back where the front hand is, then the top of the head. */
 export function figure(
   ctx: Ctx,
   look: Look,
@@ -867,7 +873,7 @@ export function figure(
     const [bx, by] = to(hand[0], hand[1], pose.hands[0] + 0.12, 15);
     limb(ctx, blade, hand[0], hand[1], bx, by, 1);
   }
-  return hand;
+  return [...hand, hx, hy - 2] as const;
 }
 
 export type Coat = { coat: string; far: string; dark: string };

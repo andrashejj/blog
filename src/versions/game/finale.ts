@@ -2,6 +2,7 @@ import type { Synth } from "../synth";
 import * as pose from "./figure";
 import { FLOOR, ROOM, VIEW_H } from "./grid";
 import type { Scenery } from "./level";
+import { type Head, createPidgy, dog } from "./pets";
 import { type Ctx, rect, sign } from "./pixels";
 
 /** Seconds until the offer comes up. The fireworks carry on behind it. */
@@ -76,6 +77,7 @@ export function createFinale(synth: Synth, beach: Scenery) {
     at: 0.3 + ((i * 7) % 23) * 0.09,
   }));
 
+  const pidgy = createPidgy(false);
   let t = 0;
   let rocket = 0;
   let count = 0;
@@ -159,6 +161,7 @@ export function createFinale(synth: Synth, beach: Scenery) {
     }
     fire(ctx, ROOM / 2 - 100, back[2], Math.floor(clock * 12));
     fire(ctx, ROOM / 2 + 100, back[2], Math.floor(clock * 12) + 2);
+    const heads: Head[] = [];
     for (const [i, guest] of guests.entries()) {
       const left = guest.x < ROOM / 2;
       const way = left ? 1 : -1;
@@ -180,7 +183,15 @@ export function createFinale(synth: Synth, beach: Scenery) {
         way,
       );
       if (guest.baby) pose.baby(ctx, hand[0] + 3, hand[1] - 1);
+      heads.push({ look: guest.look, x: hand[2], y: hand[3] });
+      // The dogs run in with Mark and end up in front.
+      if (guest.look === pose.mark.look)
+        for (const which of [0, 1] as const) {
+          const hop = Math.abs(Math.sin(now * (there ? 5 : 11) + which)) * 4;
+          dog(ctx, which, x + 20 * which - 8, guest.y + 12, way, now, { hop });
+        }
     }
+    pidgy.draw(ctx, heads, clock);
     if (t > 2.6) {
       plane(ctx, title + 150 - (t - 2.6) * 58, 18, now);
       for (const [i, text] of ["ONE MORE", "WAVE, COACH?"].entries()) {

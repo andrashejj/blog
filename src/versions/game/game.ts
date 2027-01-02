@@ -58,6 +58,7 @@ import {
   type Voice,
   WOKEN,
 } from "./meets";
+import { type Head, createPidgy, dog } from "./pets";
 import { type Ctx, limb, rect, sign } from "./pixels";
 import * as props from "./props";
 import { createRide } from "./ride";
@@ -315,6 +316,7 @@ export function createGame({
   const ctx = canvas.getContext("2d", { alpha: false }) as Ctx;
   const scenery = paintRooms();
   const surf = createSurf(synth, say);
+  const pidgy = createPidgy();
   const ride = createRide(synth, say);
   const finale = createFinale(synth, scenery[BEACH]);
   const keys: Record<Key, boolean> = {
@@ -2348,10 +2350,20 @@ export function createGame({
         const stance = greet("avaloq", i, pose.wave(t + i));
         named(person, left + RACK + i * RACK_GAP, stance);
       });
+    const heads: Head[] = [];
     if (id === "tamarin")
       pose.islanders.forEach((person, i) => {
         const stance = greet("tamarin", i, pose.idle(t + i * 1.3));
-        named(person, left + SAND + i * SAND_GAP, stance);
+        const x = left + SAND + i * SAND_GAP;
+        if (person === pose.mark) {
+          const hop = (stance.lift ?? 0) * 0.8;
+          const dir = p.x < x ? -1 : 1;
+          dog(ctx, 0, x - 17, FLOOR[1], dir, t, { hop });
+          dog(ctx, 1, x + 15, FLOOR[1], dir, t, { hop: hop / 2 });
+        }
+        const up = pidgy.host === person.look ? 64 : 59;
+        const [, , hx, hy] = named(person, x, stance, up);
+        heads.push({ look: person.look, x: hx, y: hy });
       });
     if (id === "mco") crew(left, t);
     if (id === "zug") zug(left, t);
@@ -2424,6 +2436,7 @@ export function createGame({
         // A red pen for the code, a contract for the prospect.
         armed ? (id === "wondr" ? "#ffd23f" : "#ff3b3b") : undefined,
       );
+      heads.push({ look: outfit, x: hand[2], y: hand[3] });
       if (p.mode === "sit") glass(hand[0] - 2, hand[1] - 6);
       if (treasures.size === TREASURES.length && p.mode !== "sit") {
         const tall = p.mode === "climb" || p.mode === "land" ? 34 : 46;
@@ -2442,6 +2455,7 @@ export function createGame({
           );
       }
     }
+    if (id === "tamarin") pidgy.draw(ctx, heads, clock);
     if (clock < magnetUntil)
       magneticField(ctx, p.x, p.y, t, magnetUntil - clock);
     for (const bit of debris) rect(ctx, bit.colour, bit.x, bit.y, 2, 2);
@@ -3039,10 +3053,16 @@ export function createGame({
   }
 
   /** Somebody with their name over their head. */
-  function named({ name, look }: pose.Person, x: number, stance: pose.Pose) {
+  function named(
+    { name, look }: pose.Person,
+    x: number,
+    stance: pose.Pose,
+    up = 59,
+  ) {
     const y = FLOOR[1];
-    pose.figure(ctx, look, stance, x, y, p.x < x ? -1 : 1);
-    tag(name, x, 59, look.shirt);
+    const drawn = pose.figure(ctx, look, stance, x, y, p.x < x ? -1 : 1);
+    tag(name, x, up, look.shirt);
+    return drawn;
   }
   function tag(name: string, x: number, up: number, colour = "#ffd23f") {
     const w = name.length * 4 + 3;

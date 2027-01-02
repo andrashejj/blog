@@ -23,7 +23,8 @@ const { createRide } = await load("ride");
 const { createGame } = await load("game");
 const { ROOMS } = await load("chapters");
 const { FIVES, SHORE, WIDTHS } = await load("meets");
-const { islanders, duckies, mark } = await load("figure");
+const { islanders, duckies, mark, bron } = await load("figure");
+const { createPidgy } = await load("pets");
 const { Synth } = await load("../synth");
 await server.close();
 
@@ -329,6 +330,31 @@ test("the eight Sunset Duckies can all be greeted before the family, and Mark st
       assert.equal(!!look.long, name !== "MATS");
     }
   }
+});
+
+test("Pidgy comes home to Bron between visits, and leaves a head that goes away", () => {
+  const ctx = canvas().getContext();
+  const all = islanders.map(({ look }, i) => ({ look, x: i * 34, y: 80 }));
+  const pidgy = createPidgy();
+  const stops = [];
+  let t = 0;
+  const fly = (heads, seconds) => {
+    for (const end = t + seconds; t < end; t += tick) {
+      pidgy.draw(ctx, heads, t);
+      if (pidgy.host && pidgy.host !== stops.at(-1)) stops.push(pidgy.host);
+    }
+  };
+  fly(all, 40);
+  assert.ok(stops.length > 6);
+  stops.forEach((look, i) => assert.equal(look === bron, i % 2 === 0));
+  assert.ok(new Set(stops).size > 3);
+  fly(
+    all.filter(({ look }) => look !== bron),
+    6,
+  );
+  assert.notEqual(pidgy.host, bron);
+  fly([all.at(-1)], 4);
+  assert.equal(pidgy.host, mark.look);
 });
 
 test("touch switches to Lara and her high-five starts a five-second party with double trick points", () => {
