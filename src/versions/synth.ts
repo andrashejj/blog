@@ -1,451 +1,52 @@
-// A small two-operator FM synth, the same idea as the OPL2 chip on an AdLib
-// card: one sine wave bends the pitch of another. Tunes are original.
+import type { RoomId } from "./game/chapters";
 
-type Patch = {
-  ratio: number;
-  depth: number;
-  attack: number;
-  decay: number;
-  gain: number;
-};
+// Keep a song going across related chapters, including retries.
+const soundtrack = {
+  budapest: "childhood",
+  germany: "childhood",
+  zug: "childhood",
+  people: "childhood",
+  eth: "childhood",
+  hungary: "dori",
+  brandis: "bank",
+  creditsuisse: "bank",
+  avaloq: "bank",
+  nbk: "work",
+  pythagoras: "work",
+  mco: "work",
+  motif: "work",
+  baubiber: "work",
+  wondr: "work",
+  paddock: "ride",
+  tamarin: "beach",
+  surf: "surf",
+} as const satisfies Record<RoomId | "surf", string>;
+type Track = (typeof soundtrack)[keyof typeof soundtrack] | "finale";
 
-const patches = {
-  lead: { ratio: 2, depth: 2.2, attack: 0.012, decay: 0.42, gain: 0.13 },
-  pluck: { ratio: 3, depth: 3.4, attack: 0.002, decay: 0.2, gain: 0.07 },
-  bass: { ratio: 1, depth: 2.8, attack: 0.004, decay: 0.26, gain: 0.16 },
-  bell: { ratio: 3.5, depth: 4, attack: 0.002, decay: 0.9, gain: 0.1 },
-} satisfies Record<string, Patch>;
-
-export type Tune = {
-  bpm: number;
-  /** Sixteenth-note patterns. Numbers are MIDI notes, null is a rest. */
-  lead: (number | null)[];
-  arp: (number | null)[];
-  bass: (number | null)[];
-  /** k kick, s snare, h hat, and S for a snare on top of a kick. */
-  drums: string;
-};
-
-const _ = null;
-
-// D phrygian dominant, for the cellar.
-export const cellar: Tune = {
-  bpm: 104,
-  lead: [
-    74,
-    _,
-    _,
-    75,
-    _,
-    78,
-    _,
-    _,
-    79,
-    _,
-    78,
-    _,
-    75,
-    _,
-    74,
-    _,
-    _,
-    _,
-    72,
-    _,
-    74,
-    _,
-    _,
-    _,
-    _,
-    _,
-    _,
-    _,
-    69,
-    _,
-    72,
-    _,
-    74,
-    _,
-    _,
-    75,
-    _,
-    78,
-    _,
-    _,
-    81,
-    _,
-    82,
-    _,
-    81,
-    _,
-    79,
-    _,
-    78,
-    _,
-    75,
-    _,
-    78,
-    _,
-    75,
-    _,
-    74,
-    _,
-    _,
-    _,
-    _,
-    _,
-    _,
-    _,
-  ],
-  arp: [
-    50, 57, 62, 66, 62, 57, 50, 57, 51, 58, 63, 67, 63, 58, 51, 58, 48, 55, 60,
-    63, 60, 55, 48, 55, 50, 57, 62, 66, 62, 57, 50, 57,
-  ],
-  bass: [
-    38,
-    _,
-    _,
-    38,
-    _,
-    _,
-    38,
-    _,
-    39,
-    _,
-    _,
-    39,
-    _,
-    _,
-    39,
-    _,
-    36,
-    _,
-    _,
-    36,
-    _,
-    _,
-    36,
-    _,
-    38,
-    _,
-    _,
-    38,
-    _,
-    45,
-    _,
-    44,
-  ],
-  drums: "k.hhS..hk.khS.hh",
-};
-
-// A minor and quick, for breaking things.
-export const arcade: Tune = {
-  bpm: 138,
-  lead: [
-    69,
-    _,
-    72,
-    _,
-    76,
-    _,
-    72,
-    74,
-    _,
-    76,
-    _,
-    74,
-    72,
-    _,
-    71,
-    _,
-    67,
-    _,
-    71,
-    _,
-    74,
-    _,
-    71,
-    72,
-    _,
-    74,
-    _,
-    72,
-    71,
-    _,
-    67,
-    _,
-    65,
-    _,
-    69,
-    _,
-    72,
-    _,
-    69,
-    71,
-    _,
-    72,
-    _,
-    74,
-    76,
-    _,
-    79,
-    _,
-    76,
-    _,
-    _,
-    _,
-    74,
-    _,
-    71,
-    _,
-    68,
-    _,
-    71,
-    _,
-    76,
-    _,
-    _,
-    _,
-  ],
-  arp: [
-    57, 60, 64, 69, 57, 60, 64, 69, 57, 60, 64, 69, 57, 60, 64, 69, 55, 59, 62,
-    67, 55, 59, 62, 67, 55, 59, 62, 67, 55, 59, 62, 67, 53, 57, 60, 65, 53, 57,
-    60, 65, 53, 57, 60, 65, 53, 57, 60, 65, 52, 56, 59, 64, 52, 56, 59, 64, 52,
-    56, 59, 64, 52, 56, 59, 64,
-  ],
-  bass: [
-    33,
-    _,
-    45,
-    33,
-    _,
-    45,
-    33,
-    _,
-    33,
-    _,
-    45,
-    33,
-    _,
-    45,
-    33,
-    45,
-    31,
-    _,
-    43,
-    31,
-    _,
-    43,
-    31,
-    _,
-    31,
-    _,
-    43,
-    31,
-    _,
-    43,
-    31,
-    43,
-    29,
-    _,
-    41,
-    29,
-    _,
-    41,
-    29,
-    _,
-    29,
-    _,
-    41,
-    29,
-    _,
-    41,
-    29,
-    41,
-    28,
-    _,
-    40,
-    28,
-    _,
-    40,
-    28,
-    _,
-    28,
-    _,
-    40,
-    28,
-    _,
-    40,
-    28,
-    40,
-  ],
-  drums: "k.h.S.h.k.hkS.hh",
-};
-
-// G major with a flat seven, for the water.
-export const surf: Tune = {
-  bpm: 116,
-  lead: [
-    74,
-    _,
-    _,
-    71,
-    _,
-    _,
-    67,
-    _,
-    69,
-    _,
-    71,
-    _,
-    74,
-    _,
-    _,
-    _,
-    72,
-    _,
-    _,
-    69,
-    _,
-    _,
-    65,
-    _,
-    67,
-    _,
-    69,
-    _,
-    72,
-    _,
-    _,
-    _,
-    71,
-    _,
-    _,
-    67,
-    _,
-    _,
-    64,
-    _,
-    67,
-    _,
-    71,
-    _,
-    76,
-    _,
-    74,
-    _,
-    72,
-    _,
-    71,
-    _,
-    69,
-    _,
-    66,
-    _,
-    69,
-    _,
-    _,
-    _,
-    _,
-    _,
-    _,
-    _,
-  ],
-  arp: [
-    55, 62, 67, 71, 67, 62, 55, 62, 55, 62, 67, 71, 67, 62, 55, 62, 53, 60, 65,
-    69, 65, 60, 53, 60, 53, 60, 65, 69, 65, 60, 53, 60, 52, 59, 64, 67, 64, 59,
-    52, 59, 52, 59, 64, 67, 64, 59, 52, 59, 50, 57, 62, 66, 62, 57, 50, 57, 50,
-    57, 62, 66, 62, 57, 50, 57,
-  ],
-  bass: [
-    31,
-    _,
-    _,
-    31,
-    _,
-    _,
-    43,
-    _,
-    31,
-    _,
-    _,
-    31,
-    _,
-    43,
-    _,
-    _,
-    29,
-    _,
-    _,
-    29,
-    _,
-    _,
-    41,
-    _,
-    29,
-    _,
-    _,
-    29,
-    _,
-    41,
-    _,
-    _,
-    28,
-    _,
-    _,
-    28,
-    _,
-    _,
-    40,
-    _,
-    28,
-    _,
-    _,
-    28,
-    _,
-    40,
-    _,
-    _,
-    26,
-    _,
-    _,
-    26,
-    _,
-    _,
-    38,
-    _,
-    26,
-    _,
-    _,
-    26,
-    _,
-    38,
-    40,
-    42,
-  ],
-  drums: "k.hhS.h.k.hhS.hh",
-};
-
-// The name changed with the music: whoever muted the old tune gets to hear this.
+const BAND_LEVEL = 1.35;
 const KEY = "andras-film-sound";
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 export class Synth {
   private ctx?: AudioContext;
   private out?: GainNode;
-  /** Everything that ducks when the kick comes, which is what makes it pump. */
-  private bed?: GainNode;
-  /** The bass line's last note, for the beats it leaves open. */
-  private root = 38;
   private noise?: AudioBuffer;
-  private timer = 0;
-  private step = 0;
-  private next = 0;
+  private active = false;
+  private cheer?: AudioBuffer;
+  private crowd?: AudioBufferSourceNode;
   on = true;
-  /** 1 is normal speed. The game turns it up with the revs. */
-  tempo = 1;
 
-  constructor(private tune: Tune) {
+  private track: Track = "childhood";
+  private finale?: Promise<AudioBuffer | undefined>;
+  private recording?: AudioBufferSourceNode;
+  private mix?: GainNode;
+  private filter?: BiquadFilterNode;
+  private pending?: AbortController;
+  private waveTime = 0;
+  private playingWave = false;
+  private submerged = false;
+
+  constructor() {
     try {
       this.on = localStorage.getItem(KEY) !== "off";
     } catch {}
@@ -460,29 +61,156 @@ export class Synth {
       this.out = this.ctx.createGain();
       this.out.gain.value = 0.5;
       this.out.connect(squash).connect(this.ctx.destination);
-      this.bed = this.ctx.createGain();
-      this.bed.connect(this.out);
       this.noise = this.ctx.createBuffer(1, 8000, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
     void this.ctx.resume();
-    if (!this.timer) {
-      this.next = this.ctx.currentTime + 0.08;
-      this.timer = window.setInterval(() => this.schedule(), 40);
-    }
+    this.active = true;
+    this.loadTrack();
   }
 
   stop() {
-    clearInterval(this.timer);
-    this.timer = 0;
+    this.active = false;
     void this.ctx?.suspend();
   }
 
-  play(tune: Tune) {
-    if (tune === this.tune) return;
-    this.tune = tune;
-    this.step = tune.lead.length;
+  score(room: RoomId | "surf") {
+    const next = soundtrack[room];
+    if (this.track === next && next !== "surf") return;
+    this.crowd?.stop();
+    this.crowd = undefined;
+    this.waveTime = 0;
+    this.change(next);
+  }
+
+  private change(next: Track) {
+    this.pending?.abort();
+    this.pending = undefined;
+    this.fadeOut();
+    this.track = next;
+    this.submerged = false;
+    if (this.active) void this.loadTrack();
+  }
+
+  private fadeOut() {
+    if (!this.ctx || !this.recording || !this.mix) return;
+    const now = this.ctx.currentTime;
+    this.mix.gain.cancelScheduledValues(now);
+    this.mix.gain.setTargetAtTime(0, now, 0.13);
+    if (this.track !== "surf" || this.playingWave)
+      this.recording.stop(now + 0.75);
+    else this.recording.disconnect();
+    this.recording = undefined;
+    this.mix = undefined;
+    this.filter = undefined;
+    this.playingWave = false;
+  }
+
+  // Wait for the first paddle. The song runs independently of the 48s sets.
+  wave(seconds: number, submerged: boolean) {
+    if (this.track !== "surf") return;
+    this.waveTime = seconds;
+    const changed = this.submerged !== submerged;
+    this.submerged = submerged;
+    if (!this.ctx || !this.recording) return;
+    if (!this.playingWave && seconds > 0) {
+      this.recording.start(0, seconds % (this.recording.buffer?.duration || 1));
+      this.playingWave = true;
+    }
+    const frequency = submerged ? 820 : 18000;
+    if (this.filter && changed)
+      this.filter.frequency.setTargetAtTime(
+        frequency,
+        this.ctx.currentTime,
+        0.09,
+      );
+  }
+
+  finishWave() {
+    if (this.track === "surf") this.change("finale");
+  }
+
+  /** The smack is right on the hands. Leave room for the whoops behind it. */
+  highFive() {
+    const ctx = this.ctx;
+    if (
+      !this.active ||
+      !this.on ||
+      !ctx ||
+      (this.track !== "surf" && this.track !== "finale")
+    )
+      return;
+    if (!this.cheer || !this.out) {
+      this.hiss(0.06, 0.26, 1900);
+      return;
+    }
+    const now = ctx.currentTime;
+    const source = ctx.createBufferSource();
+    source.buffer = this.cheer;
+    const level = ctx.createGain();
+    level.gain.value = 1.65;
+    source.connect(level).connect(this.out);
+    this.mix?.gain.cancelScheduledValues(now);
+    this.mix?.gain.setTargetAtTime(0.93, now, 0.05);
+    this.mix?.gain.setTargetAtTime(BAND_LEVEL, now + 1.24, 0.12);
+    this.crowd = source;
+    source.start();
+  }
+
+  private async decode(
+    ctx: AudioContext,
+    name: Track | "high-five",
+    signal?: AbortSignal,
+  ) {
+    try {
+      const response = await fetch(`/audio/versions/${name}.mp3`, { signal });
+      if (response.ok)
+        return await ctx.decodeAudioData(await response.arrayBuffer());
+    } catch {
+      // Keep effects playable offline. A later resume can retry the track.
+    }
+  }
+
+  private async loadTrack() {
+    const ctx = this.ctx;
+    if (!ctx || this.pending || this.recording) return;
+    const request = new AbortController();
+    this.pending = request;
+    const track = this.track;
+    if (track === "surf") {
+      // Finish can be pressed at any time, including before paddling.
+      this.finale ??= this.decode(ctx, "finale");
+      if (!this.cheer)
+        void this.decode(ctx, "high-five").then((cheer) => {
+          this.cheer = cheer;
+        });
+    }
+    try {
+      let buffer = track === "finale" ? await this.finale : undefined;
+      if (!buffer && !request.signal.aborted)
+        buffer = await this.decode(ctx, track, request.signal);
+      if (!buffer || request.signal.aborted) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = track !== "finale";
+      const mix = ctx.createGain();
+      mix.gain.value = 0;
+      mix.gain.setTargetAtTime(BAND_LEVEL, ctx.currentTime, 0.1);
+      if (track === "surf") {
+        this.filter = ctx.createBiquadFilter();
+        this.filter.frequency.value = this.submerged ? 820 : 18000;
+        this.filter.Q.value = -4;
+        source.connect(this.filter).connect(mix);
+      } else source.connect(mix);
+      mix.connect(this.out as GainNode);
+      this.mix = mix;
+      this.recording = source;
+      if (track === "surf") this.wave(this.waveTime, this.submerged);
+      else source.start();
+    } finally {
+      if (this.pending === request) this.pending = undefined;
+    }
   }
 
   /** Sound is on until somebody turns it off, and stays the way they left it. */
@@ -500,101 +228,18 @@ export class Synth {
     return this.on;
   }
 
-  private schedule() {
-    if (!this.ctx) return;
-    const length = 60 / (this.tune.bpm * this.tempo) / 4;
-    // A throttled tab falls behind; skip ahead and don't replay the backlog.
-    if (this.next < this.ctx.currentTime - 0.3) {
-      this.next = this.ctx.currentTime + 0.05;
-    }
-    while (this.next < this.ctx.currentTime + 0.14) {
-      const { lead, arp, bass, drums } = this.tune;
-      const s = this.step;
-      const at = this.next;
-      const l = lead[s % lead.length];
-      const a = arp[s % arp.length];
-      const b = bass[s % bass.length];
-      // The lead waits for the second time round.
-      if (l !== null && s % (lead.length * 2) >= lead.length) {
-        this.note("lead", hz(l), at, this.bed);
-      }
-      if (a !== null) this.note("pluck", hz(a), at, this.bed);
-      if (b !== null) {
-        this.root = b;
-        this.note("bass", hz(b), at, this.bed);
-      }
-      // It rolls on between the kicks, quieter where the line has a rest.
-      if (b !== null || s % 4) this.low(this.root, at, length, b === null);
-      const drum = drums[s % drums.length];
-      if (drum === "k" || drum === "S") this.kick(at);
-      if (drum === "s" || drum === "S") this.hiss(0.13, 0.13, 1600, at);
-      if (drum === "h") this.hiss(0.035, 0.05, 7000, at);
-      this.step++;
-      this.next += length;
-    }
-  }
-
-  private kick(at: number) {
-    this.sweep(170, 44, 0.2, 0.62, at);
-    this.hiss(0.012, 0.1, 3000, at);
-    const bed = (this.bed as GainNode).gain;
-    bed.setValueAtTime(0.4, at);
-    bed.linearRampToValueAtTime(1, at + 0.17);
-  }
-
-  /** The bottom end: a sine you feel, and a filtered saw an octave up for
-   *  speakers too small to play it. */
-  private low(note: number, at: number, length: number, soft: boolean) {
-    const ctx = this.ctx as AudioContext;
-    // Below E1 there's nothing left to hear.
-    const freq = hz(note < 28 ? note + 12 : note);
-    const end = at + length * 0.95;
-    const loud = ctx.createGain();
-    const peak = soft ? 0.2 : 0.34;
-    loud.gain.setValueAtTime(0.0001, at);
-    loud.gain.linearRampToValueAtTime(peak, at + 0.006);
-    loud.gain.setValueAtTime(peak, at + length * 0.6);
-    loud.gain.linearRampToValueAtTime(0.0001, end);
-    loud.connect(this.bed as GainNode);
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.Q.value = 6;
-    filter.frequency.setValueAtTime(soft ? 520 : 900, at);
-    filter.frequency.exponentialRampToValueAtTime(170, end);
-    filter.connect(loud);
-    for (const [type, pitch] of [
-      ["sine", freq],
-      ["sawtooth", freq * 2],
-    ] as const) {
-      const osc = ctx.createOscillator();
-      osc.type = type;
-      osc.frequency.value = pitch;
-      if (type === "sine") osc.connect(loud);
-      else osc.connect(filter);
-      osc.start(at);
-      osc.stop(end + 0.02);
-    }
-  }
-
-  private envelope(
-    peak: number,
-    attack: number,
-    decay: number,
-    at: number,
-    to = this.out,
-  ) {
+  private envelope(peak: number, attack: number, decay: number, at: number) {
     const gain = (this.ctx as AudioContext).createGain();
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(peak, at + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
-    gain.connect(to as GainNode);
+    gain.connect(this.out as GainNode);
     return gain;
   }
 
-  note(name: keyof typeof patches, freq: number, when?: number, to = this.out) {
+  private bell(freq: number, at: number) {
     if (!this.ctx || !this.on) return;
-    const at = when ?? this.ctx.currentTime;
-    const p = patches[name];
+    const p = { ratio: 2, depth: 1.2, attack: 0.006, decay: 0.42, gain: 0.018 };
     const carrier = this.ctx.createOscillator();
     const mod = this.ctx.createOscillator();
     const bend = this.ctx.createGain();
@@ -603,7 +248,7 @@ export class Synth {
     bend.gain.setValueAtTime(freq * p.depth, at);
     bend.gain.exponentialRampToValueAtTime(freq * 0.2, at + p.decay);
     mod.connect(bend).connect(carrier.frequency);
-    carrier.connect(this.envelope(p.gain, p.attack, p.decay, at, to));
+    carrier.connect(this.envelope(p.gain, p.attack, p.decay, at));
     const end = at + p.attack + p.decay + 0.05;
     for (const osc of [carrier, mod]) {
       osc.start(at);
@@ -612,13 +257,13 @@ export class Synth {
   }
 
   sweep(from: number, to: number, length: number, gain: number, when?: number) {
-    if (!this.ctx || !this.on) return;
+    if (!this.ctx || !this.on || this.track === "surf") return;
     const at = when ?? this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(from, at);
     osc.frequency.exponentialRampToValueAtTime(to, at + length);
-    osc.connect(this.envelope(gain, 0.002, length, at));
+    osc.connect(this.envelope(gain * 0.16, 0.004, length, at));
     osc.start(at);
     osc.stop(at + length + 0.05);
   }
@@ -632,7 +277,9 @@ export class Synth {
     source.loop = true;
     filter.type = "highpass";
     filter.frequency.value = cutoff;
-    source.connect(filter).connect(this.envelope(gain, 0.002, length, at));
+    source
+      .connect(filter)
+      .connect(this.envelope(gain * 0.16, 0.004, length, at));
     source.start(at);
     source.stop(at + length + 0.05);
   }
@@ -640,6 +287,6 @@ export class Synth {
   jingle(notes: number[], gap = 0.09) {
     if (!this.ctx || !this.on) return;
     const at = this.ctx.currentTime;
-    notes.forEach((n, i) => this.note("bell", hz(n), at + i * gap));
+    notes.forEach((n, i) => this.bell(hz(n), at + i * gap));
   }
 }

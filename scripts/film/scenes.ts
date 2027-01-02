@@ -4,8 +4,8 @@
 // places, 384 by 200, with a black bar above and below. `shoot.mjs` films it and
 // `cut.mjs` puts the camera, the music and the captions on.
 //
-// Every scene gets the seconds since its own start. The music runs at 100 beats
-// a minute and every scene starts on the first beat of a bar.
+// Each scene gets storyboard seconds since its start. The final cut speeds
+// up the whole sequence and its captions together.
 import * as people from "../../src/versions/game/figure";
 import type { Look, Pose } from "../../src/versions/game/figure";
 import {

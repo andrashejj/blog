@@ -4,20 +4,28 @@ My life so far, as one walk, with a cardboard box on a string. `scenes.ts` has t
 
 ## The music
 
-["Vice Police"](https://opengameart.org/content/vice-police) by Tausdei, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The licence asks for a credit, a link and a note that it's been changed. They're on the homepage and at the end of the film to share, so leave them there.
+The film uses Liborio Conti’s “Memories”. The [cue sheet](soundtrack.md) lists all nine recordings. The cut runs the 72-second storyboard at 4/3 speed, including the camera and captions. Pier sinks at 28.8 seconds, the box gets wings at 32.4, the family walk starts at 43.2 and the title lands at 50.4.
 
-It runs at exactly 100 beats a minute, so a beat is 0.6 seconds and a bar is 2.4. Every scene starts on a bar. The bass stops at 57.6 seconds, where the last walk starts, and comes back at 67.2, where the title does.
+## Refresh the soundtrack
 
-## Make it again
-
-Download `tausdei_-_vice_police.mp3` from the link above, then:
+Run from the repository root with the original nine local MP3s. The script measures each passage, targets −16 LUFS before encoding and copies the video streams without rendering new frames. It writes to a staging directory so the cuts can be reviewed before replacing the current versions.
 
 ```sh
-ffmpeg -ss 0.05 -t 72 -i tausdei_-_vice_police.mp3 -af "volume=-4.3dB,alimiter=limit=0.8:level=0,afade=t=out:st=69.3:d=2.6:curve=qsin" -ar 48000 music.wav
+out=$(mktemp -d)
+node scripts/film/score.mjs "$HOME/Downloads" "$out"
+cp "$out"/videos/*.mp4 public/videos/versions/
+cp "$out"/audio/*.mp3 public/audio/versions/
+```
 
-npx astro dev --port 4391 &
-node scripts/film/shoot.mjs shot [chrome]                # under a minute
-node scripts/film/cut.mjs <ffmpeg> shot music.wav film   # a few minutes
+## Make the picture again
+
+Use the original 48 kHz stereo score or extract it from the current web cut. The share render needs an FFmpeg build with drawtext.
+
+```sh
+ffmpeg -i public/videos/versions/teaser-wide.mp4 -vn music.wav
+pnpm dev --port 4391
+node scripts/film/shoot.mjs shot
+node scripts/film/cut.mjs ffmpeg shot music.wav film
 ```
 
 Copy the three films to `public/videos/versions/`.

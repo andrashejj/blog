@@ -5,7 +5,6 @@ import { getAllPostMeta } from "../lib/content";
 import { site } from "../lib/site";
 import SixtyMinutes from "../versions/SixtyMinutes.astro";
 import WorkList from "../versions/WorkList.astro";
-import { music } from "../versions/captions";
 import {
   headline,
   how,
@@ -35,9 +34,6 @@ const trail = `trail ${h2}`;
   <SixtyMinutes slot='top' />
 
   <article class='text-[1.12rem] leading-[1.7] text-ink-soft'>
-    <p class='mb-10 text-right text-base'>
-      Music in the film: <a href={music.href}>“{music.title}”</a> by {music.by}, <a href={music.licence} rel='license'>CC BY 3.0</a>, shortened
-    </p>
     <header class='grid items-center gap-8 md:grid-cols-[auto_1fr] md:gap-12'>
       <img
         src='/images/posts/andras-square.jpg'

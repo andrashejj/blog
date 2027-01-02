@@ -79,6 +79,7 @@ export function createRide(synth: Synth, say: (text: string) => void) {
     over: -1,
     won: false,
   };
+  let lead = 88;
   let held = false;
   let long = false;
   let herLong = false;
@@ -334,7 +335,7 @@ export function createRide(synth: Synth, say: (text: string) => void) {
         say("The horse said no. Again, and jump a bit earlier.");
         return;
       }
-    if (me.x + 10 > from && me.x - 10 < to && me.up < o.h - 3) {
+    if (me.x + 10 > from && me.x - 10 < to && me.up < Math.max(1, o.h - 3)) {
       if (o.kind === "water") {
         if (me.x < from + 4 || me.x > to - 4) return;
         fail("SPLASH!", 0.5);
@@ -392,7 +393,7 @@ export function createRide(synth: Synth, say: (text: string) => void) {
             : ahead < -60
               ? 166
               : 152
-          : Math.max(0, Math.min(235, me.speed + (88 - ahead) * 2.5));
+          : Math.max(0, Math.min(235, me.speed + (lead - ahead) * 2.5));
     if (!her.up)
       her.speed += Math.max(-260 * dt, Math.min(260 * dt, goal - her.speed));
     her.x += her.speed * dt;
@@ -410,6 +411,7 @@ export function createRide(synth: Synth, say: (text: string) => void) {
   }
 
   function draw(ctx: Ctx, view: number) {
+    lead = Math.min(88, view * 0.41);
     const camera = Math.round(me.x - SEAT * (view / ROOM));
     const jolt = s.shake > 0 ? Math.round(Math.sin(s.t * 80) * 2) : 0;
     const t = Math.floor(s.t * 15) / 15;
@@ -699,10 +701,42 @@ export function createRide(synth: Synth, say: (text: string) => void) {
     const at = String(Math.floor(s.score)).padStart(5, "0");
     sign(ctx, "#1c0f5a", at, mid - 19, 9, 2);
     sign(ctx, "#ffffff", at, mid - 20, 8, 2);
+    // A warning before the fence comes into view on a narrow phone.
+    const next = COURSE.find((o, i) => !passed.has(i) && o.x > me.x);
+    if (next && !me.up && !s.balk && me.speed > 0) {
+      const eta = (next.x - me.x) / me.speed;
+      const takeoff = JUMP / (next.kind === "water" ? FLOAT : GRAVITY);
+      if (eta < takeoff + 0.85) {
+        const ready = eta < takeoff + 0.14;
+        const cue = ready
+          ? next.kind === "water"
+            ? "HOLD!"
+            : "JUMP!"
+          : next.kind.toUpperCase();
+        rect(ctx, "#1c0f5a", mid - 26, 40, 52, 16);
+        sign(
+          ctx,
+          ready ? "#ffd23f" : "#fff6e0",
+          cue,
+          mid - cue.length * 4,
+          42,
+          2,
+        );
+        rect(
+          ctx,
+          "#6fe3d0",
+          mid - 26,
+          54,
+          52 * Math.min(1, 1 - (eta - takeoff) / 0.85),
+          2,
+        );
+      }
+    }
     if (s.noteT <= 0 || !(Math.floor(s.noteT * 12) % 4)) return;
-    const x = mid - s.note.length * 4;
-    sign(ctx, "#1c0f5a", s.note, x + 1, 27, 2);
-    sign(ctx, "#ffd23f", s.note, x, 26, 2);
+    const scale = s.note.length * 8 + 4 > view ? 1 : 2;
+    const x = mid - s.note.length * 2 * scale;
+    sign(ctx, "#1c0f5a", s.note, x + 1, 27, scale);
+    sign(ctx, "#ffd23f", s.note, x, 26, scale);
   }
 
   return {

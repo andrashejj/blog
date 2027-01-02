@@ -13,15 +13,23 @@ const join = (right: string[]) => speaker.map((row, y) => `${row}.${right[y]}`);
 const icons = {
   sound: join([".....", "..#..", "#..#.", ".#.#.", "#..#.", "..#..", "....."]),
   mute: join([".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....."]),
-  // The ◄ ► buttons, and a phone being tipped.
-  pad: [
-    "..#...#..",
-    ".##...##.",
+  drag: [
+    "....#....",
+    "...##....",
+    "..#.#....",
+    "#########",
+    "....#.#..",
+    "....##...",
+    "....#....",
+  ],
+  expand: [
     "###...###",
+    "#.......#",
+    "#.......#",
+    ".........",
+    "#.......#",
+    "#.......#",
     "###...###",
-    "###...###",
-    ".##...##.",
-    "..#...#..",
   ],
   tilt: [
     "...###...",
@@ -59,15 +67,6 @@ const icons = {
     "##..##..#",
     "#...#...#",
   ],
-  map: [
-    "###.###.#",
-    "#.#.#.#.#",
-    "###.###.#",
-    ".........",
-    "###.###.#",
-    "#.#.#.#.#",
-    "###.###.#",
-  ],
   restart: [
     "#...#...#",
     "#..##..##",
@@ -96,8 +95,17 @@ const pixels = (rows: string[]) =>
         muted
         playsinline
         preload='none'
-        aria-label='A film about my life so far, one minute. As a boy in Budapest I pull a yellow cardboard box with a smile along on a string, and it comes with me everywhere. In Germany it gets wheels. I walk past the Alps in Switzerland with my parents, make friends, and study robotics at ETH, where the box gets a light. Back in Budapest I meet Dori and we dance. At the bank I push a sleeping dinosaur that will not move. I build a ship called Pier, it sinks, Mario pulls me out, and the box grows wings. It flies around the world, over people in America, Europe, India and APAC. Then you see me in six rooms, Motif, MCO, Wondr, Baubiber, Flipp and Sunset Duckies, until my son shouts that there are waves. We run down the beach in Mauritius. At the end Dori, our three children and I walk along the sea until the stars come out, with the box flying ahead'
+        aria-label='A film about my life so far, 54 seconds. As a boy in Budapest I pull a yellow cardboard box with a smile along on a string, and it comes with me everywhere. In Germany it gets wheels. I walk past the Alps in Switzerland with my parents, make friends, and study robotics at ETH, where the box gets a light. Back in Budapest I meet Dori and we dance. At the bank I push a sleeping dinosaur that will not move. I build a ship called Pier, it sinks, Mario pulls me out, and the box grows wings. It flies around the world, over people in America, Europe, India and APAC. Then you see me in six rooms, Motif, MCO, Wondr, Baubiber, Flipp and Sunset Duckies, until my son shouts that there are waves. We run down the beach in Mauritius. At the end Dori, our three children and I walk along the sea until the stars come out, with the box flying ahead'
       ></video>
+      <div class='film-title' aria-hidden='true'>Andras Hejj</div>
+      <div class='journey' aria-hidden='true'>
+        <span>Budapest</span><span>Tamarin</span>
+        <svg data-box viewBox='0 0 16 16' shape-rendering='crispEdges'>
+          <path fill='#1a0d14' d='M0 0H16V16H0Z'/>
+          <path fill='#ffd23f' d='M1 1H15V15H1Z'/>
+          <path fill='#1a0d14' d='M4 5H6V8H4Z M10 5H12V8H10Z M4 10H5V11H11V10H12V11H11V12H5V11H4Z'/>
+        </svg>
+      </div>
       <div class='captions' data-captions>
         {
           captions.map(({ from, to, lines }) => (
@@ -148,45 +156,20 @@ const pixels = (rows: string[]) =>
           ← → to run, ↑ to jump, space to act.
         </p>
       </div>
-      <p class='bar chips'>
-        <button type='button' data-sound>
-          <svg class='on' viewBox={`0 0 ${icons.sound[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.sound)} /></svg>
-          <svg class='off' viewBox={`0 0 ${icons.mute[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.mute)} /></svg>
-          <span>Mute</span>
-        </button>
-        <button type='button' data-chapters>
-          <svg viewBox={`0 0 ${icons.map[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.map)} /></svg>
-          <span>Chapters</span>
-        </button>
-        <button type='button' data-steer hidden>
-          <svg class='on' viewBox={`0 0 ${icons.tilt[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.tilt)} /></svg>
-          <svg class='off' viewBox={`0 0 ${icons.pad[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.pad)} /></svg>
-          <span>Buttons</span>
-        </button>
-        <button type='button' data-wave hidden>
-          <svg class='on' viewBox={`0 0 ${icons.hand[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.hand)} /></svg>
-          <svg class='off' viewBox={`0 0 ${icons.keys[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.keys)} /></svg>
-          <span>Camera</span>
-        </button>
-        <a href='#about'>
-          <svg viewBox={`0 0 ${icons.skip[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.skip)} /></svg>
-          <span>Skip</span>
-        </a>
-      </p>
+      <button type='button' class='end-wave' data-end-wave hidden>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 0h1v12H1zM3 1h8v6H3z"/><path fill="#100932" d="M3 1h2v2H3zm4 0h2v2H7zM5 3h2v2H5zm4 0h2v2H9zM3 5h2v2H3zm4 0h2v2H7z"/></svg>
+        Finish
+      </button>
+      <button type='button' class='pause' data-pause data-chapters aria-label='Pause and choose a chapter'>
+        <svg viewBox="0 0 7 8" aria-hidden="true"><path fill="currentColor" d="M0 0h2v8H0zM5 0h2v8H5z" /></svg>
+      </button>
     </div>
-    <div class='pad' data-pad>
-      <button type='button' data-key='left' aria-label='Run left'>◄</button>
-      <button type='button' data-key='right' aria-label='Run right'>►</button>
-      <button type='button' data-key='act' aria-label='Use'>Use</button>
-      <button type='button' data-key='up' aria-label='Jump or climb'>▲</button>
-    </div>
-
     <div class='offer intro' data-intro hidden role='dialog' aria-labelledby='intro-h'>
       <div>
-        <h2 id='intro-h'>This is who I am, in {ROOMS.length} chapters</h2>
+        <h2 id='intro-h'>From Budapest to the break</h2>
         <p class='run'>
-          You play me, starting as a kid in Budapest. Each chapter has its own
-          way through, up, down and back again. The yellow arrow points to it.
+          My son spotted a wave. Get me to the beach. Follow the
+          arrows through {ROOMS.length} chapters. Catch the yellow box on the way.
         </p>
         <dl>
           <div><dt data-how='run'>← →</dt><dd>Run</dd></div>
@@ -194,14 +177,11 @@ const pixels = (rows: string[]) =>
           <div><dt data-how='act'>Space</dt><dd>Say hello, use things, strike</dd></div>
         </dl>
         <p class='run'>
-          It starts easy and gets harder. When somebody swings at you, strike
-          back at that moment to parry. Lose three hearts and only that chapter
-          restarts. And look around: most things do something when you use
-          them, {SECRETS.length} secrets are hidden on the way, and there's a
-          treasure in every chapter.
+          Strike as a punch lands to parry. Three lost hearts restart the chapter.
         </p>
         <p class='menu'>
           <button type='button' data-start>Start</button>
+          <button type='button' class='plain' data-surf>Go surfing</button>
           <button type='button' class='plain' data-chapters>Choose a chapter</button>
           <button type='button' class='plain' data-start-hands hidden>Play with your hands</button>
         </p>
@@ -214,6 +194,34 @@ const pixels = (rows: string[]) =>
 
     <div class='offer picker' data-picker hidden role='dialog' aria-labelledby='picker-h'>
       <div>
+        <p class='menu'>
+          <button type='button' data-picker-close>Back</button>
+        </p>
+      <p class='bar chips'>
+        <button type='button' data-sound>
+          <svg class='on' viewBox={`0 0 ${icons.sound[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.sound)} /></svg>
+          <svg class='off' viewBox={`0 0 ${icons.mute[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.mute)} /></svg>
+          <span>Mute</span>
+        </button>
+        <button type='button' data-steer hidden>
+          <svg class='on' viewBox={`0 0 ${icons.tilt[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.tilt)} /></svg>
+          <svg class='off' viewBox={`0 0 ${icons.drag[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.drag)} /></svg>
+          <span>Tilt</span>
+        </button>
+        <button type='button' data-wave hidden>
+          <svg class='on' viewBox={`0 0 ${icons.hand[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.hand)} /></svg>
+          <svg class='off' viewBox={`0 0 ${icons.keys[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.keys)} /></svg>
+          <span>Camera</span>
+        </button>
+        <button type='button' data-expand hidden>
+          <svg viewBox='0 0 9 7' shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.expand)} /></svg>
+          <span>Full screen</span>
+        </button>
+        <a href='#about' data-leave>
+          <svg viewBox={`0 0 ${icons.skip[0].length} 7`} shape-rendering='crispEdges' aria-hidden='true'><path d={pixels(icons.skip)} /></svg>
+          <span>Leave game</span>
+        </a>
+      </p>
         <h2 id='picker-h' tabindex='-1'>Chapters</h2>
         <p class='run' data-hoard></p>
         <ol>
@@ -241,9 +249,7 @@ const pixels = (rows: string[]) =>
         </ol>
         <p class='fine'>
           Only a run from chapter 1 counts for the high scores.
-        </p>
-        <p class='menu'>
-          <button type='button' data-picker-close>Back</button>
+          <br />Music by Liborio Conti.
         </p>
       </div>
     </div>
@@ -306,6 +312,8 @@ const pixels = (rows: string[]) =>
         </ul>
         <p class='after'>
           <button type='button' data-again>Play again</button>
+          <button type='button' data-surf>Surf again</button>
+          <a href='#about' data-leave>About me</a>
         </p>
       </div>
     </div>
@@ -492,8 +500,49 @@ const pixels = (rows: string[]) =>
     background: #ffd23f;
   }
   /* On a phone held upright: the whole width of the film, captions below. */
-  .narrow {
-    --film: 22%;
+  .film-title, .journey { display: none; }
+  .narrow:not(.playing) .screen { width: 100%; height: 100dvh; }
+  .narrow:not(.playing) .panel { display: none; }
+  .narrow:not(.playing) .title {
+    padding-block: 9dvh max(8dvh, env(safe-area-inset-bottom));
+  }
+  .narrow:not(.playing) .menu {
+    gap: 0.6rem;
+  }
+  .narrow.teasing .film-title {
+    display: block;
+    position: absolute;
+    top: 14%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font: 400 min(18vw, 9.5dvh) / 1 "Jacquard 24", serif;
+    color: #ffd23f;
+    text-shadow: 0.035em 0.035em #dc5313, 0.065em 0.065em #461346;
+  }
+  .narrow.teasing:not(.waiting) .screen {
+    background:
+      radial-gradient(1px 1px at 32% 17%, #ffd78b 95%, transparent) 0 0 / 107px 157px,
+      radial-gradient(1px 1px at 60% 83%, #fff8 95%, transparent) 0 0 / 83px 112px,
+      linear-gradient(#1b1245, #08051c 28%, #08051c 64%, #25114a);
+  }
+  .narrow.teasing:not(.waiting) .journey {
+    position: absolute;
+    display: flex;
+    justify-content: space-between;
+    inset: auto 9% 19%;
+    padding-top: 1.1em;
+    border-top: 3px dashed #9885c1;
+    color: #d6cbf7;
+    font-size: min(5.2vw, 3dvh);
+    line-height: 1;
+  }
+  .journey svg {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    width: 1.45em;
+    transform: translate(-50%, -50%);
   }
   .narrow.teasing canvas {
     visibility: hidden;
@@ -502,6 +551,7 @@ const pixels = (rows: string[]) =>
     inset: var(--film) 0 auto;
     height: auto;
     aspect-ratio: 48 / 25;
+    clip-path: inset(8% 0);
   }
   .narrow .captions p {
     inset: calc(var(--film) + 51cqw) 0 auto;
@@ -684,21 +734,6 @@ const pixels = (rows: string[]) =>
   .wall {
     justify-content: center;
   }
-  .wall .bar {
-    position: absolute;
-    top: calc(var(--top) + 0.6rem);
-    right: calc(var(--side) + 0.7rem);
-    z-index: 2;
-    display: flex;
-    gap: 0.4rem;
-    margin: 0;
-    font-size: 1.2rem;
-  }
-  .wall .bar :is(a, button) {
-    min-height: 2.2rem;
-    padding: 0 0.6em;
-  }
-
   /* What the camera sees, in the game's own pixels. */
   .mirror {
     position: absolute;
@@ -867,7 +902,6 @@ const pixels = (rows: string[]) =>
   .say :global(a) {
     color: #ffd23f;
   }
-  .game:not(.playing) .bar,
   .teasing .say {
     visibility: hidden;
   }
@@ -893,10 +927,6 @@ const pixels = (rows: string[]) =>
       padding: 0 0.4em;
     }
   }
-  .pad {
-    display: none;
-  }
-
   .offer {
     position: absolute;
     inset: 0;
@@ -1083,57 +1113,137 @@ const pixels = (rows: string[]) =>
       width: 8rem;
     }
   }
-  .playing.tilting .screen {
+  .game.playing {
+    height: 100dvh;
+    min-height: 0;
+    justify-content: center;
+    background: #100932;
+  }
+  .playing .screen, .playing .story {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
-  @media (pointer: coarse) {
-    .playing .pad {
-      display: grid;
-      grid-template-columns: 1fr 1fr 0.4fr 1fr 1fr;
-      gap: 0.5rem;
-      width: 100%;
-      padding: 0.4rem 0.8rem 1rem;
-    }
-    .pad button {
-      height: 4rem;
-      border-radius: 6px;
-      background: #4b4088;
-      color: #ffd23f;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .pad button:nth-child(3) {
-      grid-column: 4;
-    }
-    .pad button:active {
-      background: #ffd23f;
-      color: #1a0d14;
-    }
+  .playing .screen, .playing canvas[data-canvas] {
+    display: block;
+    flex: none;
+    width: 100%;
   }
-  /* A phone held upright: the picture in the middle, and the buttons at the
-     bottom, where the thumbs are. */
-  .narrow.playing :is(.screen, .pad) {
-    margin-top: auto;
+  .pause {
+    position: absolute;
+    z-index: 2;
+    inset: max(5px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) auto auto;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: #100932bc;
+    color: #fff6d6;
   }
-  .narrow.tilting.playing .panel {
-    margin-bottom: auto;
+  .end-wave:not([hidden]) {
+    position: absolute;
+    z-index: 2;
+    top: max(5px, env(safe-area-inset-top));
+    right: calc(max(8px, env(safe-area-inset-right)) + 48px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 11px;
+    background: #100932ed;
+    color: #ffd23f;
+    font: 400 21px/1 var(--font-display);
+  }
+  .end-wave svg { width: 15px; }
+  .end-wave:hover { color: #fff6d6; }
+  .narrow.playing:has(.end-wave:not([hidden])) .place {
+    max-width: calc(100% - 170px);
+    font-size: min(5vw, 21px);
+  }
+  .pause svg { height: 16px; }
+  .pause:hover { color: #ffd23f; }
+  .game:not(.playing) .pause,
+  .game:has([data-offer]:not([hidden])) .pause,
+  .game:not(.playing) .picker .bar { display: none; }
+  .picker .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0.8rem auto 1.6rem;
+  }
+  .picker .menu { margin: 0 0 1rem; }
+  .picker .menu button { min-height: 44px; }
+  /* Pause is deliberate. Let the next tap mute or change chapters immediately. */
+  .game .offer.picker { align-items: flex-start; animation: none; }
+  .narrow.playing .story .place {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    left: 16px;
+    max-width: calc(100% - 78px);
+    text-align: left;
+    line-height: 1;
+    color: #ffd23f;
+    font-size: clamp(1.2rem, 5.7vw, 1.6rem);
+  }
+  .narrow.playing .story .say {
+    position: absolute;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 16px);
   }
   .narrow.playing .panel {
-    padding-top: 0.9rem;
+    display: contents;
   }
-  .narrow .card {
-    font-size: 1.8rem;
+  .narrow.playing .story {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0 10px;
+    text-align: center;
+    pointer-events: none;
   }
-  .narrow .pad button {
-    height: 5.5rem;
+  .story :global(a) { pointer-events: auto; }
+  .narrow.playing .story p {
+    margin: auto;
+    width: fit-content;
+    padding-inline: 5px;
+    background: #100932ed;
+    font-size: clamp(1.1rem, 5.3vw, 1.5rem);
+    min-height: 0;
   }
-  /* A phone held sideways: the film and the title fill the screen, and while
-     playing the buttons and links sit either side of the picture. */
-  .short .screen > canvas {
+  .narrow.ending .story { display: none; }
+  .narrow .card { font-size: 1.8rem; }
+  .game:not(.narrow).playing .story.read .place { display: none; }
+  .playing .story.read .say:empty { display: none; }
+  .game .offer { align-items: safe center; justify-content: safe center; }
+  .playing .after { display: flex; flex-wrap: wrap; gap: 1em; }
+  .playing .after a { text-decoration: underline; }
+  .game:not(.narrow).playing .story .say { pointer-events: none; }
+  .game:not(.narrow).playing.below .story { max-width: min(52vw, 58rem); }
+  .short.playing .story .place { display: none; }
+  .short.playing .story .say { font-size: 1.08rem; }
+  .narrow .reel button { padding-inline: 0.4em; font-size: 1.1rem; }
+  .narrow.teasing .reel { bottom: max(6%, env(safe-area-inset-bottom)); }
+  .narrow.teasing { --film: calc(41% - 26vw); }
+  @media (max-aspect-ratio: 4/5) and (min-aspect-ratio: 65/100) {
+    .narrow.teasing .film-title { top: 6%; }
+    .narrow.teasing:not(.waiting) .journey { display: none; }
+  }
+  .narrow.teasing:not(.waiting) video { object-fit: contain; }
+  .narrow .intro .menu { gap: 0.6rem; }
+  .narrow .intro .menu button { min-height: 44px; }
+  .narrow .intro dl div { grid-template-columns: 6rem 1fr; }
+  .narrow .intro h2 { font-size: clamp(2.5rem,11vw,4rem); }
+  .game:not(.narrow).surfing .story .place { display: none; }
+  .game:not(.narrow).surfing .story .say { font-size: clamp(1.05rem,2vw,2rem); }
+  .game.surfing .card { display:none; }
+  .game:not(.narrow).surfing .story { top: calc(var(--top) + var(--high) * 0.94); }
+  .narrow.playing .story.read .say { color: #cfc6ff; }
+  .game:not(.narrow).playing .pause.covering { right: auto; left: max(8px, env(safe-area-inset-left)); }
+  .short:not(.playing) .screen > canvas {
     display: block;
     object-fit: cover;
   }
@@ -1184,43 +1294,6 @@ const pixels = (rows: string[]) =>
     background: #1c0f5a;
     line-height: 1.3;
   }
-  .short .bar {
-    position: absolute;
-    top: 0;
-    right: 0;
-    flex-direction: column;
-    gap: 6px;
-    align-items: stretch;
-    margin: 0;
-    width: var(--side);
-    padding: 6px 4px;
-    font-size: 1.1rem;
-  }
-  .short .bar :is(a, button) {
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    padding: 0;
-  }
-  .short .bar [hidden] {
-    display: none;
-  }
-  .short.playing .pad {
-    position: absolute;
-    inset: auto 0 2.2rem;
-    display: flex;
-    gap: 6px;
-    padding: 0 6px;
-    pointer-events: none;
-  }
-  .short .pad button {
-    width: 50px;
-    height: 6rem;
-    pointer-events: auto;
-  }
-  .short .pad button:nth-child(3) {
-    margin-left: auto;
-  }
   .short .offer {
     flex-direction: row;
     align-items: safe center;
@@ -1259,9 +1332,6 @@ const pixels = (rows: string[]) =>
   .short .classes a {
     font-size: 1.4rem;
   }
-  .game.playing.tilting .pad {
-    display: none;
-  }
   @media (prefers-reduced-motion: reduce) {
     .card.show {
       animation-timing-function: step-end;
@@ -1276,12 +1346,13 @@ const pixels = (rows: string[]) =>
   import { type Key, type Result, type Stop, createGame } from "./game/game";
   import { canSeeHands, createHands } from "./game/hands";
   import { createScoreboard } from "./game/scoreboard";
+  import { gestures } from "./game/gestures";
   import { canTilt, createTilt } from "./game/tilt";
   import { SECRETS } from "./game/secrets";
   import { TREASURES } from "./game/treasures";
-  import { Synth, cellar } from "./synth";
+  import { Synth } from "./synth";
 
-  const $ = <T extends HTMLElement>(sel: string) =>
+  const $ = <T extends Element = HTMLElement>(sel: string) =>
     document.querySelector<T>(sel) as T;
   const box = $("[data-game]");
   const canvas = $<HTMLCanvasElement>("[data-canvas]");
@@ -1290,18 +1361,17 @@ const pixels = (rows: string[]) =>
   const card = $("[data-card]");
   const offer = $("[data-offer]");
   const intro = $("[data-intro]");
-  const synth = new Synth(cellar);
+  const synth = new Synth();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const coarse = matchMedia("(pointer: coarse)").matches;
-  /** On a phone: moving it, or the buttons for anyone who'd rather not. */
-  let tilting = coarse && canTilt();
+  let tilting = false;
   /** On a computer with a camera: one hand in the air. */
   let waving = false;
   const how = () =>
-    tilting
+    !coarse ? "← → to run, ↑ to jump, space to act." : tilting
       ? "Tilt to run, bump the phone up to jump, tap to act."
-      : "◄ ► to run, ▲ to jump, Use to act.";
+      : "Drag to run, swipe up to jump, tap to act.";
   if (coarse) text.textContent = how();
 
   /** What pressing it does next, in a word and an icon. */
@@ -1319,14 +1389,20 @@ const pixels = (rows: string[]) =>
     canvas,
     synth,
     button: () =>
-      waving ? "PUNCH" : !coarse ? "SPACE" : tilting ? "TAP" : "USE",
+      waving ? "PUNCH" : !coarse ? "SPACE" : "TAP",
     say(line, link) {
       // In the picture it makes room again once you've had time to read it.
       const story = $("[data-story]");
       story.classList.remove("read");
       clearTimeout(reading);
       reading = setTimeout(
-        () => story.classList.add("read"),
+        () => {
+          const { phase, surf } = game.state;
+          if (phase === "surf" && surf.waiting) return;
+          story.classList.add("read");
+          if (box.classList.contains("narrow"))
+            text.textContent = phase === "run" ? how() : "";
+        },
         link ? 12000 : 3500 + line.length * 60,
       );
       text.textContent = waving
@@ -1337,17 +1413,14 @@ const pixels = (rows: string[]) =>
             .replace("Hold up", "Keep both hands up")
         : !coarse
           ? line
-        : tilting
-          ? line
-              .replace("Space to switch", "Tap the other one to switch")
-              .replace("Space to", "Tap to")
-              .replace("Press up", "Tap the picture")
-              .replace("Hold up", "Hold the picture")
-              .replace("Left to", "Tilt left to")
           : line
-              .replace("Space to", "Tap Use to")
-              .replace("Press up", "Press ▲")
-              .replace("Hold up", "Hold ▲");
+            .replace("Tap or press up", "Tap")
+            .replace("Space to high-five.", game.state.phase === "surf" ? "Tap FIVE!" : "Tap the raised hand!")
+            .replaceAll("Space to", "Tap to")
+            .replace("Press up", "Swipe up")
+            .replace("Hold up", "Swipe up and hold")
+            .replace("Left to", tilting ? "Tilt left to" : "Drag left to")
+            .replace("Right to", tilting ? "Tilt right to" : "Drag right to");
       if (!link) return;
       const a = document.createElement("a");
       a.href = link.href;
@@ -1359,6 +1432,8 @@ const pixels = (rows: string[]) =>
     onRoom(title, place, chapter) {
       $("[data-place]").textContent = place;
       $("[data-place]").dataset.chapter = chapter ? `Chapter ${chapter}: ` : "";
+      box.classList.toggle("surfing", !chapter);
+      $("[data-end-wave]").hidden = game.state.phase !== "surf";
       card.textContent = title;
       card.classList.remove("show");
       void card.offsetWidth;
@@ -1373,14 +1448,24 @@ const pixels = (rows: string[]) =>
     // Starting halfway isn't quick, it's short.
     const bonus = jumped ? 0 : result.bonus;
     const n = (count: number) => count.toLocaleString("en");
+    controls.reset();
+    synth.stop();
     waveBy(false);
-    void scoreboard.open(points + surf + bonus, !jumped);
+    if (tilting) steerBy(false);
+    const rankedSurf = Math.floor(game.state.surf.best);
+    void scoreboard.open(points + rankedSurf + bonus, !jumped);
     const finds = `So far you've found ${secrets} of ${of} secrets and ${treasures} of ${TREASURES.length} treasures. Play again and everything moves faster.`;
+    const ride = game.state.surf;
+    const tricks = ["cutback", "barrel", "air"].filter((_,i) => ride.completed & (1<<i));
+    const parties = ride.highFives ? ` ${ride.highFives} party wave${ride.highFives===1 ? "" : "s"} with the Sunset Duckies!` : "";
+    const waveResult = tricks.length === 3 ? "All three tricks!" :
+      tricks.length ? "Landed on cue — " + tricks.join(" and ") + "." : "Try a cutback first. Turn left, then right.";
     $("[data-run]").textContent =
       (jumped
         ? `That's ${n(points)} points on the way and ${n(surf)} on the wave.`
         : `You got me from Budapest to the wave in ${Math.round(seconds)} seconds. That's ${n(points)} points on the way, ${n(surf)} on the wave and ${n(bonus)} for being quick.`) +
-      ` ${finds} The next chapter could be with you: pick a role and it opens an email.`;
+      (surf > rankedSurf ? ` Your best 48-second set counts toward the score (${n(rankedSurf)} points).` : "") +
+      ` ${waveResult}${parties} ${finds}`;
     offer.hidden = false;
     text.textContent = "";
     $("#scores-h").focus({ preventScroll: true });
@@ -1394,63 +1479,36 @@ const pixels = (rows: string[]) =>
     const { y, phase } = game.state;
     box.classList.toggle("below", phase === "run" && y > 132);
     box.classList.toggle("ending", phase === "finale");
+    $("[data-pause]").classList.toggle("covering",
+      phase === "run" && y < 99 && game.playerFraction > 0.55);
   }, 150);
 
-  /** How far the picture may be stretched, and how much sky can go. */
-  const STRETCH = 0.08;
-  const SKY = 8;
-  // As wide as the window allows, and a closer camera on narrow screens.
+  // Follow the player on small screens. Preserve all three floors, the HUD
+  // and a little headroom for the controls on a phone held upright.
   function fit() {
-    // Not innerWidth: a phone overstates that while the page is loading.
-    const { clientWidth: wide, clientHeight: high } = document.documentElement;
-    const short = coarse && wide > high && high < 560;
+    const wide = box.clientWidth;
+    const playing = box.classList.contains("playing");
+    const high = playing ? box.clientHeight : window.innerHeight;
+    const short = high < 560 && wide > high;
     const portrait = wide < high * 0.8;
-    // Upright, the title fills the screen, and the game shows whole rooms.
-    const whole = portrait && box.classList.contains("playing");
-    const closest = portrait && !whole ? 170 : 384;
-    const rows = whole ? 204 : 200;
-    const pad = coarse && !tilting;
-    // What the text and the buttons need. Upright that's below the picture.
-    // Otherwise the text is in it, and a phone has its buttons at the sides.
-    const below = portrait ? (pad ? 240 : 155) : short ? 6 : pad ? 100 : 0;
-    const sides = short ? (pad ? 232 : 136) : 0;
-    const scale = whole
-      ? wide / closest
-      : Math.max(
-          1,
-          Math.min((wide - sides) / closest, (high - below) / 200),
-        );
-    const view = portrait && !whole
-      ? Math.min(384, Math.ceil(wide / scale))
-      : closest;
-    const full = short && !box.classList.contains("playing");
-    // On a computer it goes from edge to edge. The last bit of difference
-    // between the window and the picture is a little stretch, and some sky.
-    const wall = !portrait && !short;
-    const room = high - below;
-    const across = wall
-      ? Math.min(wide / 384, room / (200 - SKY) / (1 - STRETCH))
-      : scale;
-    const down = wall
-      ? Math.max(
-          Math.min(across * (1 + STRETCH), room / 200),
-          Math.min(across, room / (200 - SKY)),
-        )
-      : scale;
     box.classList.toggle("short", short);
     box.classList.toggle("narrow", portrait);
-    box.classList.toggle("wall", wall);
-    canvas.style.width = full ? `${wide}px` : `${view * across}px`;
-    canvas.style.height = full ? `${high}px` : `${rows * down}px`;
-    canvas.style.marginTop = wall ? `${Math.min(0, room - rows * down)}px` : "";
-    box.style.setProperty("--width", `${view * across}px`);
-    box.style.setProperty("--side", `${(wide - view * across) / 2}px`);
-    const screen = $("[data-screen]");
-    box.style.setProperty("--top", `${screen.offsetTop}px`);
-    box.style.setProperty("--high", `${screen.offsetHeight}px`);
-    game.resize(view, whole && coarse);
+    box.classList.toggle("wall", !portrait && !short);
+    const space = playing && portrait ? Math.min(132, high * 0.19) : 0;
+    const view = playing || portrait
+      ? Math.min(384, Math.max(playing ? 112 : 100, Math.round(wide * 200 / (high - space))))
+      : 384;
+    const height = playing ? high - space :
+      short || portrait ? high : Math.min(high, wide * 200 / view);
+    canvas.style.width = wide + "px";
+    canvas.style.height = height + "px";
+    box.style.setProperty("--width", wide + "px");
+    box.style.setProperty("--high", height + "px");
+    box.style.setProperty("--top", (high - height) / 2 + "px");
+    game.resize(view);
   }
   fit();
+  new ResizeObserver(fit).observe(box);
   addEventListener("resize", () => {
     fit();
     refilm();
@@ -1481,9 +1539,12 @@ const pixels = (rows: string[]) =>
     idleCheck();
   }
   const lines = $("[data-captions]").querySelectorAll<HTMLElement>("p");
+  const journey = $<SVGSVGElement>("[data-box]");
   const watch = () => {
     if (!teasing()) return;
     const now = teaser.currentTime;
+    if (box.classList.contains("narrow"))
+      journey.style.left = `${Math.min(100, 100 * now / TITLE)}%`;
     for (const line of lines)
       line.hidden =
         now < Number(line.dataset.from) || now >= Number(line.dataset.to);
@@ -1622,14 +1683,14 @@ const pixels = (rows: string[]) =>
   let onScreen = true;
   const steer = $<HTMLButtonElement>("[data-steer]");
   const tilt = createTilt((key, down) => {
-    if (game.playing && onScreen) game.press(key, down);
+    if (game.playing && onScreen && !picking) game.press(key, down);
     else if (!down) game.press(key, false);
   });
   function steerBy(moving: boolean) {
     tilting = moving;
     if (!moving) tilt.stop();
-    box.classList.toggle("tilting", moving);
-    label(steer, moving, "Buttons", "Tilt");
+    controls.reset();
+    label(steer, moving, "Drag", "Tilt");
     steer.hidden = !coarse || !canTilt();
     fit();
   }
@@ -1687,6 +1748,7 @@ const pixels = (rows: string[]) =>
   }
   async function startHands() {
     drilling = true;
+    controls.reset();
     game.pause();
     intro.hidden = true;
     waveBy(true);
@@ -1700,6 +1762,7 @@ const pixels = (rows: string[]) =>
     for (const el of ["wave", "start-hands", "hands-note"])
       $(`[data-${el}]`).hidden = false;
   wave.addEventListener("click", () => {
+    if (picking) unpick();
     if (waving) waveBy(false);
     else void startHands();
     wave.blur();
@@ -1720,6 +1783,7 @@ const pixels = (rows: string[]) =>
     text.textContent = how();
   }
   steer.addEventListener("click", () => {
+    if (picking) unpick();
     if (tilting) steerBy(false);
     else void startTilt();
     text.textContent = how();
@@ -1730,68 +1794,70 @@ const pixels = (rows: string[]) =>
     synth.jingle([62, 66, 69], 0.07);
     open(href, "_blank", "noopener");
   }
-  /** What a click on the picture would open. On a phone only while standing
-   *  still, since a tap on the run is a jump. */
-  function target({ clientX, clientY }: MouseEvent) {
-    if (coarse && tilting && (tilt.way || game.state.near === "meet")) return;
+  const within = ({ clientX, clientY }: Pick<PointerEvent, "clientX" | "clientY">) => {
     const at = canvas.getBoundingClientRect();
-    return (
-      game.linkAt(
-        (clientX - at.left) / at.width,
-        (clientY - at.top) / at.height,
-      )
-    );
-  }
-  const within = ({ clientX, clientY }: MouseEvent) => {
-    const at = canvas.getBoundingClientRect();
-    return [
-      (clientX - at.left) / at.width,
-      (clientY - at.top) / at.height,
-    ] as const;
+    return [(clientX - at.left) / at.width, (clientY - at.top) / at.height] as const;
   };
-  let jumped = false;
-  $("[data-screen]").addEventListener("click", (event) => {
-    const href = jumped ? undefined : target(event);
-    if (href) visit(href);
-  });
-  if (!coarse)
-    $("[data-screen]").addEventListener("pointermove", (event) => {
-      canvas.style.cursor =
-        game.touches(...within(event)) || target(event) ? "pointer" : "";
-    });
-
-  // A tap on the picture does whatever makes sense there.
-  let held: Key | undefined;
-  // Upright the picture is small, so the space around it counts as well.
-  box.addEventListener("pointerdown", (event) => {
-    const on = event.target as HTMLElement;
-    if (on.closest("a, button, .offer, .pad")) return;
-    if (!on.closest("[data-screen]") && !box.classList.contains("narrow")) return;
-    jumped = false;
-    // People come first: touch somebody and he goes over to say hello.
-    if (game.playing && game.touch(...within(event))) {
-      event.preventDefault();
-      jumped = true;
-      return;
-    }
-    if (!tilting || !game.playing || !coarse) return;
-    event.preventDefault();
-    if (target(event)) return;
+  const controls = gestures((key, down) => {
+    if (!tilting || key === "up") game.press(key, down);
+  }, (point) => {
+    const coords = within(point);
+    if (game.touch(...coords)) return;
     const { near, phase } = game.state;
+    const href = game.linkAt(...coords);
+    if (href && !tilt.way && near !== "meet") return visit(href);
     const useful = near === "potion" || near === "foe" || near === "meet";
-    held = phase === "run" && useful ? "act" : "up";
-    jumped = true;
-    game.press(held, true);
+    const key = phase === "run" && useful ? "act" : "up";
+    game.press(key, true);
+    game.press(key, false);
   });
-  for (const type of ["pointerup", "pointercancel"]) {
-    addEventListener(type, () => {
-      if (held) game.press(held, false);
-      held = undefined;
+  const screen = $("[data-screen]");
+  screen.addEventListener("pointerdown", (event) => {
+    if (!game.playing || picking || drilling || event.button !== 0 ||
+        (event.target as Element).closest("a, button")) return;
+    event.preventDefault();
+    screen.setPointerCapture(event.pointerId);
+    controls.start(event);
+  });
+  screen.addEventListener("pointermove", (event) => {
+    if (screen.hasPointerCapture(event.pointerId)) controls.move(event);
+    else if (!coarse && game.playing)
+      canvas.style.cursor = game.touches(...within(event)) || game.linkAt(...within(event)) ? "pointer" : "";
+  });
+  screen.addEventListener("pointerup", (event) => controls.end(event));
+  for (const type of ["pointercancel", "lostpointercapture"] as const)
+    screen.addEventListener(type, (event) => controls.end(event, true));
+  screen.addEventListener("contextmenu", (event) => {
+    if (game.playing) event.preventDefault();
+  });
+  addEventListener("blur", () => {
+    controls.reset();
+    game.releaseKeys();
+  });
+  const expand = $<HTMLButtonElement>("[data-expand]");
+  expand.hidden = !document.fullscreenEnabled;
+  expand.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement === box) await document.exitFullscreen();
+      else await box.requestFullscreen();
+    } catch { expand.hidden = true; }
+    expand.blur();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    label(expand, document.fullscreenElement === box, "Exit full screen", "Full screen");
+    fit();
+  });
+  for (const link of box.querySelectorAll("[data-leave]"))
+    link.addEventListener("click", () => {
+      if (tilting) steerBy(false);
+      if (document.fullscreenElement === box)
+        void document.exitFullscreen().then(() => $("#about").scrollIntoView());
     });
-  }
 
   function play(from?: Stop) {
-    if (tilting) void startTilt();
+    controls.reset();
+    game.releaseKeys();
+    steer.hidden = !coarse || !canTilt();
     release();
     box.classList.remove("revealed");
     offer.hidden = true;
@@ -1813,11 +1879,12 @@ const pixels = (rows: string[]) =>
   /** The goal and the controls, before the first run. */
   function explain() {
     release();
+    box.scrollIntoView({ block: "start" });
     const [run, jump, act] = !coarse
       ? ["← →", "↑", "Space"]
       : tilting
         ? ["Tilt", "Bump up", "Tap"]
-        : ["◄ ►", "▲", "Use"];
+        : ["Drag", "Swipe up", "Tap"];
     for (const [key, name] of Object.entries({ run, jump, act }))
       $(`[data-how=${key}]`).textContent = name;
     intro.hidden = false;
@@ -1826,6 +1893,15 @@ const pixels = (rows: string[]) =>
   $("[data-play]").addEventListener("click", explain);
   $("[data-start]").addEventListener("click", () => play());
   $("[data-again]").addEventListener("click", () => play());
+
+  $("[data-end-wave]").addEventListener("click", () => {
+    if (picking || drilling) return;
+    controls.reset();
+    game.finishWave();
+    $("[data-end-wave]").hidden = true;
+  });
+  for (const button of box.querySelectorAll("[data-surf]"))
+    button.addEventListener("click", () => play("surf"));
 
   // Every chapter has a button, and a link: /?chapter=mco
   const picker = $("[data-picker]");
@@ -1841,20 +1917,22 @@ const pixels = (rows: string[]) =>
     opener = from;
     picking = true;
     if (drilling || waving) waveBy(false);
+    controls.reset();
     game.pause();
     synth.stop();
     const { treasures, secrets, at, phase } = game.state;
     for (const gem of picker.querySelectorAll<HTMLElement>("[data-gem]"))
-      gem.hidden = !treasures.includes(gem.dataset.gem as Stop & string);
+      gem.hidden = !treasures.some((id) => id === gem.dataset.gem);
     const here = !game.playing ? "" : phase === "surf" ? "surf" : at;
     for (const stop of picker.querySelectorAll<HTMLElement>("[data-stop]"))
       if (stop.dataset.stop === here) stop.setAttribute("aria-current", "step");
       else stop.removeAttribute("aria-current");
+    $("[data-picker-close]").textContent = game.playing ? "Resume" : "Back";
     $("[data-hoard]").textContent =
       `${treasures.length} of ${TREASURES.length} treasures and ${secrets.length} of ${SECRETS.length} secrets found.`;
     picker.hidden = false;
     picker.scrollTop = 0;
-    $("#picker-h").focus({ preventScroll: true });
+    $("[data-picker-close]").focus({ preventScroll: true });
   }
   function unpick() {
     picking = false;
@@ -1882,7 +1960,7 @@ const pixels = (rows: string[]) =>
   });
   sound.addEventListener("click", () => {
     synth.toggle();
-    if (!game.playing) synth.stop();
+    if (!game.playing || picking) synth.stop();
     showSound();
     sound.blur();
   });
@@ -1901,8 +1979,9 @@ const pixels = (rows: string[]) =>
   };
   addEventListener("keydown", (event) => {
     if (!game.playing || picking || !onScreen || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === "Escape") {
-      $("#about").scrollIntoView();
+    if (event.key === "Escape" || event.key === "p") {
+      if (event.key === "Escape" && document.fullscreenElement) return;
+      pick($("[data-pause]"));
       return;
     }
     if (event.key === "m") {
@@ -1921,19 +2000,6 @@ const pixels = (rows: string[]) =>
     const key = map[event.key];
     if (key) game.press(key, false);
   });
-  for (const button of $("[data-pad]").querySelectorAll<HTMLElement>("button")) {
-    const key = button.dataset.key as Key;
-    button.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      game.press(key, true);
-    });
-    for (const type of ["pointerup", "pointercancel"]) {
-      button.addEventListener(type, () => game.press(key, false));
-    }
-    button.addEventListener("contextmenu", (event) => event.preventDefault());
-  }
-
   // Scrolled away or in another tab, the game and the music both stop.
   const idleCheck = () => {
     const live = onScreen && !document.hidden;
@@ -1945,7 +2011,7 @@ const pixels = (rows: string[]) =>
     if (!live && waving) waveBy(false);
     if (live && !teasing() && !drilling && !picking && (game.playing || !reduced))
       game.resume();
-    else game.pause();
+    else { controls.reset(); game.pause(); }
     if (live && !picking && game.playing) synth.start();
     else synth.stop();
   };

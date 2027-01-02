@@ -169,7 +169,7 @@ export const people: Person[] = [
     },
   },
   {
-    name: "MARCO",
+    name: "MARKO",
     look: {
       skin: "#e0a27a",
       skinFar: "#ad754f",
@@ -364,59 +364,121 @@ export const onodys: Person[] = [
   },
 ];
 
-/** On the beach in Mauritius. */
-export const islanders: Person[] = [
-  {
-    name: "BRON",
-    look: {
-      skin: "#f0b48a",
-      skinFar: "#bd7f58",
-      hair: "#a8552c",
-      shirt: "#7bd13c",
-      shirtFar: "#549428",
-      shorts: "#2f3f8f",
-      shortsFar: "#1d2860",
+/** Sunset Duckies, in the order they paddle out. Mark cheers from the pier. */
+export type Duckie = Person & { fallAt: number };
+export const duckies: Duckie[][] = [
+  [
+    {
+      name: "MATS",
+      fallAt: 10,
+      look: {
+        ...kid,
+        hair: "#975022",
+        shirt: "#ff7951",
+        shirtFar: "#a33241",
+        shorts: "#1d2860",
+        shortsFar: "#151839",
+      },
     },
-  },
-  {
-    name: "MARC",
-    look: {
-      skin: "#e8a678",
-      skinFar: "#b5744f",
-      hair: "#4a2f24",
-      shirt: "#5b8cff",
-      shirtFar: "#3c62bd",
-      shorts: "#fff6e0",
-      shortsFar: "#cdb8a8",
+    {
+      name: "MAUD",
+      fallAt: 12,
+      look: {
+        ...daughter,
+        scale: 0.66,
+        hair: "#d8a860",
+        shirt: "#be85ff",
+        shirtFar: "#763e9f",
+      },
     },
-  },
-  {
-    name: "ARJON",
-    look: {
-      skin: "#e0a27a",
-      skinFar: "#ad754f",
-      hair: "#2b1a1f",
-      shirt: "#fff6e0",
-      shirtFar: "#cdb8a8",
-      shorts: "#e0457b",
-      shortsFar: "#a32a5b",
+  ],
+  [
+    {
+      name: "ARJON",
+      fallAt: 22,
+      look: {
+        skin: "#e0a27a",
+        skinFar: "#ad754f",
+        hair: "#2b1a1f",
+        shirt: "#fff6e0",
+        shirtFar: "#cdb8a8",
+        shorts: "#e0457b",
+        shortsFar: "#a32a5b",
+      },
     },
-  },
-  {
-    name: "FEMKE",
-    look: {
-      skin: "#f0b48a",
-      skinFar: "#c48a62",
-      hair: "#d8a860",
-      shirt: "#c79bff",
-      shirtFar: "#8f68c4",
-      shorts: "#19b5a5",
-      shortsFar: "#0f7f7c",
-      long: true,
-      scale: 0.94,
+    {
+      name: "FEMKE",
+      fallAt: 24,
+      look: {
+        skin: "#f0b48a",
+        skinFar: "#c48a62",
+        hair: "#d8a860",
+        shirt: "#c79bff",
+        shirtFar: "#8f68c4",
+        shorts: "#19b5a5",
+        shortsFar: "#0f7f7c",
+        long: true,
+        scale: 0.94,
+      },
     },
-  },
+  ],
+  [
+    {
+      name: "TAYLOR",
+      fallAt: 34,
+      look: {
+        ...daughter,
+        scale: 0.69,
+        hair: "#a8713c",
+        shirt: "#75f1db",
+        shirtFar: "#218c87",
+        shorts: "#5534a9",
+        shortsFar: "#391e71",
+      },
+    },
+    {
+      name: "ROBYN",
+      fallAt: 48,
+      look: {
+        ...daughter,
+        scale: 0.64,
+        hair: "#653b2b",
+        shirt: "#ff5984",
+        shirtFar: "#ba2c61",
+        shorts: "#fdd54d",
+        shortsFar: "#da8835",
+      },
+    },
+  ],
+  [
+    {
+      name: "BRON",
+      fallAt: 46,
+      look: {
+        skin: "#f0b48a",
+        skinFar: "#bd7f58",
+        hair: "#a8552c",
+        shirt: "#7bd13c",
+        shirtFar: "#549428",
+        shorts: "#2f3f8f",
+        shortsFar: "#1d2860",
+      },
+    },
+  ],
 ];
+export const mark: Person = {
+  name: "MARK",
+  look: {
+    skin: "#e8a678",
+    skinFar: "#b5744f",
+    hair: "#4a2f24",
+    shirt: "#5b8cff",
+    shirtFar: "#3c62bd",
+    shorts: "#fff6e0",
+    shortsFar: "#cdb8a8",
+  },
+};
+export const islanders = [...duckies.flat(), mark];
 
 /** NBK Labs and Motif, with me. */
 export const mario: Person = {

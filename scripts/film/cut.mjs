@@ -23,7 +23,7 @@ import {
   parentPort,
   workerData,
 } from "node:worker_threads";
-import { TITLE, captions } from "../../src/versions/captions.ts";
+import { SPEED, TITLE, captions } from "../../src/versions/captions.ts";
 
 const W = 384;
 const H = 200;
@@ -72,8 +72,9 @@ function shoot({ film, cameras }, { w, h, fps, from, to }) {
   const tall = TALL * scale;
   const out = new Uint8Array((to - from) * w * h * 3);
   for (let n = from; n < to; n++) {
-    const source = Math.round((n / fps) * FPS) * SIZE;
-    const [close, x, y] = camera(cameras, n / fps);
+    const time = (n / fps) * SPEED;
+    const source = Math.round(time * FPS) * SIZE;
+    const [close, x, y] = camera(cameras, time);
     const [vw, vh] = [W / close, TALL / close];
     const step = 1 / (close * scale);
     const across = lens(w, hold(x - vw / 2, W - vw), step);
@@ -127,7 +128,7 @@ async function main() {
   );
   if (shotAt !== FPS) throw new Error(`Shoot it at ${FPS} pictures a second`);
   const pictures = statSync(`${shot}/film.rgb`).size / SIZE;
-  const seconds = pictures / FPS;
+  const seconds = pictures / FPS / SPEED;
   const film = new Uint8Array(new SharedArrayBuffer(pictures * SIZE));
   const file = openSync(`${shot}/film.rgb`, "r");
   for (let n = 0; n < pictures; n++)

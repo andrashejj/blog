@@ -183,11 +183,7 @@ export function createFinale(synth: Synth, beach: Scenery) {
     }
     if (t > 2.6) {
       plane(ctx, title + 150 - (t - 2.6) * 58, 18, now);
-      for (const [i, text] of [
-        "NEXT STOP",
-        "WHO KNOWS, BUT IT'S",
-        "GONNA BE AWESOME!",
-      ].entries()) {
+      for (const [i, text] of ["ONE MORE", "WAVE, COACH?"].entries()) {
         const x = title - (text.length * 4 - 1);
         sign(ctx, "#1a0d14", text, x + 1, 38 + i * 14, 2);
         sign(ctx, i ? "#ffffff" : "#ffd23f", text, x, 37 + i * 14, 2);

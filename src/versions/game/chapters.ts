@@ -99,7 +99,7 @@ export const ROOMS: Room[] = [
     id: "budapest",
     title: "Budapest",
     place: "Budapest, Hungary",
-    text: "I grew up here. Run, jump, climb.",
+    text: "Jump into the parcel. Bounce on the crab to reach the roof.",
     map: ["........====", "=====l==..==", "===========#"],
     exit: { way: "right", row: 0 },
     route: [
@@ -128,7 +128,7 @@ export const ROOMS: Room[] = [
     id: "germany",
     title: "Germany",
     place: "Germany",
-    text: "Then came Germany.",
+    text: "We moved to Germany. Drop down, then bounce back up.",
     map: ["=====.......", "====..======", "============"],
     exit: { way: "right", row: 1 },
     route: [
@@ -200,7 +200,7 @@ export const ROOMS: Room[] = [
     id: "eth",
     title: "ETH Zurich",
     place: "Zurich, Switzerland",
-    text: "I studied robotics here.",
+    text: "I studied robotics here. Try the console.",
     map: ["............", "=====..=#.==", "============"],
     exit: { way: "right", row: 1 },
     route: [
@@ -315,7 +315,7 @@ export const ROOMS: Room[] = [
     id: "nbk",
     title: "NBK Labs",
     place: "Zug, Switzerland",
-    text: "I start NBK Labs with Mario. Our wallet, Pier, sinks.",
+    text: "Mario and I built a wallet called Pier. Watch the water.",
     map: ["==........==", "====.===.==#", "............"],
     exit: { way: "up" },
     route: [
@@ -378,7 +378,7 @@ export const ROOMS: Room[] = [
     id: "mco",
     title: "MCO",
     place: "Ireland",
-    text: "Helping MCO win, with awesome people. Take the rooftops.",
+    text: "The MCO team is upstairs. Take the rooftops.",
     map: wider(["......===...", "===..===#===", "===========."], WIDTHS.mco),
     exit: { way: "right", row: 1 },
     route: [
@@ -589,7 +589,7 @@ export const ROOMS: Room[] = [
     id: "tamarin",
     title: "Tamarin",
     place: "Tamarin, Mauritius",
-    text: "Our home for now. We keep piling things up.",
+    text: "High-five the Sunset Duckies on the way to the water.",
     map: wider(
       ["............", "============", "############"],
       WIDTHS.tamarin,
@@ -625,7 +625,7 @@ export const ROOMS: Room[] = [
         kind: "end",
         col: SHORE / 32 - 0.5,
         row: 1,
-        text: "Dori, our three kids and a board. One wave first.",
+        text: "Dori and Mili watch us paddle out. Race you, Noah and Lara!",
       },
     ],
   },

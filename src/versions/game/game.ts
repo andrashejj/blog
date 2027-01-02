@@ -1,10 +1,5 @@
-import {
-  type Synth,
-  type Tune,
-  arcade,
-  cellar,
-  surf as surfTune,
-} from "../synth";
+import type { Synth } from "../synth";
+import { thing as box, flying } from "./box";
 import { ROOMS, type RoomId, type Thing } from "./chapters";
 import * as pose from "./figure";
 import { FINALE, createFinale } from "./finale";
@@ -79,6 +74,7 @@ import {
   ducks,
   sizeOf,
 } from "./secrets";
+import { crab, magneticField, parcel, toys } from "./springs";
 import { createSurf } from "./surf";
 import {
   KNOCKS,
@@ -246,7 +242,8 @@ const MONEY: Partial<Record<RoomId, [number, number, number][]>> = {
   ],
 };
 const COINS = Object.entries(MONEY).flatMap(([id, places]) =>
-  places.map(([col, row, up]) => ({
+  places.map(([col, row, up], i) => ({
+    box: i === places.length - 1,
     room: id as RoomId,
     x: leftOf(roomAt(id as RoomId)) + (col + 0.5) * TILE,
     y: FLOOR[row] - up,
@@ -254,22 +251,6 @@ const COINS = Object.entries(MONEY).flatMap(([id, places]) =>
 );
 /** Seconds the gate at the bank stays up. */
 const GATE = 8;
-
-const TUNES: Partial<Record<RoomId, Tune>> = {
-  germany: surfTune,
-  zug: surfTune,
-  avaloq: arcade,
-  nbk: surfTune,
-  pythagoras: surfTune,
-  mco: arcade,
-  hungary: surfTune,
-  motif: arcade,
-  wondr: arcade,
-  baubiber: surfTune,
-  people: surfTune,
-  paddock: surfTune,
-  tamarin: surfTune,
-};
 
 /** How I look on the way: a kid in Budapest, a beard by the first job, and a
  *  jacket for the bank and for clients. */
@@ -344,6 +325,19 @@ export function createGame({
   };
   const pressed: Record<"up" | "act", boolean> = { up: false, act: false };
   const hazards = createHazards();
+
+  let jumpUntil = 0;
+  let leftEdge = -1;
+  let chainUntil = 0;
+  const gifts = new Set<RoomId>();
+  let magnetUntil = 0;
+  let springReady = 0;
+  let chain = 0;
+  function releaseKeys() {
+    for (const key of Object.keys(keys) as Key[]) keys[key] = false;
+    pressed.up = pressed.act = false;
+    jumpUntil = 0;
+  }
 
   const start = { x: TILE * 1.6, y: FLOOR[1] };
   const p = {
@@ -751,6 +745,7 @@ export function createGame({
     const row = rowOf(p.y);
     const col = colOf(p.x);
     if (!solid(row, col)) {
+      leftEdge = clock;
       p.fell = p.y;
       // Over water he always reaches for the other side. Elsewhere, running
       // off an edge is how you go down.
@@ -894,6 +889,14 @@ export function createGame({
           );
         synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.07);
         say(`All ${FRIENDS}. They're like family.`);
+      } else if (what.room === "tamarin") {
+        const all = pose.islanders.length;
+        say(`High five, ${what.name}! ${met.length} of ${all} Sunset Duckies.`);
+        if (met.length === all && fives.get(what) === 1) {
+          award("duckies", 800);
+          burst(x, p.y - 40, ["#ffbd38", "#fff6e0", "#f86856"], 40);
+          say("All the Sunset Duckies! See you on the wave.");
+        }
       } else if (what.room === "baubiber") {
         const family = met.filter(({ name }) => name !== "Dori").length;
         const all = pose.onodys.length;
@@ -1535,6 +1538,14 @@ export function createGame({
 
   function air() {
     const way = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    // Give a late swipe six frames after leaving an edge.
+    if (pressed.up && clock - leftEdge <= 0.1) {
+      leftEdge = -1;
+      jumpUntil = 0;
+      p.vy = JUMP;
+      p.leapt = true;
+      synth.sweep(180, 360, 0.12, 0.12);
+    }
     const top = LEAP * (1 + rpm * 0.3);
     if (way) p.vx += way * 260 * STEP;
     p.vx = Math.max(-top, Math.min(top, p.vx));
@@ -1543,6 +1554,46 @@ export function createGame({
     p.vy = Math.min(330, p.vy + GRAVITY * (has("rocket") ? 0.5 : 1) * STEP);
     p.y += p.vy * STEP;
     const col = colOf(p.x);
+    const id = ROOMS[room]?.id;
+    const local = p.x - leftOf(room);
+    const gift = parcel(id);
+    if (
+      gift &&
+      !gifts.has(id) &&
+      p.vy < 0 &&
+      p.fell === gift.floor &&
+      Math.abs(gift.x - local) < 14 &&
+      p.y <= gift.floor - 14
+    ) {
+      gifts.add(id);
+      const x = leftOf(room) + gift.x;
+      const y = gift.floor - 56;
+      magnetUntil = clock + 6;
+      burst(x, y, ["#ff758a", "#ffda42", "#fff"], 30);
+      award(`parcel ${id}`, 100, x, y);
+      synth.jingle([62, 69, 76], 0.07);
+      say("Coin magnet! Six seconds. Go!");
+    }
+    const spring = crab(id, clock);
+    if (
+      spring &&
+      clock >= springReady &&
+      Math.abs(local - spring.x) < 17 &&
+      before <= spring.floor - 13 &&
+      p.y >= spring.floor - 13
+    ) {
+      p.y = spring.floor - 13;
+      p.fell = spring.floor;
+      p.vy = -260;
+      p.leapt = true;
+      leftEdge = -1;
+      jumpUntil = 0;
+      springReady = clock + 1.25;
+      burst(p.x, p.y, ["#7bffdd", "#fff"], 16);
+      award(`spring ${id}`, 150);
+      synth.sweep(165, 580, 0.2, 0.15);
+      return;
+    }
     const one = p.vy < 0 ? hoard() : undefined;
     if (one?.kind === "air" && Math.abs(p.x - leftOf(room) - one.x) < 13) {
       const up = FLOOR[one.row] - p.y;
@@ -1873,16 +1924,16 @@ export function createGame({
 
   function surfs() {
     phase = "surf";
-    synth.tempo = 1.1;
     wipe = 0.5;
-    synth.play(surfTune);
+    synth.score("surf");
     surf.begin();
-    onRoom("Every morning", "Tamarin, Mauritius");
+    onRoom("One more wave", "Tamarin, Mauritius");
   }
 
   function enterRoom(next: number) {
     if (next && room >= 0) award(`room ${next}`, 100);
     room = next;
+    synth.score(ROOMS[room].id);
     entered = clock;
     lost = 0;
     // Every chapter starts with three hearts, or more if you've saved some.
@@ -1897,7 +1948,6 @@ export function createGame({
       y: p.y,
     };
     ghosts.length = 0;
-    synth.play(TUNES[ROOMS[room].id] ?? cellar);
     onRoom(ROOMS[room].title, ROOMS[room].place, room + 1);
     say(ROOMS[room].text);
   }
@@ -1917,7 +1967,6 @@ export function createGame({
     if (phase === "ride") {
       elapsed += STEP;
       wipe = Math.max(0, wipe - STEP);
-      synth.tempo = ride.racing ? 1.22 : 1.08;
       const up = keys.up || pressed.up;
       const act = keys.act || pressed.act;
       pressed.up = false;
@@ -1933,18 +1982,19 @@ export function createGame({
       return;
     }
     if (phase === "surf") {
-      elapsed += STEP;
+      // The time bonus measures the journey to the beach. The surf is endless.
       wipe = Math.max(0, wipe - STEP);
-      if (pressed.act) surf.swap();
+      if (pressed.act) surf.interact();
+      const up = keys.up || pressed.up;
       pressed.up = false;
       pressed.act = false;
-      if (surf.step(STEP, keys)) {
+      if (surf.step(STEP, { ...keys, up })) {
         phase = "finale";
         wipe = 0.5;
         finale.begin();
-        synth.jingle([62, 66, 69, 74, 78, 81, 86], 0.09);
+        releaseKeys();
         onRoom("Not the end", "Everyone, everywhere");
-        say("Next stop: who knows, but it's gonna be awesome!");
+        say("One more wave, Coach?");
       }
       return;
     }
@@ -1981,10 +2031,12 @@ export function createGame({
     timeGate();
     if (has("rudi")) rpm = 1;
     elapsed += STEP;
-    synth.tempo = 1 + rpm * 0.22;
 
-    if (p.mode === "ground") ground();
-    else if (p.mode === "air") air();
+    if (p.mode === "ground") {
+      if (jumpUntil > clock) pressed.up = true;
+      jumpUntil = 0;
+      ground();
+    } else if (p.mode === "air") air();
     else if (p.mode === "climb") climb();
     else if (p.mode === "drink" && p.t > 0.7) finishDrink();
     else if (p.mode === "strike") strike();
@@ -2026,12 +2078,29 @@ export function createGame({
       say("We turned the ship and created Flipp.");
     }
     for (const coin of COINS) {
-      if (caught.has(coin) || Math.abs(coin.x - p.x) > 11) continue;
-      if (p.y - coin.y > 54 || p.y < coin.y) continue;
+      if (caught.has(coin)) continue;
+      const close =
+        Math.abs(coin.x - p.x) <= 11 && p.y - coin.y <= 54 && p.y >= coin.y;
+      // The box still needs a direct catch, even with a magnet.
+      if (
+        !close &&
+        (clock >= magnetUntil ||
+          coin.box ||
+          coin.room !== ROOMS[room]?.id ||
+          Math.hypot(coin.x - p.x, coin.y - p.y + 24) > 84)
+      )
+        continue;
       caught.add(coin);
-      award(coin, 50, coin.x, coin.y - 6);
+      chain = clock < chainUntil ? Math.min(5, chain + 1) : 1;
+      chainUntil = clock + 1.65;
+      award(coin, coin.box ? 100 * chain : 50, coin.x, coin.y - 6);
+      if (coin.box) {
+        burst(coin.x, coin.y, ["#ff758a", "#ffd23f", "#fff"], 30);
+        synth.jingle([74, 78, 81, 86], 0.065);
+        continue;
+      }
       burst(coin.x, coin.y, ["#ffd23f", "#fff6c8"], 9);
-      const note = 79 + (caught.size % 8) * 2;
+      const note = [74, 78, 81, 83, 86][chain - 1];
       synth.jingle([note, note + 7], 0.05);
     }
     updateFoes();
@@ -2113,7 +2182,7 @@ export function createGame({
 
   /** Where the picture starts on the wave, if it's narrower than that. */
   function surfLeft() {
-    const focus = phase === "title" ? 190 : surf.state.x;
+    const focus = surf.focus(view);
     return Math.round(Math.max(0, Math.min(ROOM - view, focus - view / 2)));
   }
 
@@ -2145,8 +2214,9 @@ export function createGame({
       return;
     }
     if (phase !== "run") {
-      ctx.setTransform(1, 0, 0, 1, -surfLeft(), 0);
-      surf.draw(ctx);
+      const left = surfLeft();
+      ctx.setTransform(1, 0, 0, 1, -left, 0);
+      surf.draw(ctx, left, view);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       surf.hud(ctx, view);
       iris();
@@ -2223,6 +2293,7 @@ export function createGame({
         });
     if (id === "people" && party("moon")) disco(ctx, left, t, FLOOR[1]);
     tiles(here, beat);
+    toys(ctx, id, left, clock, clock >= springReady, gifts.has(id));
     for (const piece of falling)
       slab(ctx, piece.col * TILE, piece.y, themeAt(piece.col));
     if (id === "budapest") {
@@ -2244,8 +2315,18 @@ export function createGame({
       rail(left, t);
     }
     for (const coin of COINS)
-      if (coin.room === id && !caught.has(coin))
-        props.coin(ctx, coin.x, coin.y, t + coin.x);
+      if (coin.room === id && !caught.has(coin)) {
+        if (coin.box) {
+          const parts = {
+            ...flying(t),
+            wheels: here > 0 ? 1 : 0,
+            lamp: here >= roomAt("eth") ? 1 : 0,
+            wings: here > PIER ? 2 : 0,
+            tie: here === BANK,
+          };
+          box(ctx, coin.x, coin.y + 7 + Math.sin(t * 5) * 2, 0.68, parts);
+        } else props.coin(ctx, coin.x, coin.y, t + coin.x);
+      }
     if (id === "nbk")
       named(pose.mario, left + 304, greet("nbk", 0, pose.wave(t)));
     if (id === "motif")
@@ -2361,6 +2442,8 @@ export function createGame({
           );
       }
     }
+    if (clock < magnetUntil)
+      magneticField(ctx, p.x, p.y, t, magnetUntil - clock);
     for (const bit of debris) rect(ctx, bit.colour, bit.x, bit.y, 2, 2);
     for (const { text, x, y, t: age } of floats) {
       const px = Math.round(x) - text.length * 2;
@@ -2451,7 +2534,7 @@ export function createGame({
     const level = rowOf(p.y) === row;
     if (level && way === "up" && Math.abs(off) < 40 && p.mode === "ground") {
       // Right below the climb: say which button.
-      const word = button() === "TAP" ? "TAP" : "UP";
+      const word = button() === "TAP" ? "SWIPE" : "UP";
       const z = small ? 2 : 1;
       const w = word.length * 4 * z + 5;
       const flip = x + 7 * k + w > camera + view - 2;
@@ -2578,6 +2661,13 @@ export function createGame({
   function prompt(said: ReturnType<typeof bubble> | undefined) {
     const seated = p.mode === "sit" && times("table") < CLINKS;
     if (!seated && !(spot && p.mode === "ground")) return;
+    const next = step();
+    if (
+      next?.[2] === "up" &&
+      rowOf(p.y) === next[1] &&
+      Math.abs(leftOf(room) + (next[0] + 0.5) * TILE - p.x) < 40
+    )
+      return;
     if (clock < Math.max(gesture.until, tried + 1.6)) return;
     const label = button();
     const k = small ? 2 : 1;
@@ -2604,7 +2694,16 @@ export function createGame({
   function greet(where: RoomId, i: number, otherwise: pose.Pose) {
     const five = FIVES.filter(({ room }) => room === where)[i];
     const ago = clock - (fived.get(five) ?? -99);
-    if (ago < 0.3) return pose.five(pose.idle(clock));
+    if (ago < 0.3) {
+      const stance = pose.five(pose.idle(clock));
+      // The younger Duckies jump up to meet the raised hand on the beach.
+      if (where === "tamarin")
+        stance.lift =
+          40 *
+          (1 - (pose.islanders[i].look.scale ?? 1)) *
+          Math.sin((ago * Math.PI) / 0.3);
+      return stance;
+    }
     const seen = clock - (waved.get(five) ?? -99);
     return Math.min(ago, seen) < 1.6 ? pose.cheer(clock + i) : otherwise;
   }
@@ -2635,6 +2734,32 @@ export function createGame({
     if (small) return bigHud();
     rect(ctx, "#000000", 0, 190, view, 10);
     for (let i = 0; i < p.hp; i++) triangle("#ff3b3b", 5 + i * 9, 191);
+    if (chain > 0 && clock < chainUntil) {
+      const w = Math.round((36 * (chainUntil - clock)) / 1.65);
+      rect(ctx, "#100932", 2, 180, 39, 9);
+      sign(ctx, "#ffd23f", `X${chain}`, 4, 182);
+      rect(ctx, "#6fe3d0", 14, 183, w * 0.68, 3);
+    }
+    if (view < 170) {
+      const foe = foes.find((f) => f.thing === near);
+      const n = String(points).padStart(5, "0");
+      const left = 6 + Math.max(3, p.hp) * 9;
+      const end = view - 5 - (foe ? foe.hp * 8 : n.length * 4);
+      rect(ctx, "#22203a", left, 193, end - left, 4);
+      rect(
+        ctx,
+        redline() ? "#ff7042" : "#19b5a5",
+        left,
+        193,
+        (end - left) * rpm,
+        4,
+      );
+      if (foe)
+        for (let i = 0; i < foe.hp; i++)
+          triangle("#5b8cff", view - 11 - i * 8, 191);
+      else sign(ctx, "#ffd23f", n, end + 2, 193);
+      return;
+    }
     const narrow = view < 240;
     const x = narrow ? 6 + Math.max(3, p.hp) * 9 : view / 2 - 50;
     const gap = narrow ? 3 : 4;
@@ -3256,6 +3381,12 @@ export function createGame({
    *  baby. */
   function family(x: number, y: number, t: number) {
     const won = p.mode === "won";
+    if (won) {
+      tag("COACH", p.x, 61);
+      tag("LARA", x + 16, 57);
+      tag("NOAH", x + 39, 47);
+      tag("DORI + MILI", x + 59, 65);
+    }
     pose.figure(
       ctx,
       pose.daughter,
@@ -3320,6 +3451,11 @@ export function createGame({
   }
 
   function begin() {
+    releaseKeys();
+    leftEdge = -1;
+    gifts.clear();
+    springReady = magnetUntil = 0;
+    chain = chainUntil = 0;
     Object.assign(p, start, { vx: 0, vy: 0, dir: 1, hp: 3, phase: 0 });
     enter("ground");
     for (const f of foes)
@@ -3383,6 +3519,15 @@ export function createGame({
   }
 
   return {
+    releaseKeys,
+    finishWave() {
+      if (phase !== "surf") return;
+      releaseKeys();
+      surf.finish();
+    },
+    get playerFraction() {
+      return (p.x - camera) / view;
+    },
     get playing() {
       return phase !== "title" && phase !== "done";
     },
@@ -3406,8 +3551,8 @@ export function createGame({
     touch(across: number, down: number) {
       if (phase === "surf") {
         const other = surf.other(surfLeft() + across * view, down * high);
-        if (other) surf.swap();
-        return other;
+        if (other) surf.interact(other);
+        return !!other;
       }
       if (phase !== "run") return false;
       return touch(camera + across * view - leftOf(room), upright(down) * high);
@@ -3415,7 +3560,7 @@ export function createGame({
     /** Whether there's somebody there to touch. */
     touches(across: number, down: number) {
       if (phase === "surf")
-        return surf.other(surfLeft() + across * view, down * high);
+        return !!surf.other(surfLeft() + across * view, down * high);
       if (phase !== "run") return false;
       return !!under(
         camera + across * view - leftOf(room),
@@ -3432,6 +3577,8 @@ export function createGame({
         room,
         leg,
         at: ROOMS[room]?.id,
+        magnet: clock < magnetUntil,
+        coins: caught.size,
         phase,
         rpm,
         gate,
@@ -3470,7 +3617,10 @@ export function createGame({
       canvas.height = high;
       draw();
     },
-    begin,
+    begin() {
+      begin();
+      synth.score("budapest");
+    },
     /** Straight to one chapter, in through the way you'd have come. */
     jump(to: Stop) {
       begin();
@@ -3479,6 +3629,7 @@ export function createGame({
         surfs();
         return;
       }
+      synth.score(to);
       const at = roomAt(to);
       const from = ROOMS[at - 1]?.exit;
       if (!from) return;
@@ -3497,7 +3648,7 @@ export function createGame({
     },
     pause() {
       running = false;
-      for (const key of Object.keys(keys) as Key[]) keys[key] = false;
+      releaseKeys();
     },
     resume() {
       if (running) return;
@@ -3518,6 +3669,14 @@ export function createGame({
     press(key: Key, down: boolean) {
       if (down && !keys[key] && (key === "up" || key === "act"))
         pressed[key] = true;
+      if (
+        down &&
+        !keys[key] &&
+        phase === "run" &&
+        key === "up" &&
+        (p.mode === "land" || (p.mode === "air" && p.vy > 0))
+      )
+        jumpUntil = clock + 0.14;
       if (down && !keys[key] && phase === "run") {
         typed = [...typed, key].slice(-CODE.length);
         if (typed.join() === CODE.join()) {

@@ -1,13 +1,44 @@
 import type { Synth } from "../synth";
+import { flying, thing } from "./box";
 import * as pose from "./figure";
 import { ROOM, VIEW_H } from "./grid";
 import { mountain, sunset } from "./level";
+import {
+  type ExitBoard,
+  RIDE_OUT,
+  SET_SECONDS,
+  WIPEOUT,
+  guest,
+  lineup,
+  palm,
+  pier,
+  rideOut,
+} from "./party";
 import { type Ctx, limb, pixelLayer, rect, sign } from "./pixels";
 
 const HORIZON = 62;
 const TROUGH = 176;
-/** Seconds on the wave, falls included. */
-const RIDE = 38;
+const SETS = ["CUTBACK", "BARREL", "AIR"];
+// Leave time after each pop-up and before each wipeout for the trip back up the face.
+type Invitation = { start: number; end: number } & (
+  | { family: 1 | 2 }
+  | { guest: string }
+);
+const HIGH_FIVES: Invitation[] = [
+  { start: 3.6, end: 5.3, family: 1 },
+  { start: 5.8, end: 8, guest: "MATS" },
+  { start: 8.5, end: 10.7, guest: "MAUD" },
+  { start: 11.6, end: 15, family: 2 },
+  { start: 15.6, end: 18.8, guest: "ARJON" },
+  { start: 19.3, end: 22.6, guest: "FEMKE" },
+  { start: 23.5, end: 27, family: 1 },
+  { start: 27.6, end: 31, guest: "TAYLOR" },
+  { start: 31.5, end: 35, guest: "ROBYN" },
+  { start: 35.6, end: 39, family: 2 },
+  { start: 39.6, end: 45, guest: "BRON" },
+];
+const PARTY = 5;
+const SURGES = [9, 17, 24, 30, 37, 42];
 /** The water is thousands of pixels. Thirty times a second is plenty. */
 const WATER_FPS = 30;
 /** Where the curl normally is. A section that closes out pushes it along. */
@@ -17,9 +48,9 @@ const SURGE = 78;
 const CURL_W = 160 + SURGE;
 
 /** Lying down, waiting for the lift: too early, just right, too late. */
-const EARLY = 0.55;
+
 const LIFT = 1.2;
-const LATE = 1.95;
+const LATE = 1.6;
 /** From flat on the board to standing. */
 const STAND = 0.4;
 /** Under water, and then back on the board. */
@@ -29,6 +60,8 @@ const CROOKED = 0.95;
 
 type Mode = "paddle" | "up" | "ride" | "air" | "under";
 type Rider = {
+  name: string;
+  duckie?: pose.Duckie;
   look: pose.Look;
   /** The board, from the middle to the tip. */
   board: number;
@@ -54,8 +87,8 @@ type Rider = {
 };
 type Keys = { up: boolean; left: boolean; right: boolean };
 
-/** One Eye, a left on the reef at Le Morne, with my son. One of us listens to
- *  the keys, the other rides along. Up climbs the face and goes off the lip,
+/** At Tamarin. One of us listens to
+ *  the keys, the others ride along. Up climbs the face and goes off the lip,
  *  left cuts back towards the curl, right gets away from it. */
 export function createSurf(synth: Synth, say: (text: string) => void) {
   const [sky] = [document.createElement("canvas")];
@@ -76,7 +109,12 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     rect(back, "#ffcf6a", x, HORIZON + 4 + (i % 5) * 3, 6 + (i % 4) * 3, 1);
   }
 
-  const mine = (look: pose.Look, size: Partial<Rider>): Rider => ({
+  const mine = (
+    name: Rider["name"],
+    look: pose.Look,
+    size: Partial<Rider>,
+  ): Rider => ({
+    name,
     look,
     board: 17,
     colour: "#ff7a2b",
@@ -97,16 +135,42 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     ...size,
   });
   const me = mine(
+    "Coach",
     { ...pose.andras, shirt: "#1d2860", shirtFar: "#131a42" },
     {},
   );
-  const son = mine(pose.kid, {
+  const noah = mine("Noah", pose.kid, {
     board: 12,
     colour: "#19b5a5",
     tall: 22,
     x: 240,
   });
-  const riders = [me, son];
+  const lara = mine(
+    "Lara",
+    { ...pose.daughter, scale: 0.65 },
+    {
+      board: 11,
+      colour: "#f95e99",
+      tall: 21,
+      x: 149,
+    },
+  );
+  const family = [me, noah, lara];
+  const nameOf = (name: string) => name[0] + name.slice(1).toLowerCase();
+  const friends = pose.duckies.flat().map((duckie) => {
+    const k = duckie.look.scale ?? 1;
+    return mine(nameOf(duckie.name), duckie.look, {
+      duckie,
+      tall: Math.round(32 * k),
+      board: Math.round(17 * k),
+      colour: duckie.look.shirt,
+    });
+  });
+  const released = new Map<pose.Duckie, number>();
+  const onWave = () =>
+    lineup(s.t, released).filter(({ person }) => person !== lead.duckie);
+  const nextRider = (offset: number) =>
+    family[(Math.max(0, family.indexOf(lead)) + offset) % family.length];
   /** The one who listens to the keys. */
   let lead = me;
   const s = {
@@ -121,6 +185,130 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     who: 9,
     shake: 0,
   };
+  let waiting = false;
+  let ending: { t: number; boards: ExitBoard[] } | undefined;
+  let setStart = 0;
+  let previousScore = 0;
+  let best = 0;
+  let allTricks = 0;
+  const setTime = () => s.t - setStart;
+  let invitation = -1;
+  let announced = false;
+  let fiveAt = Number.NEGATIVE_INFINITY;
+  let highFives = 0;
+  let partyUntil = 0;
+  let cheerUntil = 0;
+  let side: 1 | -1 = 1;
+  // The two other family boards stay playable while a guest drops in.
+  let offset = 1;
+  const buddy = () => nextRider(offset);
+  const third = () => nextRider(3 - offset);
+  const crew = () =>
+    lead.duckie ? [lead, buddy(), third(), me] : [lead, buddy(), third()];
+  const reach = (r: { look: pose.Look }) =>
+    Math.round(16 * (r.look.scale ?? 1));
+  const handX = () => lead.x + side * reach(lead);
+  const handY = () => lead.y - lead.tall - 3;
+  const party = () => s.t < partyUntil;
+  const slap = () => s.t - fiveAt < 0.4;
+  const offer = () => HIGH_FIVES[invitation];
+  const offered = () =>
+    invitation >= 0 &&
+    fiveAt < setStart + offer().start &&
+    setTime() < offer().end;
+  const visiting = () => {
+    const turn = offer();
+    return turn && "guest" in turn && turn.guest !== lead.duckie?.name;
+  };
+  const partner = () => {
+    const turn = offer();
+    if (turn && "guest" in turn && visiting()) return nameOf(turn.guest);
+    return buddy().name;
+  };
+  const alongside = () =>
+    lead.mode === "ride" &&
+    (visiting() || buddy().mode === "ride") &&
+    lead.x > mouth + 48 &&
+    lead.y > lip(lead.x, s.t) + 16;
+  type Visit = {
+    x: number;
+    y: number;
+    depth: number;
+    look: pose.Look;
+    tall: number;
+    dir: 1 | -1;
+  };
+  const visits = new Map<string, Visit>();
+  const visitor = () => {
+    const turn = offer();
+    return turn && "guest" in turn ? visits.get(turn.guest) : undefined;
+  };
+  function ready() {
+    if (ending || !offered() || !alongside()) return false;
+    const other = visiting() ? visitor() : buddy();
+    if (!other || ("depth" in other && other.depth < 1)) return false;
+    return (
+      Math.abs(other.x - lead.x - side * (reach(lead) + reach(other))) < 3 &&
+      Math.abs(other.y - other.tall - (lead.y - lead.tall)) < 3
+    );
+  }
+
+  // Depth blends from the shoulder to the player's board. Each guest returns
+  // independently, even if the next invitation has already begun.
+  function visit(dt: number) {
+    const turn = offer();
+    const coming =
+      turn &&
+      "guest" in turn &&
+      visiting() &&
+      (offered() || slap()) &&
+      alongside();
+    for (const [person, at] of released) {
+      if (s.t >= at + WIPEOUT) {
+        released.delete(person);
+        visits.delete(person.name);
+      }
+    }
+    if (!coming && !visits.size) return;
+    for (const { person, mode, lane } of onWave()) {
+      const current = visits.get(person.name);
+      if (coming && turn.guest === person.name && mode === "ride") {
+        if (!current) side = lane ? 1 : -1;
+        if (!slap()) {
+          if (lead.x > 300) side = -1;
+          if (lead.x < mouth + 90) side = 1;
+        }
+        const tall = Math.round(32 * (person.look.scale ?? 1));
+        const x = lead.x + side * (reach(lead) + reach(person));
+        const y = lead.y + tall - lead.tall;
+        const v = current ?? {
+          x,
+          y,
+          tall,
+          look: person.look,
+          depth: 0,
+          dir: 1,
+        };
+        v.x += between(-180 * dt, x - v.x, 180 * dt);
+        v.y += between(-180 * dt, y - v.y, 180 * dt);
+        v.dir = side === 1 ? -1 : 1;
+        v.depth = Math.min(1, v.depth + dt / 0.85);
+        visits.set(person.name, v);
+      } else if (current && !released.has(person)) {
+        current.depth -= dt / 0.85;
+        if (current.depth <= 0) visits.delete(person.name);
+      }
+    }
+  }
+  let swell = 0;
+  let streak = 0;
+  let lastTrick = -10;
+  let lastMove = "";
+  let lastRider = me;
+  let completed = 0;
+  let stage = 0;
+  let focusX = 196;
+  let idle = 0;
   let mouth = MOUTH_X;
   let next = 0;
   let closing = 0;
@@ -132,15 +320,35 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
   const spray: { x: number; y: number; vx: number; vy: number }[] = [];
 
   const lip = (x: number, t: number) =>
-    46 +
+    47 -
+    swell * 7 +
     (Math.max(0, x - mouth + 22) / ROOM) ** 1.35 * 78 +
-    Math.sin(x * 0.03 + t * 1.4) * 2;
+    Math.sin(x * 0.03 + t * 1.4) * 2 +
+    Math.sin(x * 0.043 + t * 3.6) * (3 + 3 * swell);
 
   const shout = (text: string, points = 0) => {
     s.note = points ? `${text} +${points}` : text;
     s.noteT = 1.3;
     s.score += points;
+    if (points) cheerUntil = s.t + 1.65;
   };
+  function trick(move: string, value: number, name = move) {
+    const linked =
+      s.t - lastTrick < 5 && (lastMove !== move || lastRider !== lead);
+    streak = linked ? Math.min(5, streak + 1) : 1;
+    const pass = linked && lastRider !== lead;
+    lastTrick = s.t;
+    lastRider = lead;
+    lastMove = move;
+    const target = move === SETS[stage] && !(completed & (1 << stage));
+    if (target) {
+      completed |= 1 << stage;
+      burst(lead.x, lead.y - 20, 45, 50);
+    }
+    const bonus = target ? (completed === 7 ? 3000 : 800) : 0;
+    const points = value * streak + bonus + (pass ? 500 : 0);
+    shout(pass ? "TAG TEAM" : name, party() ? points * 2 : points);
+  }
   const enter = (r: Rider, mode: Mode) => {
     r.mode = mode;
     r.t = 0;
@@ -159,42 +367,125 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       shake: 0,
     });
     lead = me;
+    frameLeft = 0;
+    frameWidth = ROOM;
+    side = 1;
     mouth = MOUTH_X;
-    next = 8;
+    next = 0;
+    waiting = true;
+    invitation = -1;
+    offset = 1;
+    visits.clear();
+    released.clear();
+    setStart = previousScore = best = allTricks = 0;
+    ending = undefined;
+    announced = false;
+    fiveAt = Number.NEGATIVE_INFINITY;
+    partyUntil = cheerUntil = highFives = 0;
+    completed = stage = streak = idle = swell = s.cam = 0;
+    lastTrick = -10;
+    focusX = 196;
+    painted = -1;
     closing = 0;
     // Still holding the key that got him to the beach doesn't count.
     held = true;
     spray.length = 0;
-    riders.forEach((r, i) => {
-      Object.assign(r, { x: 196 + i * 52, y: TROUGH - 16, vx: 0, vy: 0 });
-      Object.assign(r, { dir: 1, spin: 0, tube: 0, slash: 0, trail: [] });
+    family.forEach((r, i) => {
+      Object.assign(r, {
+        x: 196 + [0, 38, -38][i],
+        y: TROUGH - 16,
+        vx: 0,
+        vy: 0,
+      });
+      Object.assign(r, {
+        dir: 1,
+        spin: 0,
+        tube: 0,
+        high: 0,
+        slash: 0,
+        trail: [],
+      });
       enter(r, "paddle");
     });
-    say("Here it comes. Press up when the wave lifts you.");
+    say("Tap or press up to catch the wave.");
     hints = [
-      [4, "Left to cut back, right to get away from the curl."],
-      [10, "Space to switch to my son."],
-      [
-        17,
-        "Get close to the curl for the barrel. Not too high, or the lip gets you.",
-      ],
-      [25, "Hold up to fly off the lip. Let go to land it."],
+      [2, "Left to carve back. Turn right to throw spray."],
+      [9, "Tap a surfer to switch. Tap FIVE! for a high-five."],
+      [16, "Stay low near the curl, then race out to the right."],
+      [22, "Pass the ride between us to score a team bonus."],
+      [32, "Hold up to launch off the lip. Let go to land."],
+      [35, "Keep turning for a 360. Land flat."],
     ];
   }
 
-  /** From me to my son and back. */
-  function swap() {
-    if (s.demo) return;
-    lead = lead === me ? son : me;
+  /** Tap the raised hand, or switch riders between invitations. */
+  function interact(target?: Board | "five") {
+    if (ending || slap()) return;
+    if (ready() && (!target || target === "five")) {
+      fiveAt = s.t;
+      highFives++;
+      partyUntil = s.t + PARTY;
+      shout("HIGH FIVE", 500);
+      synth.highFive();
+      announced = false;
+      burst(handX(), handY(), 16, 75);
+      say(`Party wave with ${partner()}! Double points for tricks.`);
+      return;
+    }
+    if (
+      target === "five" ||
+      s.demo ||
+      waiting ||
+      lead.mode === "air" ||
+      lead.mode === "under" ||
+      lead.mode === "paddle"
+    )
+      return;
+    const available = boards().filter((b) => b.rider.mode === "ride");
+    const i = available.findIndex((b) => b.rider === lead);
+    const chosen = target
+      ? available.find((b) => b.rider === target.rider)
+      : available[(i + 1) % available.length];
+    if (!chosen || chosen.rider === lead) return;
+    if (lead.duckie) {
+      // The player can keep a board beyond its normal turn. Let it wipe out
+      // only once they pass control on, or coast back if its turn is still live.
+      const current = lineup(s.t, released).find(
+        (g) => g.person === lead.duckie,
+      );
+      if (current?.mode !== "ride") released.set(lead.duckie, s.t);
+      visits.set(lead.duckie.name, {
+        x: lead.x,
+        y: lead.y,
+        tall: lead.tall,
+        look: lead.look,
+        depth: 1,
+        dir: lead.dir,
+      });
+    }
+    announced = false;
+    lead = chosen.rider;
+    if (lead.duckie) {
+      visits.delete(lead.duckie.name);
+      Object.assign(lead, {
+        x: chosen.x,
+        y: chosen.y,
+        vx: 52,
+        vy: 60,
+        dir: 1,
+        spin: 0,
+        tube: 0,
+        high: 0,
+        slash: 0,
+        trail: [],
+      });
+      enter(lead, "ride");
+    }
+    side = buddy().x < lead.x ? -1 : 1;
     s.who = 0;
     held = true;
     hints = hints.filter(([, text]) => !text.includes("switch"));
-    synth.jingle(lead === son ? [81, 86] : [74, 69], 0.05);
-    say(
-      lead === son
-        ? "Now you're my son. Space to switch back."
-        : "Now you're me again.",
-    );
+    say(`You're riding as ${lead.name}. Link a trick for a team bonus.`);
   }
 
   function fall(r: Rider, why: string) {
@@ -206,24 +497,65 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     burst(r.x, r.y - 8, 46);
     if (r !== lead) return;
     s.falls++;
+    partyUntil = cheerUntil = 0;
+    streak = 0;
+    lastTrick = -10;
     s.shake = 0.35;
     shout(why);
     synth.hiss(0.7, 0.4, 900);
-    synth.sweep(240, 50, 0.5, 0.3);
   }
 
   function step(dt: number, keys: Keys & { act?: boolean }) {
+    if (ending) {
+      const was = ending.t;
+      ending.t += dt;
+      idle += dt;
+      mouth = Math.max(MOUTH_X, mouth - dt * 48);
+      if (was < 2.1 && ending.t >= 2.1) synth.highFive();
+      return ending.t >= RIDE_OUT;
+    }
+    if (waiting) {
+      idle += dt;
+      // Give people time to read before the first wave or a deep link.
+      if (!keys.up && !keys.left && !keys.right && !keys.act) {
+        held = false;
+        for (const r of family)
+          r.y = TROUGH - (r === me ? 10 : 24) + 3 * Math.sin(idle * 3 + r.x);
+        return false;
+      }
+      waiting = false;
+      held = keys.up;
+      say("Press up at the crest for a clean start.");
+    }
     s.t += dt;
+    if (setTime() >= SET_SECONDS) {
+      setStart += SET_SECONDS;
+      best = Math.max(best, s.score - previousScore);
+      previousScore = s.score;
+      allTricks |= completed;
+      completed = next = 0;
+      invitation = -1;
+      announced = false;
+    }
     s.noteT -= dt;
     s.who += dt;
     s.shake = Math.max(0, s.shake - dt);
-    if (!s.demo) sections(dt);
-    if (hints.length && s.t > hints[0][0] && lead.mode === "ride")
-      say((hints.shift() as [number, string])[1]);
-
+    if (!s.demo) {
+      sections(dt);
+      const nextTurn = HIGH_FIVES[invitation + 1];
+      if (nextTurn && setTime() >= nextTurn.start) {
+        invitation++;
+        if ("family" in nextTurn) {
+          offset = nextTurn.family;
+          side = buddy().x < lead.x ? -1 : 1;
+        }
+        announced = false;
+      }
+    }
     const tap = keys.up && !held;
     held = keys.up;
-    for (const r of riders) {
+    // Move the controlled board first so the partner follows this frame's turn.
+    for (const r of crew()) {
       r.t += dt;
       if (r.mode === "paddle") paddle(r, dt, r === lead && !s.demo, tap);
       else if (r.mode === "under") under(r, dt);
@@ -238,9 +570,29 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       else follow(r, dt);
       wake(r, dt);
     }
+    if (!s.demo) {
+      visit(dt);
+      if (ready()) {
+        if (!announced) say(`${partner()} has a hand up! Space to high-five.`);
+        announced = true;
+      } else {
+        // Space switches boards again as soon as the raised hand goes away.
+        if (announced) say("");
+        announced = false;
+        if (
+          hints.length &&
+          s.t > hints[0][0] &&
+          lead.mode === "ride" &&
+          !slap()
+        )
+          say((hints.shift() as [number, string])[1]);
+      }
+      synth.wave(s.t, lead.tube > 0.1 || lead.mode === "under");
+      focusX += (lead.x - focusX) * Math.min(1, dt * 10);
+    }
     // Tip the camera up when he leaves the wave.
     s.cam +=
-      ((lead.mode === "air" ? Math.max(0, 50 - lead.y) : 0) - s.cam) *
+      ((lead.mode === "air" ? Math.max(0, 80 - lead.y) : 0) - s.cam) *
       Math.min(1, dt * 12);
     for (const drop of spray) {
       drop.vy += 210 * dt;
@@ -253,21 +605,21 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     )
       spray.shift();
 
-    return !s.demo && s.t > RIDE && lead.mode !== "air";
+    return false;
   }
 
-  /** Every now and then a whole section comes down at once, and the curl
-   *  jumps ahead. Each one gives less time to get away. */
+  /** A repeatable set, with less space between the last two surges. */
   function sections(dt: number) {
-    if (s.t > next) {
-      next = s.t + 6.5 + Math.random() * 2;
-      closing = 2.1;
-      if (lead.mode === "ride") shout("IT'S CLOSING! GO RIGHT!");
-      synth.hiss(1.4, 0.2, 500);
+    stage = Math.min(2, Math.floor(setTime() / 16));
+    if (setTime() >= SURGES[next]) {
+      next++;
+      closing = 2.45;
+      synth.hiss(1.4, 0.14, 500);
     }
-    closing -= dt;
+    closing = Math.max(0, closing - dt);
+    swell = Math.min(1, closing * 2) + (stage === 1 ? 0.5 : 0);
     const to = MOUTH_X + (closing > 0 && closing < 1.6 ? SURGE : 0);
-    const pace = to > mouth ? 62 + s.t * 0.6 : 46;
+    const pace = to > mouth ? 62 + setTime() * 0.6 : 46;
     mouth += between(-pace * dt, to - mouth, pace * dt);
   }
 
@@ -277,21 +629,19 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     const lifted = Math.min(1, r.t / LIFT) ** 2;
     r.dir = 1;
     r.x = Math.max(r.x, mouth + 74);
-    r.y = TROUGH - 14 + (top + 30 - TROUGH + 14) * lifted;
+    const start = TROUGH - (r === me ? 10 : 24);
+    r.y = start + (top + 30 - start) * lifted;
     if (Math.random() < dt * 14)
       spray.push({ x: r.x - 14, y: r.y, vx: -50, vy: -30 });
     if (!keyed) {
       if (r.t > LIFT + 0.2) enter(r, "up");
       return;
     }
-    if (r.t > LATE) fall(r, "TOO LATE!");
-    else if (tap && r.t > LIFT - 0.12) {
-      if (r.t < LIFT + 0.28) shout("CLEAN POP-UP", 500);
-      else shout("POP-UP", 200);
-      synth.jingle([69, 74, 81], 0.05);
+    if (tap && r.t > LIFT - 0.22) {
+      shout("CLEAN POP-UP", 500);
       burst(r.x - 10, r.y, 10);
       enter(r, "up");
-    } else if (tap && r.t > EARLY) fall(r, "TOO EARLY!");
+    } else if (r.t > LATE) enter(r, "up");
   }
 
   /** Hands down, feet under him, and away. */
@@ -321,7 +671,7 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     enter(r, "paddle");
     if (r !== lead) return;
     r.t = 0.2;
-    say("Back on the board. Press up when the wave lifts you.");
+    say("Back on the board. Ride down to build speed.");
   }
 
   /** The one with the keys. */
@@ -329,7 +679,16 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     const top = lip(r.x, s.t);
     const low = r.y > TROUGH - 20;
     // Down on the flat there's no speed, and the wave catches up.
-    const goal = left ? -104 : right ? (low ? 34 : 74) : low ? -44 : -12;
+    const drive = between(0, r.vy * 0.35, 40);
+    const goal = left
+      ? -106
+      : right
+        ? (low ? 58 : 88) + drive
+        : r.tube > 0
+          ? -5
+          : low
+            ? -27
+            : drive - 16;
     r.vx += (goal - r.vx) * Math.min(1, dt * (left ? 6 : 4));
     r.x = Math.min(330, r.x + r.vx * dt);
 
@@ -344,7 +703,12 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       r.dir = 1;
       r.slash = 0.28;
       synth.hiss(0.2, 0.22, 1900);
-      if (r.from - r.x > 26) shout("CUTBACK", 400);
+      if (r.from - r.x > 26) {
+        trick("CUTBACK", 400);
+        r.vx = 72;
+        r.vy = -65;
+        burst(r.x, r.y, 28);
+      }
     }
 
     r.vy += ((up ? -330 : 190) - r.vy * 1.1) * dt;
@@ -360,7 +724,6 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
         r.dir = 1;
         r.high = 0;
         enter(r, "air");
-        synth.sweep(260, 620, 0.25, 0.16);
         burst(r.x, top, 20);
         return;
       }
@@ -386,9 +749,8 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       if (r.tube > 2.4) r.vx = 150;
     } else {
       if (r.tube > 0.4) {
-        shout("OUT OF THE BARREL", 1000 + Math.round(r.tube * 10) * 100);
+        trick("BARREL", 1000 + Math.round(r.tube * 10) * 100);
         burst(r.x - 14, r.y - 12, 40, 90);
-        synth.jingle([74, 78, 81, 86, 90], 0.05);
       }
       r.tube = 0;
     }
@@ -415,21 +777,55 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     enter(r, "ride");
     burst(r.x, r.y, 26);
     if (r !== lead) return;
-    if (turns) shout(`${turns * 360} AIR`, turns * 1000);
-    else shout("AIR", 300);
-    synth.jingle([74, 79, 83, 86], 0.05);
+    trick(
+      "AIR",
+      turns ? turns * 1000 : 300,
+      turns ? `${turns * 360} AIR` : "AIR",
+    );
   }
 
-  /** The other one keeps close, and out of the way. On the title screen
-   *  that's both of us. */
+  /** The partners ride staggered lines so each is easy to tap. */
   function follow(r: Rider, dt: number) {
+    if (
+      !s.demo &&
+      !visiting() &&
+      r === buddy() &&
+      (offered() || slap()) &&
+      alongside()
+    ) {
+      if (!slap()) {
+        if (lead.x > 305) side = -1;
+        if (lead.x < mouth + 78) side = 1;
+      }
+      const toX = lead.x + side * (reach(lead) + reach(r));
+      const toY = lead.y + r.tall - lead.tall;
+      r.x += between(-160 * dt, toX - r.x, 160 * dt);
+      r.y += between(-180 * dt, toY - r.y, 180 * dt);
+      r.vx = lead.vx;
+      r.vy = lead.vy;
+      r.dir = side === 1 ? -1 : 1;
+      r.slash = r.tube = r.high = 0;
+      return;
+    }
     const free = r === lead;
-    const x = free
-      ? 188 + Math.sin(s.t * 0.62) * 42
-      : lead.x + (lead.x > 272 ? -54 : 54) + Math.sin(s.t * 0.7) * 6;
-    const to = between(mouth + 58, x, 334);
-    const height = free ? 58 : 46;
-    const y = lip(r.x, s.t) + height + Math.sin(s.t * (free ? 1.3 : 1.9)) * 18;
+    const behind = lead.duckie && r === me;
+    const wing = r === third();
+    const lane = wing ? -side : side;
+    const x = behind
+      ? lead.x + Math.sin(s.t * 0.9) * 11
+      : free
+        ? 211 + Math.sin(s.t * 0.62) * 32
+        : lead.x + lane * 38 + Math.sin(s.t * 0.7) * 4;
+    const to = between(mouth + 50, x, 353);
+    const makeRoom = visitor()?.depth ?? 0;
+    const height = behind ? 28 : free ? 66 : wing ? 56 : 68 - makeRoom * 29;
+    const y = Math.min(
+      163,
+      lip(r.x, s.t) +
+        height +
+        Math.sin(s.t * (free ? 1.3 : 1.9) + (wing ? Math.PI : 0)) *
+          (free ? 12 : 7),
+    );
     const was = r.y;
     r.vx = between(-90, (to - r.x) * 2.2, 90);
     r.x += r.vx * dt;
@@ -488,39 +884,217 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
   }
 
   const blues = [
-    "#8ff0e8",
-    "#3fd0d8",
-    "#1fa3c8",
-    "#1a78b8",
-    "#17559c",
-    "#1a3a80",
+    "#b9fff0",
+    "#5aefda",
+    "#2ed8ce",
+    "#17c4c6",
+    "#10acbd",
+    "#0d94b7",
+    "#117dac",
+    "#1466a3",
+    "#165398",
+    "#193f89",
+    "#202e74",
   ];
 
-  function draw(ctx: Ctx) {
-    const tick = Math.floor(s.t * WATER_FPS);
+  type Board = { rider: Rider; x: number; y: number; depth: number };
+  let frameLeft = 0;
+  let frameWidth = ROOM;
+
+  // Drawing and picking use the very same board positions, including camera
+  // crop and the trip from the shoulder to a high-five.
+  function shoulder() {
+    const gap = Math.min(60, frameWidth * 0.29);
+    const mid = between(
+      mouth + gap + 47,
+      frameLeft + frameWidth / 2,
+      ROOM - gap - 20,
+    );
+    const paddleDistance = Math.min(42, frameWidth / 2 - gap - 13);
+    const time = s.t + idle;
+    return onWave().map((surfer) => {
+      const { lane, approach } = surfer;
+      const phase = lane * Math.PI;
+      const x =
+        mid +
+        (lane ? gap : -gap) +
+        Math.sin(time * 1.15 + phase) * 5 * (1 - approach) -
+        approach * paddleDistance;
+      const y =
+        Math.max(lane ? 88 : 67, lip(x, s.t) + 13) +
+        Math.sin(time * 2 + phase) * 3 -
+        approach * 10;
+      const v = visits.get(surfer.person.name);
+      const d = v?.depth ?? 0;
+      const depth = d * d * (3 - 2 * d);
+      return {
+        surfer,
+        x: v ? x + (v.x - x) * depth : x,
+        y: v ? y + (v.y - y) * depth : y,
+        depth,
+        v,
+      };
+    });
+  }
+
+  function boards(): Board[] {
+    const result = family.map((rider) => ({
+      rider,
+      x: rider.x,
+      y: rider.y,
+      depth: 1,
+    }));
+    const positions = shoulder();
+    for (const rider of friends) {
+      if (rider === lead)
+        result.push({ rider, x: lead.x, y: lead.y, depth: 1 });
+      else {
+        const board = positions.find(
+          (b) => b.surfer.person === rider.duckie && b.surfer.mode === "ride",
+        );
+        if (board)
+          result.push({ rider, x: board.x, y: board.y, depth: board.depth });
+      }
+    }
+    return result;
+  }
+
+  function finish() {
+    if (ending || s.demo) return;
+    const positions = shoulder();
+    const order = [...friends, noah, lara, me].filter((r) => r !== lead);
+    // Launch from right to left, with our own board at the tail.
+    order.splice(5, 0, lead);
+    const exitBoards = order.map((r): ExitBoard => {
+      const spot = positions.find((b) => b.surfer.person === r.duckie);
+      const here = !r.duckie || r === lead;
+      return {
+        look: r.look,
+        colour: r.colour,
+        from: here
+          ? (r.x - frameLeft) / frameWidth
+          : spot
+            ? (spot.x - frameLeft) / frameWidth
+            : -0.22,
+        y: here ? r.y + s.cam : spot ? spot.y + s.cam : 116,
+        scale: here ? 1 : 0.63 + (spot?.depth ?? 0) * 0.37,
+      };
+    });
+    ending = { t: 0, boards: exitBoards };
+    waiting = false;
+    s.cam = s.shake = 0;
+    synth.finishWave();
+    say("One last party wave. Everyone in!");
+  }
+
+  function draw(ctx: Ctx, left = 0, view = ROOM) {
+    frameLeft = left;
+    frameWidth = view;
+    const tick = Math.floor((s.t + idle) * WATER_FPS);
     if (tick !== painted) {
       painted = tick;
       paintWater(tick / WATER_FPS);
       paintCurl(tick / WATER_FPS);
     }
     ctx.drawImage(sky, 0, 0);
+    const time = s.t + idle;
+    // A small flock crosses the sun. The formation drifts behind the wave.
+    for (let i = 0; i < 5; i++) {
+      const x = ROOM + 40 - ((time * 14 + i * 13 + 115) % (ROOM + 80));
+      const y = 30 + Math.abs(2 - i) * 4 + Math.sin(time * 1.7 + i) * 3;
+      const flap = Math.sin(time * 5 + i) * 2;
+      for (const d of [-1, 1])
+        limb(ctx, "#29164d", x, y, x + d * 4, y - flap - 1, 1);
+    }
+    if (!s.demo) {
+      // The pier is on the far shore. Keep the family in the portrait shot.
+      const end = left + view;
+      const x = Math.min(
+        end - 29,
+        Math.max(left + 48, Math.round(320 + (left + view / 2 - 192) * 0.45)),
+      );
+      pier(ctx, x, time, !!ending || party() || s.t < cheerUntil);
+    }
+    if (!s.demo && stage === 1) {
+      ctx.globalAlpha = Math.min(
+        0.48,
+        (setTime() - 16) * 0.4,
+        (32 - setTime()) * 0.4,
+      );
+      rect(ctx, "#170950", 0, 0, ROOM, VIEW_H);
+      ctx.globalAlpha = 1;
+    }
     ctx.save();
     const jolt = s.shake > 0 ? Math.round(Math.sin(s.t * 90) * 2) : 0;
     ctx.translate(jolt, Math.round(s.cam));
     ctx.drawImage(water.canvas, 0, 0);
-    for (const r of riders)
+    if (ending) {
+      ctx.drawImage(curl.canvas, 0, 0);
+      rideOut(ctx, ending.boards, ending.t, left, view);
+      ctx.restore();
+      return;
+    }
+    if (!s.demo && lead.tube > 0) {
+      ctx.globalAlpha = Math.min(0.32, lead.tube * 0.55);
+      rect(ctx, "#052158", 0, -60, ROOM, VIEW_H + 60);
+      ctx.globalAlpha = 1;
+    }
+    if (!s.demo) {
+      for (const { surfer, x, y, depth, v } of shoulder())
+        guest(
+          ctx,
+          surfer,
+          x,
+          y,
+          time,
+          party(),
+          depth,
+          v && v === visitor() && (ready() || slap()) ? v.dir : undefined,
+        );
+    }
+    const group = crew().reverse();
+    for (const r of group)
       r.trail.forEach(({ x, y }, i) => {
         if (i % 2 === 0 || i > 30)
           rect(ctx, i > 30 ? "#ffffff" : "#8ff0e8", x, y, 2, 1);
       });
     // In the barrel, the lip comes down in front of him.
     const inTube = (r: Rider) => r.x < mouth + 42 && r.mode !== "air";
-    for (const r of [son, me]) if (inTube(r)) rider(ctx, r);
+    for (const r of group) if (inTube(r)) rider(ctx, r);
     ctx.drawImage(curl.canvas, 0, 0);
     for (const drop of spray)
       rect(ctx, "#ffffff", drop.x, drop.y, drop.vy < 0 ? 2 : 1, 1);
-    for (const r of [son, me]) if (!inTube(r)) rider(ctx, r);
-    if (!s.demo) label(ctx);
+    for (const r of group) if (!inTube(r)) rider(ctx, r);
+    if (!s.demo) {
+      label(ctx);
+      if (waiting || s.t < 2) {
+        for (const r of [noah, lara]) {
+          const x = Math.round(r.x);
+          const y = Math.round(r.y - 24);
+          rect(ctx, "#1d1236", x - 10, y, 21, 9);
+          sign(ctx, "#fff6e0", r.name.toUpperCase(), x - 8, y + 2);
+        }
+      }
+      if (ready() || (slap() && alongside())) {
+        palm(
+          ctx,
+          handX(),
+          handY(),
+          ready() ? -1 : s.t - fiveAt,
+          partner().toUpperCase(),
+        );
+      }
+      if (waiting || s.t < 2 || (completed === 7 && !offered() && !party())) {
+        const to = waiting ? 0 : Math.min(s.t, 2) * 78;
+        thing(
+          ctx,
+          lead.x - 20 - (completed === 7 ? 0 : to),
+          91 + 4 * Math.sin(time * 3),
+          0.83,
+          flying(time),
+        );
+      }
+    }
     ctx.restore();
   }
 
@@ -529,8 +1103,12 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     const x = Math.round(lead.x);
     const y = Math.round(lead.y - lead.tall - 18);
     const lifted = lead.mode === "paddle" && lead.t > LIFT - 0.12;
-    const text = lifted ? "UP!" : lead === me ? "ME" : "MY SON";
-    if (lifted || s.who < 1.8) {
+    const text = lifted ? "UP!" : lead.name.toUpperCase();
+    if (
+      (lifted || s.who < 1.8 || lead.mode === "ride") &&
+      !ready() &&
+      !slap()
+    ) {
       const w = text.length * 4 + 3;
       rect(ctx, lifted ? "#ffd23f" : "#1d1236", x - w / 2, y - 6, w, 9);
       sign(
@@ -546,7 +1124,9 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       rect(ctx, "#ffd23f", x - 2 + i, y + 5 + i, 5 - i * 2, 1);
   }
 
-  const SHARES = [0.05, 0.16, 0.34, 0.56, 0.8, 1];
+  const SHARES = [
+    0.035, 0.08, 0.15, 0.24, 0.35, 0.48, 0.61, 0.73, 0.84, 0.93, 1,
+  ];
   const crest = new Float32Array(ROOM);
 
   function paintWater(t: number) {
@@ -554,13 +1134,17 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     water.clear();
     // The face: bands of blue that follow the lip, combed by moving streaks.
     for (let x = 0; x < ROOM; x++) {
-      const top = lip(x, t);
+      const top = lip(x, s.t);
       crest[x] = top;
       const deep = TROUGH - top;
       let from = top;
       for (let i = 0; i < blues.length; i++) {
         const to =
-          top + deep * SHARES[i] + (i === blues.length - 1 ? 4 : (x + i) % 2);
+          top +
+          deep * SHARES[i] +
+          (i === blues.length - 1
+            ? 4
+            : Math.sin(x * 0.057 + 5 * t + i * 0.55) * 1.8 + ((x + i) % 2));
         fill(blues[i], x, from, 1, Math.max(1, to - from + 1));
         from = to;
       }
@@ -572,6 +1156,22 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
         1,
         1 + feather * 3 + ((x * 7 + Math.floor(t * 15)) % 3 ? 0 : 2 * feather),
       );
+    }
+    // Refracted shafts of sunlight bend along the moving face.
+    for (let i = 0; i < 56; i++) {
+      const base = ((i * 73 - ((t * 68) % 480) + 480) % 480) - 60;
+      for (let k = 0; k < 46; k++) {
+        const x = Math.floor(base + k * k * 0.016);
+        if (x < 0 || x >= ROOM || (k + i) % 5 === 0) continue;
+        const top = crest[x];
+        fill(
+          blues[Math.floor(k / 8)],
+          x,
+          top + ((TROUGH - top) * k) / 72,
+          i % 3 === 0 ? 2 : 1,
+          2,
+        );
+      }
     }
     for (let i = 0; i < 64; i++) {
       const v = 0.08 + ((i * 0.618) % 1) * 0.88;
@@ -589,19 +1189,36 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     for (let x = 0; x < ROOM; x++) {
       const y = TROUGH + Math.sin(x * 0.05 - t * 5) * 2;
       fill("#122c68", x, y, 1, VIEW_H - y);
+      for (let band = 0; band < 3; band++) {
+        const run = x * (0.075 + band * 0.017) + t * (6 + band * 2);
+        const line = y + band * 8 + 2 * Math.sin(run);
+        fill(["#1952a0", "#143d86", "#151d57"][band], x, line, 1, 9);
+        if (Math.cos(run * 0.7) > 0.26)
+          fill(band === 0 ? "#59dfe0" : "#3186bb", x, line, 1, 1);
+        if (Math.abs(x - 262) < 34 + band * 6 && Math.sin(run * 1.3) > 0.25)
+          fill(band === 0 ? "#fff1a4" : "#ff9590", x, line + 3, 1, 1);
+      }
       if ((x + Math.floor(t * 190)) % 23 < 9)
         fill("#2f6fb0", x, y + 6 + (x % 3), 1, 1);
     }
 
-    // Inside the curl.
-    for (let j = -56; j <= 56; j++) {
-      const half = Math.sqrt(1 - (j / 57) ** 2) * 40;
-      fill("#0f2f6a", mouth - half - 8, MOUTH_Y + j, half * 2 + 8, 1);
-      if (j % 5 === 0) {
-        const roll = Math.abs(((j + t * 90) % 30) - 15);
-        fill("#1f6fa8", mouth - half + 8 + roll, MOUTH_Y + j, half, 1);
+    // The hollow section. Successive bands wind towards the light.
+    for (let j = -57; j <= 57; j++) {
+      const half = Math.sqrt(1 - (j / 58) ** 2) * 43;
+      const right = mouth + half;
+      fill("#101c52", 0, MOUTH_Y + j, right, 1);
+      for (let band = 0; band < 7; band++) {
+        const end = right - band * half * 0.21;
+        fill(
+          blues[band + 3],
+          end - half * 0.23,
+          MOUTH_Y + j,
+          half * 0.23 + 1,
+          1,
+        );
       }
-      fill("#3fd0d8", mouth + half - 2, MOUTH_Y + j, 3, 1);
+      if ((j + Math.floor(t * 45)) % 7 === 0)
+        fill("#93f8ec", right - half * 0.52, MOUTH_Y + j, half * 0.42, 1);
     }
     water.flush();
   }
@@ -624,11 +1241,31 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
         2,
       );
     }
+    // A solid wall of whitewater with a ragged, rolling edge.
+    for (let j = 0; j < 133; j++) {
+      const edge =
+        mouth -
+        10 -
+        Math.sin((j / 133) * Math.PI) * 29 +
+        Math.sin(j * 0.2 + t * 7) * 4;
+      fill("#63bddd", 0, 48 + j, edge + 4, 1);
+      fill("#cdffff", 0, 48 + j, edge, 1);
+    }
+    // Spindrift flying back from the crest.
+    for (let i = 0; i < 114; i++) {
+      const travel = (i * 0.618 + t * (0.6 + (i % 4) * 0.16)) % 1;
+      const x = mouth + 26 - ((i * 29) % 110) - travel * 32;
+      const y =
+        52 +
+        Math.sin(x * 0.11 + t * 3) * 3 -
+        Math.sin(travel * Math.PI) * (5 + (i % 13));
+      fill(i % 4 ? "#fff6e0" : "#bff4f4", x, y, 1 + (i % 3), 1 + (i % 2));
+    }
     const wide = 74 + mouth - MOUTH_X;
-    for (let i = 0; i < 120 + (mouth - MOUTH_X) * 1.6; i++) {
+    for (let i = 0; i < 230 + (mouth - MOUTH_X) * 2; i++) {
       const u = (i * 0.618 + t * 0.35) % 1;
       const w = (i * 0.377) % 1;
-      const r = 4 + ((i * 7) % 9);
+      const r = 2 + ((i * 7) % 6);
       fill(
         i % 5 === 0 ? "#a8dcec" : i % 3 === 0 ? "#dff8ff" : "#ffffff",
         -14 + w * wide + Math.sin(i + t * 6) * 4,
@@ -646,34 +1283,111 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
 
   /** Score and shouts, placed in the visible width rather than the scene. */
   function hud(ctx: Ctx, view: number) {
-    if (!s.demo) {
-      sign(
+    if (s.demo || ending) return;
+    const mid = Math.floor(view / 2);
+    function banner(
+      text: string,
+      y: number,
+      ink = "#fff6d6",
+      size = 1,
+      center = mid,
+    ) {
+      const scale = text.length * size * 4 + 10 > view ? 1 : size;
+      const half = text.length * scale * 2;
+      rect(
         ctx,
-        "#ffffff",
-        String(Math.floor(s.score)).padStart(6, "0"),
-        Math.round(view / 2) - 24,
-        8,
+        "#170e41",
+        center - half - 4,
+        y - 3,
+        half * 2 + 7,
+        5 * scale + 6,
+      );
+      sign(ctx, ink, text, center - half, y, scale);
+    }
+    if (waiting) {
+      banner(
+        view < 170 ? "PADDLE OUT" : "TAMARIN",
+        view < 200 ? 6 : 19,
+        "#ffd23f",
         2,
       );
-      if (s.noteT > 0 && Math.floor(s.noteT * 12) % 4) {
-        sign(
-          ctx,
-          "#1c0f5a",
-          s.note,
-          Math.round(view / 2) - s.note.length * 4 + 1,
-          27,
-          2,
-        );
-        sign(
-          ctx,
-          "#ffd23f",
-          s.note,
-          Math.round(view / 2) - s.note.length * 4,
-          26,
-          2,
-        );
-      }
+      banner("ENDLESS SURF", view < 200 ? 20 : 34);
+
+      return;
     }
+    const points =
+      s.score < 1e6
+        ? String(Math.floor(s.score)).padStart(6, "0")
+        : `${Math.floor(s.score / 1000)}K`;
+    banner(points, 6, "#fff6d6", 2, view < 200 ? 30 : mid);
+    const goal = completed & (1 << stage) ? "CLEAR!" : SETS[stage];
+    banner(
+      `${stage + 1}/3  ${goal}`,
+      view < 200 ? 9 : 22,
+      "#ffd23f",
+      1,
+      view < 200 ? view - 28 : mid,
+    );
+    const width = Math.min(view - 16, 144);
+    const x = mid - width / 2;
+    rect(ctx, "#170e41", x - 1, VIEW_H - 8, width + 2, 5);
+    rect(
+      ctx,
+      "#6fe3d0",
+      x,
+      VIEW_H - 7,
+      width * Math.min(setTime() / SET_SECONDS, 1),
+      3,
+    );
+    for (let i = 0; i < 3; i++) {
+      const px = x + width * Math.min(1, ((i + 1) * 16) / SET_SECONDS);
+      rect(
+        ctx,
+        completed & (1 << i) ? "#ffd23f" : "#fff",
+        px - 2,
+        VIEW_H - 9,
+        4,
+        7,
+      );
+    }
+    if (party()) {
+      const center = view < 200 ? mid : 34;
+      const y = view < 200 ? 177 : 9;
+      banner("PARTY WAVE X2", y, "#75ffdd", 1, center);
+      rect(
+        ctx,
+        "#ffd23f",
+        center - 28,
+        y + 8,
+        (56 * (partyUntil - s.t)) / PARTY,
+        2,
+      );
+    }
+    if (lead.mode === "air") return;
+    // Keep the family's reaction visible next to the points on a phone.
+    const inset = view < 200;
+    const message =
+      closing > 0.4 && lead.x < mouth + 114
+        ? "GO RIGHT!"
+        : s.noteT > 0
+          ? s.note
+          : "";
+    if (message)
+      banner(
+        message,
+        inset ? 21 : 39,
+        "#ffd23f",
+        inset ? 1 : 2,
+        inset ? 6 + message.length * 2 : mid,
+      );
+    if (streak > 1 && s.t - lastTrick < 5)
+      banner(
+        `X${streak} COMBO`,
+        inset ? 34 : 58,
+        "#ffd23f",
+        1,
+        inset ? 22 : mid,
+      );
   }
 
   function rider(ctx: Ctx, r: Rider) {
@@ -721,7 +1435,7 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       // Flat out, arms going round.
       ctx.translate(-long * 0.8, -1);
       ctx.rotate(1.45 - lift);
-      const stroke = s.t * 7;
+      const stroke = (s.t + idle) * 7;
       pose.figure(
         ctx,
         r.look,
@@ -757,6 +1471,13 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
         : air
           ? 0.8
           : between(0, r.vy / 150, 1);
+    const meeting = !s.demo && alongside() && (ready() || slap());
+    if (meeting && ((!visiting() && r === buddy()) || (r === lead && slap()))) {
+      const dir = r === lead ? side : side === 1 ? -1 : 1;
+      pose.figure(ctx, r.look, pose.five(pose.surfing(0.35, beat)), 0, 0, dir);
+      ctx.restore();
+      return;
+    }
     const stance = pose.surfing(low, beat);
     const glad = s.noteT > 0 && r !== lead && lead.mode !== "under" && !s.demo;
     pose.figure(
@@ -776,27 +1497,97 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
 
   return {
     begin,
+    get waiting() {
+      return waiting;
+    },
+    focus(view: number) {
+      const center =
+        (Math.min(me.x, noah.x, lara.x) + Math.max(me.x, noah.x, lara.x)) / 2;
+      if (s.demo) return center;
+      return focusX + between(-view * 0.16, center - focusX, view * 0.16);
+    },
     step,
     draw,
     hud,
-    swap,
-    /** Whether the other one is at this point in the scene. */
-    other(x: number, y: number) {
-      const r = lead === me ? son : me;
-      return (
-        Math.abs(x - r.x) < 24 && Math.abs(y - s.cam - r.y + r.tall / 2) < 34
-      );
+    finish,
+    interact,
+    /** Hit-test against the moving boards and the speech bubble. */
+    other(x: number, y: number): Board | "five" | undefined {
+      if (ending || waiting || lead.mode !== "ride") return;
+      if (
+        ready() &&
+        Math.abs(x - handX()) < 17 &&
+        Math.abs(y - s.cam - (handY() - 15)) < 19
+      )
+        return "five";
+      let nearest: Board | undefined;
+      let distance = 1;
+      for (const b of boards()) {
+        const r = b.rider;
+        if (r.mode !== "ride") continue;
+        const height = r.tall * (0.63 + b.depth * 0.37);
+        const dy = y - s.cam - b.y;
+        const d = Math.hypot(
+          (x - b.x) / 18,
+          (dy + height / 2) / (height / 2 + 11),
+        );
+        const tag =
+          r.duckie &&
+          r !== lead &&
+          b.depth < 0.9 &&
+          Math.abs(x - b.x) <= r.name.length * 2 + 3 &&
+          Math.abs(dy + height * 1.3 + 7) < 6;
+        if (tag) return b;
+        if (d < distance) {
+          nearest = r === lead ? undefined : b;
+          distance = d;
+        }
+      }
+      return nearest;
     },
     get state() {
       const { mode, t, x, y, vx, vy, dir, spin, tube } = lead;
       return {
         ...{ mode, x, y, vx, vy, dir, spin, tube, since: t },
         air: mode === "air",
+        waiting,
+        stage,
+        completed: completed | allTricks,
+        best: Math.max(best, s.score - previousScore),
+        finishing: !!ending,
+        set: 1 + setStart / SET_SECONDS,
+        highFives,
+        party: party(),
+        canFive: ready(),
+        hand: ready()
+          ? {
+              x: handX(),
+              y: handY() + s.cam - 16,
+            }
+          : undefined,
+        guests: onWave().map(({ person, mode }) => ({
+          name: person.name,
+          mode,
+        })),
+        partner: partner(),
+        streak,
         t: s.t,
         score: s.score,
         falls: s.falls,
         note: s.noteT > 0 ? s.note : "",
-        who: lead === me ? "me" : "son",
+        who: lead.duckie
+          ? "duckie"
+          : lead === me
+            ? "me"
+            : lead === noah
+              ? "son"
+              : "daughter",
+        name: lead.name,
+        boards: boards().map(({ rider: r, x, y, depth }) => ({
+          name: r.name,
+          x,
+          y: y + s.cam - (r.tall * (0.63 + 0.37 * depth)) / 2,
+        })),
         mouth,
         top: lip(x, s.t),
       };
