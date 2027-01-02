@@ -1847,6 +1847,18 @@ const pixels = (rows: string[]) =>
     label(expand, document.fullscreenElement === box, "Exit full screen", "Full screen");
     fit();
   });
+  // A link with &full opens full screen. Browsers only allow that once
+  // somebody has pressed something, so it happens on the first key or tap.
+  if (document.fullscreenEnabled && new URLSearchParams(location.search).has("full")) {
+    const fill = () => {
+      if (!navigator.userActivation?.isActive) return;
+      for (const type of ["keydown", "pointerdown", "pointerup"])
+        removeEventListener(type, fill, true);
+      if (!document.fullscreenElement) box.requestFullscreen().catch(() => {});
+    };
+    for (const type of ["keydown", "pointerdown", "pointerup"])
+      addEventListener(type, fill, true);
+  }
   for (const link of box.querySelectorAll("[data-leave]"))
     link.addEventListener("click", () => {
       if (tilting) steerBy(false);

@@ -1,4 +1,5 @@
 import * as pose from "./figure";
+import { type Head, dog } from "./pets";
 import { type Ctx, limb, rect, sign } from "./pixels";
 
 const ink = "#211338";
@@ -6,8 +7,14 @@ const gold = "#ffd23f";
 const white = "#fff6e0";
 const mint = "#75ffdd";
 
-/** Far side of the break, behind the moving lip. */
-export function pier(ctx: Ctx, x: number, time: number, cheering: boolean) {
+/** Far side of the break, behind the moving lip. Gives back
+ *  Mark's head. */
+export function pier(
+  ctx: Ctx,
+  x: number,
+  time: number,
+  cheering: boolean,
+): Head {
   const t = Math.floor(time * 15) / 15;
   const deck = 71;
   for (let i = 0; i < 4; i++) {
@@ -23,8 +30,8 @@ export function pier(ctx: Ctx, x: number, time: number, cheering: boolean) {
         1,
       );
   }
-  rect(ctx, ink, x - 26, deck, 54, 4);
-  rect(ctx, "#fdb673", x - 26, deck, 54, 1);
+  rect(ctx, ink, x - 26, deck, 61, 4);
+  rect(ctx, "#fdb673", x - 26, deck, 61, 1);
   // A windblown flag with the duck in sunglasses.
   rect(ctx, ink, x - 21, deck - 29, 1, 29);
   const y = deck - 27 + Math.round(Math.sin(time * 5));
@@ -34,7 +41,17 @@ export function pier(ctx: Ctx, x: number, time: number, cheering: boolean) {
   rect(ctx, ink, x - 33, y + 4, 7, 2);
   rect(ctx, "#f45325", x - 35, y + 6, 4, 2);
   const mark = cheering ? pose.cheer(t + 0.38) : pose.wave(t + 0.3);
-  pose.figure(ctx, { ...pose.mark.look, scale: 0.61 }, mark, x + 19, deck, -1);
+  const his = pose.figure(
+    ctx,
+    { ...pose.mark.look, scale: 0.61 },
+    mark,
+    x + 19,
+    deck,
+    -1,
+  );
+  const hop = (mark.lift ?? 0) * 0.6;
+  dog(ctx, 0, x + 8, deck, -1, t, { hop, small: true });
+  dog(ctx, 1, x + 29, deck, -1, t, { hop: hop / 2, small: true });
   rect(ctx, ink, x + 9, deck - 39, 20, 9);
   sign(ctx, white, pose.mark.name, x + 11, deck - 37);
   rect(ctx, ink, x - 38, deck - 39, 46, 9);
@@ -63,6 +80,7 @@ export function pier(ctx: Ctx, x: number, time: number, cheering: boolean) {
       rect(ctx, color, hx, hy + 3, 1, 1);
     }
   }
+  return { look: pose.mark.look, x: his[2], y: his[3] };
 }
 
 export const WIPEOUT = 1.6;
@@ -149,7 +167,8 @@ function wipeout(ctx: Ctx, look: pose.Look, fall: number, board: () => void) {
   }
 }
 
-/** A second line of boards rides the shoulder, behind the family. */
+/** A second line of boards rides the shoulder, behind the family. Gives back
+ *  the head of whoever is standing up. */
 export function guest(
   ctx: Ctx,
   surfer: ReturnType<typeof lineup>[number],
@@ -159,7 +178,9 @@ export function guest(
   party: boolean,
   depth: number,
   hand?: 1 | -1,
-) {
+  pidgy = false,
+): Head | undefined {
+  let head: Head | undefined;
   const { person, lane, age, fall, rise, mode } = surfer;
   const beat = Math.floor(t * 15) / 15;
   const angle = beat * 3 + lane * Math.PI;
@@ -223,7 +244,7 @@ export function guest(
         stance.arms = [2.5, -2.5];
         stance.hands = [2.9, -2.9];
       }
-      pose.figure(
+      const [, , hx, hy] = pose.figure(
         ctx,
         look,
         hand ? pose.five(pose.surfing(0.35, beat)) : stance,
@@ -231,16 +252,26 @@ export function guest(
         0,
         hand ?? 1,
       );
+      if (mode === "ride")
+        head = {
+          look: person.look,
+          x: Math.round(x) + hx,
+          y: Math.round(y) + hy,
+        };
     }
     ctx.restore();
   }
   if (!hand && depth < 0.9 && age > 0.55 && fall < 0.48) {
     const width = person.name.length * 4 + 3;
-    const top = -11 - k * (10 + 16 * Math.min(1, rise / 0.5) + 16 * depth);
+    const top =
+      -11 -
+      k * (10 + 16 * Math.min(1, rise / 0.5) + 16 * depth) -
+      (pidgy ? 5 : 0);
     rect(ctx, ink, -width / 2, top, width, 9);
     sign(ctx, party ? gold : white, person.name, -width / 2 + 2, top + 2);
   }
   ctx.restore();
+  return head;
 }
 
 /** A speech bubble at the raised hand and a burst at the point of contact. */
@@ -287,6 +318,10 @@ export type ExitBoard = {
 };
 
 export const RIDE_OUT = 5.6;
+const smooth = (n: number) => {
+  const p = Math.min(1, Math.max(0, n));
+  return p * p * (3 - 2 * p);
+};
 
 /** Two rows assemble on the face. The controlled board is last over the lip. */
 export function rideOut(
@@ -295,12 +330,9 @@ export function rideOut(
   t: number,
   left: number,
   view: number,
-) {
+): Head[] {
   const close = view < 210;
-  const smooth = (n: number) => {
-    const p = Math.min(1, Math.max(0, n));
-    return p * p * (3 - 2 * p);
-  };
+  const heads: Head[] = [];
   for (const [i, board] of boards.entries()) {
     const row = Math.floor(i / 5);
     const col = i % 5;
@@ -347,8 +379,21 @@ export function rideOut(
       poseOnBoard.arms = [2.4, -2.5];
       poseOnBoard.hands = [2.9, -2.9];
     }
-    pose.figure(ctx, { ...board.look, scale: k }, poseOnBoard, 0, 0, 1);
+    const [, , hx, hy] = pose.figure(
+      ctx,
+      { ...board.look, scale: k },
+      poseOnBoard,
+      0,
+      0,
+      1,
+    );
     ctx.restore();
+    if (jump < 0.1)
+      heads.push({
+        look: board.look,
+        x: Math.round(x) + hx,
+        y: Math.round(y) + hy,
+      });
   }
   if (t > 0.9 && t < 3.2) {
     const label = "SUNSET DUCKIES!";
@@ -359,7 +404,11 @@ export function rideOut(
     sign(ctx, ink, label, x + 1, y + 2, k);
     sign(ctx, gold, label, x, y, k);
   }
-  // Whitewater washes across the last board into the fireworks.
+  return heads;
+}
+
+/** Whitewater washes across the last board into the fireworks. */
+export function washOut(ctx: Ctx, t: number, left: number, view: number) {
   const wash = smooth((t - (RIDE_OUT - 0.62)) / 0.62);
   if (wash > 0)
     for (let x = 0; x < view; x += 2) {

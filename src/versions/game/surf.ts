@@ -13,7 +13,9 @@ import {
   palm,
   pier,
   rideOut,
+  washOut,
 } from "./party";
+import { type Head, createPidgy } from "./pets";
 import { type Ctx, limb, pixelLayer, rect, sign } from "./pixels";
 
 const HORIZON = 62;
@@ -167,6 +169,7 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     });
   });
   const released = new Map<pose.Duckie, number>();
+  const pidgy = createPidgy();
   const onWave = () =>
     lineup(s.t, released).filter(({ person }) => person !== lead.duckie);
   const nextRider = (offset: number) =>
@@ -1006,14 +1009,15 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       for (const d of [-1, 1])
         limb(ctx, "#29164d", x, y, x + d * 4, y - flap - 1, 1);
     }
+    const heads: Head[] = [];
     if (!s.demo) {
       // The pier is on the far shore. Keep the family in the portrait shot.
       const end = left + view;
       const x = Math.min(
-        end - 29,
+        end - 36,
         Math.max(left + 48, Math.round(320 + (left + view / 2 - 192) * 0.45)),
       );
-      pier(ctx, x, time, !!ending || party() || s.t < cheerUntil);
+      heads.push(pier(ctx, x, time, !!ending || party() || s.t < cheerUntil));
     }
     if (!s.demo && stage === 1) {
       ctx.globalAlpha = Math.min(
@@ -1030,8 +1034,10 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     ctx.drawImage(water.canvas, 0, 0);
     if (ending) {
       ctx.drawImage(curl.canvas, 0, 0);
-      rideOut(ctx, ending.boards, ending.t, left, view);
+      heads.push(...rideOut(ctx, ending.boards, ending.t, left, view));
       ctx.restore();
+      bird(ctx, heads, time);
+      washOut(ctx, ending.t, left, view);
       return;
     }
     if (!s.demo && lead.tube > 0) {
@@ -1039,17 +1045,21 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       rect(ctx, "#052158", 0, -60, ROOM, VIEW_H + 60);
       ctx.globalAlpha = 1;
     }
+    const riding: (Head | undefined)[] = [];
     if (!s.demo) {
       for (const { surfer, x, y, depth, v } of shoulder())
-        guest(
-          ctx,
-          surfer,
-          x,
-          y,
-          time,
-          party(),
-          depth,
-          v && v === visitor() && (ready() || slap()) ? v.dir : undefined,
+        riding.push(
+          guest(
+            ctx,
+            surfer,
+            x,
+            y,
+            time,
+            party(),
+            depth,
+            v && v === visitor() && (ready() || slap()) ? v.dir : undefined,
+            pidgy.host === surfer.person.look,
+          ),
         );
     }
     const group = crew().reverse();
@@ -1060,11 +1070,11 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       });
     // In the barrel, the lip comes down in front of him.
     const inTube = (r: Rider) => r.x < mouth + 42 && r.mode !== "air";
-    for (const r of group) if (inTube(r)) rider(ctx, r);
+    for (const r of group) if (inTube(r)) riding.push(rider(ctx, r));
     ctx.drawImage(curl.canvas, 0, 0);
     for (const drop of spray)
       rect(ctx, "#ffffff", drop.x, drop.y, drop.vy < 0 ? 2 : 1, 1);
-    for (const r of group) if (!inTube(r)) rider(ctx, r);
+    for (const r of group) if (!inTube(r)) riding.push(rider(ctx, r));
     if (!s.demo) {
       label(ctx);
       if (waiting || s.t < 2) {
@@ -1096,6 +1106,21 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       }
     }
     ctx.restore();
+    if (s.demo) return;
+    for (const head of riding)
+      if (head) heads.push({ ...head, y: head.y + Math.round(s.cam) });
+    bird(ctx, heads, time);
+  }
+
+  /** Pidgy only sits where you can see her. */
+  function bird(ctx: Ctx, heads: Head[], time: number) {
+    const end = frameLeft + frameWidth;
+    pidgy.draw(
+      ctx,
+      heads.filter(({ x }) => x > frameLeft + 4 && x < end - 4),
+      time,
+      240,
+    );
   }
 
   /** Who you are, and when to get up. */
@@ -1390,7 +1415,13 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       );
   }
 
-  function rider(ctx: Ctx, r: Rider) {
+  /** Gives back the head of anybody riding along. */
+  function rider(ctx: Ctx, r: Rider): Head | undefined {
+    const headOf = ([, , x, y]: ReturnType<typeof pose.figure>) => ({
+      look: r.look,
+      x: Math.round(r.x) + x,
+      y: Math.round(r.y) + y,
+    });
     const beat = Math.floor(s.t * 15) / 15;
     const long = r.board;
     ctx.save();
@@ -1474,13 +1505,20 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
     const meeting = !s.demo && alongside() && (ready() || slap());
     if (meeting && ((!visiting() && r === buddy()) || (r === lead && slap()))) {
       const dir = r === lead ? side : side === 1 ? -1 : 1;
-      pose.figure(ctx, r.look, pose.five(pose.surfing(0.35, beat)), 0, 0, dir);
+      const met = pose.figure(
+        ctx,
+        r.look,
+        pose.five(pose.surfing(0.35, beat)),
+        0,
+        0,
+        dir,
+      );
       ctx.restore();
-      return;
+      return headOf(met);
     }
     const stance = pose.surfing(low, beat);
     const glad = s.noteT > 0 && r !== lead && lead.mode !== "under" && !s.demo;
-    pose.figure(
+    const drawn = pose.figure(
       ctx,
       r.look,
       glad
@@ -1493,6 +1531,7 @@ export function createSurf(synth: Synth, say: (text: string) => void) {
       r.dir,
     );
     ctx.restore();
+    if (r.mode === "ride") return headOf(drawn);
   }
 
   return {
