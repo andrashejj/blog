@@ -1,9 +1,0 @@
-/// Plays `score.mjs`'s event list on blood-sound's synthesizers and mixes it into one WAV.
-Package {
-    name: "render"
-    entry: "render.main"
-    caps: [.Fs, .Env, .Stdio]
-    deps: [
-        Dep { name: "sounds" }
-    ]
-}

@@ -23,7 +23,7 @@ export const intro = [
   "I've done this for about 20 years, mostly in finance: banking first, then crypto, now AI. I've also built for construction, HR and compliance. Call me when nobody has agreed what the product should be, or when a product has slowed down and needs shaking up. I stay until clients are genuinely happy.",
 ];
 
-/** The same story as the film: a conversation, everyone's part, the client's face. */
+/** A conversation, everyone's part, the client's face. */
 export const how = [
   {
     title: "We talk",

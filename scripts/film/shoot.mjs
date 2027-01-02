@@ -17,7 +17,7 @@ import puppeteer from "puppeteer";
 const [out, executablePath, rate = "60"] = process.argv.slice(2);
 if (!out) throw new Error("Usage: shoot.mjs <out> [chrome] [rate]");
 const fps = Number(rate);
-const SECONDS = 69;
+const SECONDS = 72;
 const SIZE = 384 * 200 * 3;
 mkdirSync(out, { recursive: true });
 const film = openSync(`${out}/film.rgb`, "w");
@@ -48,6 +48,7 @@ async function open() {
 const first = await open();
 const { cameras, title } = await first.evaluate(async () => {
   const { scenes } = await import("/scripts/film/scenes.ts");
+  const { music } = await import("/src/versions/captions.ts");
   const canvas = document.createElement("canvas");
   canvas.width = 1152;
   canvas.height = 600;
@@ -76,6 +77,13 @@ const { cameras, title } = await first.evaluate(async () => {
     ctx.fillStyle = ink;
     ctx.fillText(text, 576, y + 42);
   }
+  ctx.font = "26px VT323";
+  ctx.fillStyle = "#fff6e0";
+  ctx.fillText(
+    `Music: "${music.title}" by ${music.by}, CC BY 3.0, shortened`,
+    576,
+    582,
+  );
   return {
     cameras: scenes.map(({ name, at, camera }) => ({ name, at, camera })),
     title: canvas.toDataURL("image/png"),
